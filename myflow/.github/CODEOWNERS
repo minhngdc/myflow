@@ -1,0 +1,32 @@
+# Thay @tv1-github ... bằng username GitHub thật. PR sửa thư mục của ai cần người đó duyệt.
+*                                   @tv1-github
+/lib/core/                          @tv1-github
+/lib/data/                          @tv1-github
+/lib/features/shell/                @tv1-github
+/lib/features/onboarding/           @tv1-github
+/lib/features/settings/             @tv1-github
+
+/lib/domain/doc_classifier.dart     @tv2-github
+/lib/domain/vn_datetime_parser.dart @tv2-github
+/lib/domain/timetable_parser.dart   @tv2-github
+/lib/domain/change_reconciler.dart  @tv2-github
+/lib/domain/text_normalize.dart     @tv2-github
+/lib/services/ocr_service.dart      @tv2-github
+/lib/services/share_service.dart    @tv2-github
+/lib/features/capture/              @tv2-github
+/lib/features/review/               @tv2-github
+
+/lib/domain/planner.dart            @tv3-github
+/lib/domain/occurrence.dart         @tv3-github
+/lib/domain/conflict_detector.dart  @tv3-github
+/lib/features/today/                @tv3-github
+/lib/features/calendar/             @tv3-github
+/lib/features/tasks/                @tv3-github
+/lib/features/now/                  @tv3-github
+/lib/features/plan/                 @tv3-github
+
+/lib/domain/availability_codec.dart @tv4-github
+/lib/domain/ask_protocol.dart       @tv4-github
+/lib/services/device_calendar_service.dart @tv4-github
+/lib/state/busy.dart                @tv4-github
+/lib/features/groups/               @tv4-github

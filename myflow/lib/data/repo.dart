@@ -1,0 +1,117 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../domain/models.dart';
+import 'app_data.dart';
+import 'db.dart';
+
+class Repo {
+  Repo(this._app);
+  final AppDb _app;
+  Database get _db => _app.db;
+
+  Future<AppData> loadAll() async {
+    final events = (await _db.query('events')).map((m) => CalEvent.fromMap(m)).toList();
+    final exceptions = (await _db.query('event_exceptions')).map((m) => EventException.fromMap(m)).toList();
+    final tasks = (await _db.query('tasks', orderBy: 'due_at IS NULL, due_at')).map((m) => TaskItem.fromMap(m)).toList();
+    final pending = (await _db.query('extractions', where: 'state = ?', whereArgs: ['pending'], orderBy: 'confidence ASC'))
+        .map((m) => Extraction.fromMap(m))
+        .toList();
+    return AppData(
+      events: events,
+      exceptions: exceptions,
+      tasks: tasks,
+      pending: pending,
+      teams: await loadTeams(),
+      settings: await settings(),
+    );
+  }
+
+  Future<List<Team>> loadTeams() async {
+    final teamRows = await _db.query('teams', orderBy: 'created_at');
+    final memberRows = await _db.query('members');
+    final askRows = await _db.query('asks', orderBy: 'created_at DESC');
+    return teamRows.map((t) {
+      final id = t['id'] as String;
+      return Team(
+        id: id,
+        name: t['name'] as String,
+        myRole: t['my_role'] as String? ?? 'member',
+        members: memberRows.where((m) => m['team_id'] == id).map((m) => Member.fromMap(m)).toList(),
+        asks: askRows.where((a) => a['team_id'] == id).map((a) => AskRecord.fromMap(a)).toList(),
+      );
+    }).toList();
+  }
+
+  // ---- Sự kiện ----
+  Future<void> insertEvent(CalEvent e) => _db.insert('events', e.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteEvent(String id) async {
+    await _db.delete('events', where: 'id = ?', whereArgs: [id]);
+    await _db.delete('event_exceptions', where: 'event_id = ?', whereArgs: [id]);
+  }
+
+  Future<void> insertException(EventException x) =>
+      _db.insert('event_exceptions', x.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteException(String id) => _db.delete('event_exceptions', where: 'id = ?', whereArgs: [id]);
+
+  // ---- Việc ----
+  Future<void> upsertTask(TaskItem t) => _db.insert('tasks', t.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteTask(String id) => _db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+
+  // ---- Nguồn và mục trích được ----
+  Future<void> insertSource(SourceDoc s) => _db.insert('sources', s.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<SourceDoc?> getSource(String id) async {
+    final rows = await _db.query('sources', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : SourceDoc.fromMap(rows.first);
+  }
+
+  Future<void> insertExtraction(Extraction x) =>
+      _db.insert('extractions', x.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> updateExtraction(Extraction x) =>
+      _db.update('extractions', x.toMap(), where: 'id = ?', whereArgs: [x.id]);
+  Future<void> setExtractionState(String id, String state) =>
+      _db.update('extractions', {'state': state}, where: 'id = ?', whereArgs: [id]);
+
+  // ---- Nhóm ----
+  Future<void> insertTeam(String id, String name, {String role = 'organizer'}) => _db.insert(
+        'teams',
+        {'id': id, 'name': name, 'my_role': role, 'created_at': DateTime.now().millisecondsSinceEpoch},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+  Future<void> upsertMember(Member m) => _db.insert('members', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteMember(String id) => _db.delete('members', where: 'id = ?', whereArgs: [id]);
+
+  Future<void> insertAsk(AskRecord a) => _db.insert('asks', a.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<AskRecord?> getAsk(String id) async {
+    final rows = await _db.query('asks', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : AskRecord.fromMap(rows.first);
+  }
+
+  Future<List<ReplyRecord>> replies(String askId) async =>
+      (await _db.query('replies', where: 'ask_id = ?', whereArgs: [askId], orderBy: 'received_at'))
+          .map((m) => ReplyRecord.fromMap(m))
+          .toList();
+
+  /// Mỗi người một câu trả lời cho mỗi lời hỏi: trả lời lại thì ghi đè.
+  Future<void> upsertReply(ReplyRecord r) async {
+    await _db.delete('replies', where: 'ask_id = ? AND name = ?', whereArgs: [r.askId, r.name]);
+    await _db.insert('replies', r.toMap());
+  }
+
+  // ---- Cài đặt ----
+  Future<Map<String, String>> settings() async {
+    final rows = await _db.query('settings');
+    return {for (final r in rows) r['key'] as String: (r['value'] as String?) ?? ''};
+  }
+
+  Future<void> setSetting(String key, String value) =>
+      _db.insert('settings', {'key': key, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<void> clearAll({bool keepSettings = true}) async {
+    for (final t in AppDb.tables) {
+      if (keepSettings && t == 'settings') continue;
+      await _db.delete(t);
+    }
+  }
+}

@@ -1,0 +1,60 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+/// Một file SQLite trên máy. Đổi schema thì tăng [version] và viết onUpgrade (việc của TV1).
+class AppDb {
+  AppDb._(this.db);
+  final Database db;
+
+  static const int version = 1;
+
+  static Future<AppDb> open() async {
+    final dir = await getDatabasesPath();
+    final db = await openDatabase(
+      p.join(dir, 'myflow.db'),
+      version: version,
+      onCreate: (db, v) async {
+        for (final s in schema) {
+          await db.execute(s);
+        }
+      },
+    );
+    return AppDb._(db);
+  }
+
+  static const List<String> schema = [
+    '''CREATE TABLE sources(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, uri TEXT, anchor_at INTEGER NOT NULL,
+      ocr_text TEXT, blocks_json TEXT, doc_type TEXT, type_conf REAL)''',
+    '''CREATE TABLE extractions(
+      id TEXT PRIMARY KEY, source_id TEXT NOT NULL, kind TEXT NOT NULL, payload_json TEXT NOT NULL,
+      confidence REAL, state TEXT NOT NULL, created_at INTEGER NOT NULL)''',
+    'CREATE INDEX idx_extractions_state ON extractions(state, confidence)',
+    '''CREATE TABLE events(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, location TEXT,
+      start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, weekly INTEGER NOT NULL DEFAULT 0,
+      until_at INTEGER, source_id TEXT, team_id TEXT, is_private INTEGER NOT NULL DEFAULT 0)''',
+    'CREATE INDEX idx_events_start ON events(start_at)',
+    '''CREATE TABLE event_exceptions(
+      id TEXT PRIMARY KEY, event_id TEXT NOT NULL, original_date INTEGER NOT NULL, action TEXT NOT NULL,
+      new_start INTEGER, new_end INTEGER, new_location TEXT, source_id TEXT)''',
+    'CREATE INDEX idx_exceptions_event ON event_exceptions(event_id, original_date)',
+    '''CREATE TABLE tasks(
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, due_at INTEGER, estimate_min INTEGER NOT NULL DEFAULT 60,
+      priority INTEGER NOT NULL DEFAULT 2, done INTEGER NOT NULL DEFAULT 0, source_id TEXT,
+      actual_min INTEGER, team_id TEXT)''',
+    'CREATE INDEX idx_tasks_due ON tasks(done, due_at)',
+    'CREATE TABLE teams(id TEXT PRIMARY KEY, name TEXT NOT NULL, my_role TEXT, created_at INTEGER NOT NULL)',
+    '''CREATE TABLE members(
+      id TEXT PRIMARY KEY, team_id TEXT NOT NULL, name TEXT NOT NULL, share_level TEXT,
+      installed INTEGER NOT NULL DEFAULT 0, availability_code TEXT)''',
+    'CREATE TABLE asks(id TEXT PRIMARY KEY, team_id TEXT NOT NULL, code TEXT NOT NULL, created_at INTEGER NOT NULL)',
+    '''CREATE TABLE replies(
+      id TEXT PRIMARY KEY, ask_id TEXT NOT NULL, name TEXT NOT NULL, code TEXT NOT NULL, received_at INTEGER NOT NULL)''',
+    'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)',
+  ];
+
+  static const List<String> tables = [
+    'sources', 'extractions', 'events', 'event_exceptions', 'tasks', 'teams', 'members', 'asks', 'replies', 'settings',
+  ];
+}
