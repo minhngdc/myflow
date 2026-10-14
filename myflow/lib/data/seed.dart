@@ -9,6 +9,10 @@ Future<void> seedIfNeeded(Repo repo, {bool force = false}) async {
   final s = await repo.settings();
   if (!force && s['seeded'] == '1') return;
 
+  await repo.transaction((repo) => _writeSeedData(repo, s));
+}
+
+Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   final monday = startOfWeek(DateTime.now());
   DateTime at(int day, int h, int m) => DateTime(monday.year, monday.month, monday.day + day, h, m);
   final until = at(7 * 15, 0, 0);
@@ -68,5 +72,5 @@ Future<void> seedIfNeeded(Repo repo, {bool force = false}) async {
   }
 
   await repo.setSetting('seeded', '1');
-  if (s['k'] == null) await repo.setSetting('k', '1.0');
+  if (settings['k'] == null) await repo.setSetting('k', '1.0');
 }

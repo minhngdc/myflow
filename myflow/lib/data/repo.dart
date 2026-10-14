@@ -5,9 +5,18 @@ import 'app_data.dart';
 import 'db.dart';
 
 class Repo {
-  Repo(this._app);
-  final AppDb _app;
-  Database get _db => _app.db;
+  Repo(AppDb app)
+      : _database = app.db,
+        _executor = app.db;
+
+  Repo._(this._database, this._executor);
+
+  final Database _database;
+  final DatabaseExecutor _executor;
+  DatabaseExecutor get _db => _executor;
+
+  Future<T> transaction<T>(Future<T> Function(Repo repo) action) =>
+      _database.transaction((txn) => action(Repo._(_database, txn)));
 
   Future<AppData> loadAll() async {
     final events = (await _db.query('events')).map((m) => CalEvent.fromMap(m)).toList();
