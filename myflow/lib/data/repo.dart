@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/models.dart';
@@ -90,6 +91,30 @@ class Repo {
   Future<void> upsertMember(Member m) => _db.insert('members', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   Future<void> deleteMember(String id) => _db.delete('members', where: 'id = ?', whereArgs: [id]);
 
+  Future<void> issueCode(String code, {String? teamId, required String level, required DateTime expires}) =>
+      _db.insert('issued_codes', {
+        'code': code, 'team_id': teamId, 'share_level': level,
+        'expires_at': expires.millisecondsSinceEpoch, 'created_at': DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<Map<String, Object?>?> issuedCode(String code) async {
+    final rows = await _db.query('issued_codes', where: 'code = ?', whereArgs: [code], limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> revokeCode(String code) =>
+      _db.update('issued_codes', {'revoked': 1}, where: 'code = ?', whereArgs: [code]);
+
+  Future<int> asksCreatedOn(String teamId, DateTime day) async {
+    final from = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
+    final until = DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
+    final rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS n FROM asks WHERE team_id = ? AND created_at >= ? AND created_at < ?',
+      [teamId, from, until],
+    );
+    return Sqflite.firstIntValue(rows) ?? 0;
+  }
+
   Future<void> insertAsk(AskRecord a) => _db.insert('asks', a.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<AskRecord?> getAsk(String id) async {
@@ -116,6 +141,14 @@ class Repo {
 
   Future<void> setSetting(String key, String value) =>
       _db.insert('settings', {'key': key, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<String> exportJson() async {
+    final out = <String, Object?>{};
+    for (final table in AppDb.tables) {
+      out[table] = await _db.query(table);
+    }
+    return const JsonEncoder.withIndent('  ').convert(out);
+  }
 
   Future<void> clearAll({bool keepSettings = true}) async {
     for (final t in AppDb.tables) {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
@@ -34,6 +35,21 @@ class SourceViewerScreen extends ConsumerWidget {
                 const Text('Nguồn là chữ được chia sẻ, không có ảnh.'),
               const SizedBox(height: 16),
               Text('Chữ đọc được', style: Theme.of(context).textTheme.titleSmall),
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: src.blocks
+                      .map((b) => b.toJson())
+                      .toList()
+                      .toString()));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Đã chép dữ liệu OCR.')),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.copy_all_outlined),
+                label: const Text('Chép dữ liệu OCR'),
+              ),
               const SizedBox(height: 4),
               SelectableText(src.ocrText),
             ],

@@ -107,6 +107,7 @@ class CaptureController {
         } else {
           payload['new_location'] = notice.newLocation;
           payload['date'] = notice.date?.millisecondsSinceEpoch;
+          payload['suggested_event_ids'] = reconciler.rank(notice, candidates).map((o) => o.event.id).toList();
         }
         items.add(make('change', payload, res.score));
       }

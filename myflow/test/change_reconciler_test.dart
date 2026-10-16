@@ -59,4 +59,12 @@ void main() {
   test('tin không phải thông báo đổi lịch thì bỏ qua', () {
     expect(r.parseNotice('Nhớ mang laptop', DateTime(2026, 10, 5), parser), isNull);
   });
+
+  test('khi không đủ điểm tự khớp, trả ba buổi gợi ý theo điểm', () {
+    final notice = r.parseNotice('Lớp Kinh tế lượng thứ 2 tuần này đổi phòng B2-204', DateTime(2026, 10, 5), parser)!;
+    final occ = expandOccurrences([ktl, vm], const [], DateTime(2026, 10, 5), DateTime(2026, 10, 12));
+    final choices = r.rank(notice, occ);
+    expect(choices, hasLength(2));
+    expect(choices.first.event.id, 'ktl');
+  });
 }

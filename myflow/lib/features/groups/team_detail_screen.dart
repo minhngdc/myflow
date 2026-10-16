@@ -88,6 +88,11 @@ class TeamDetailScreen extends ConsumerWidget {
                   leading: CircleAvatar(child: Text(m.name.isEmpty ? '?' : m.name.substring(0, 1))),
                   title: Text(m.name),
                   subtitle: Text(shareLevelLabels[m.shareLevel] ?? m.shareLevel),
+                  trailing: IconButton(
+                    tooltip: 'Sửa hoặc xoá',
+                    icon: const Icon(Icons.more_vert),
+                    onPressed: () => _editMember(context, ref, m),
+                  ),
                 ),
               const SizedBox(height: 20),
               Text('Lời hỏi', style: theme.textTheme.titleMedium),
@@ -116,6 +121,53 @@ class TeamDetailScreen extends ConsumerWidget {
     if (value == null || value.isEmpty) return;
     final repo = await ref.read(repoProvider.future);
     await repo.upsertMember(Member(id: newId(), teamId: teamId, name: value));
+    ref.invalidate(appDataProvider);
+  }
+
+  Future<void> _editMember(BuildContext context, WidgetRef ref, Member member) async {
+    final name = TextEditingController(text: member.name);
+    var level = member.shareLevel;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Sửa thành viên'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên')),
+              DropdownButton<String>(
+                value: shareLevelLabels.containsKey(level) ? level : 'answer',
+                isExpanded: true,
+                items: shareLevelLabels.entries
+                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                    .toList(),
+                onChanged: (v) => setState(() => level = v ?? level),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, 'delete'), child: const Text('Xoá')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('Lưu')),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+    final repo = await ref.read(repoProvider.future);
+    if (action == 'delete') {
+      await repo.deleteMember(member.id);
+    } else {
+      await repo.upsertMember(Member(
+        id: member.id,
+        teamId: member.teamId,
+        name: name.text.trim().isEmpty ? 'Thành viên' : name.text.trim(),
+        shareLevel: level,
+        installed: member.installed,
+        availabilityCode: level == 'answer' ? null : member.availabilityCode,
+      ));
+    }
     ref.invalidate(appDataProvider);
   }
 }

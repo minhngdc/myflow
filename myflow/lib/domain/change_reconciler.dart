@@ -60,23 +60,28 @@ class ChangeReconciler {
   }
 
   ReconcileResult reconcile(ChangeNotice notice, List<Occurrence> candidates) {
+    final ranked = rank(notice, candidates);
+    if (ranked.isEmpty) return const ReconcileResult(null, 0, false);
+    final best = ranked.first;
+    final score = _score(notice, best);
+    return ReconcileResult(best, score, score >= theta);
+  }
+
+  /// Ba buổi gần khớp nhất để người dùng chọn khi tự động đối chiếu chưa đủ tin cậy.
+  List<Occurrence> rank(ChangeNotice notice, List<Occurrence> candidates, {int limit = 3}) {
+    final sorted = [...candidates]..sort((a, b) => _score(notice, b).compareTo(_score(notice, a)));
+    return sorted.take(limit).toList();
+  }
+
+  double _score(ChangeNotice notice, Occurrence o) {
     final nt = tokens(notice.text).toSet();
-    Occurrence? best;
-    var bestScore = 0.0;
-    for (final o in candidates) {
-      final tt = tokens(o.event.title).where((x) => x.length > 1).toSet();
-      final cover = coverage(tt, nt);
-      final d = notice.date;
-      final sameDate = (d != null && d.year == o.start.year && d.month == o.start.month && d.day == o.start.day) ? 1.0 : 0.0;
-      final ns = notice.newStart;
-      final overlap = (ns != null && notice.action != ChangeAction.extra && _sameClock(ns, o.start)) ? 1.0 : 0.0;
-      final s = 0.6 * cover + 0.3 * sameDate + 0.1 * overlap;
-      if (s > bestScore) {
-        bestScore = s;
-        best = o;
-      }
-    }
-    return ReconcileResult(best, bestScore, bestScore >= theta);
+    final tt = tokens(o.event.title).where((x) => x.length > 1).toSet();
+    final cover = coverage(tt, nt);
+    final d = notice.date;
+    final sameDate = (d != null && d.year == o.start.year && d.month == o.start.month && d.day == o.start.day) ? 1.0 : 0.0;
+    final ns = notice.newStart;
+    final overlap = (ns != null && notice.action != ChangeAction.extra && _sameClock(ns, o.start)) ? 1.0 : 0.0;
+    return 0.6 * cover + 0.3 * sameDate + 0.1 * overlap;
   }
 
   /// Tạo ngoại lệ tương ứng để lưu (chưa có id, nguồn).

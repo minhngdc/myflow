@@ -8,6 +8,7 @@ import '../../core/time_utils.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/models.dart';
+import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
 import 'groups_screen.dart';
 import 'qr_scan_screen.dart';
@@ -145,6 +146,18 @@ class AskResultScreen extends ConsumerWidget {
   Future<void> _lock(BuildContext context, WidgetRef ref, Team team, AskInvite invite, int best) async {
     final messenger = ScaffoldMessenger.of(context);
     final slot = invite.slots[best];
+    final writeToDevice = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Chốt lịch hẹn'),
+        content: const Text('Luôn ghi vào lịch MyFlow. Bạn có muốn ghi thêm vào lịch điện thoại không?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Chỉ MyFlow')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ghi cả lịch điện thoại')),
+        ],
+      ),
+    );
+    if (writeToDevice == null) return;
     final repo = await ref.read(repoProvider.future);
     await repo.insertEvent(CalEvent(
       id: newId(),
@@ -154,9 +167,23 @@ class AskResultScreen extends ConsumerWidget {
       end: slot.end,
       teamId: team.id,
     ));
+    var deviceSaved = false;
+    if (writeToDevice) {
+      deviceSaved = await DeviceCalendarService().addToFirstWritable(
+        invite.title,
+        slot.start,
+        slot.end,
+      );
+    }
     ref.invalidate(appDataProvider);
-    final msg = 'Chốt ${invite.title}: ${weekdayName(slot.start)} ${dm(slot.start)}, ${hm(slot.start)}–${hm(slot.end)}.';
+    final msg = 'MyFlow: nhóm ${team.name} đã chốt “${invite.title}” vào '
+        '${weekdayName(slot.start)} ${dm(slot.start)}, ${hm(slot.start)}–${hm(slot.end)}. '
+        'Mọi người vui lòng xác nhận tham gia.';
     await Clipboard.setData(ClipboardData(text: msg));
-    messenger.showSnackBar(const SnackBar(content: Text('Đã thêm vào lịch và chép tin mời để dán vào Zalo')));
+    messenger.showSnackBar(SnackBar(
+      content: Text(deviceSaved
+          ? 'Đã thêm vào MyFlow, lịch điện thoại và chép tin mời Zalo.'
+          : 'Đã thêm vào MyFlow và chép tin mời Zalo.'),
+    ));
   }
 }

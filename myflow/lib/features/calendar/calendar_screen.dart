@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:table_calendar/table_calendar.dart';
 
+import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
 import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
 import '../review/source_viewer_screen.dart';
+import '../widgets/kind_style.dart';
 import '../widgets/occurrence_tile.dart';
 
-/// Lịch tuần dạng danh sách. TODO(TV3): thay bằng table_calendar có chế độ ngày/tuần.
+enum _CalView { day, week }
+
+/// Lịch tuần/ngày bằng table_calendar: chấm màu theo loại, ngày xung đột viền đỏ, bấm ngày hiện danh sách.
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
@@ -18,7 +23,9 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  int _offset = 0;
+  DateTime _focused = dateOnly(DateTime.now());
+  DateTime _selected = dateOnly(DateTime.now());
+  _CalView _view = _CalView.day;
 
   @override
   Widget build(BuildContext context) {
@@ -27,44 +34,143 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('$e')),
       data: (data) {
-        final monday = startOfWeek(DateTime.now());
-        final weekStart = DateTime(monday.year, monday.month, monday.day + 7 * _offset);
-        final weekEnd = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+        final weekStart = startOfWeek(_focused);
+        final weekEnd = addDays(weekStart, 7);
         final occ = data.occurrences(weekStart, weekEnd);
-        final conflicts = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes).find(occ);
-        final flagged = <Occurrence>{for (final c in conflicts) ...[c.a, c.b]};
+        final conflicts = ConflictDetector(
+                campusByPrefix: data.campusPrefixes,
+                travelMin: data.travelTimes)
+            .find(occ);
+        final flagged = <Occurrence>{
+          for (final c in conflicts) ...[c.a, c.b]
+        };
         final theme = Theme.of(context);
+
+        List<Occurrence> onDay(DateTime d) =>
+            occ.where((x) => sameDay(x.start, d)).toList();
+        bool hasConflict(DateTime d) => onDay(d).any(flagged.contains);
+
+        final days = _view == _CalView.day
+            ? [_selected]
+            : [for (var d = 0; d < 7; d++) addDays(weekStart, d)];
+
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 children: [
-                  IconButton(onPressed: () => setState(() => _offset--), icon: const Icon(Icons.chevron_left)),
+                  IconButton(
+                    tooltip: 'Tuần trước',
+                    onPressed: () => _moveWeek(-1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
                   Expanded(
                     child: Center(
-                      child: Text('${dm(weekStart)} – ${dm(weekEnd.subtract(const Duration(days: 1)))}',
+                      child: Text(
+                          '${dm(weekStart)} – ${dm(addDays(weekStart, 6))}',
                           style: theme.textTheme.titleMedium),
                     ),
                   ),
-                  IconButton(onPressed: () => setState(() => _offset++), icon: const Icon(Icons.chevron_right)),
+                  IconButton(
+                    tooltip: 'Tuần sau',
+                    onPressed: () => _moveWeek(1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
                 ],
+              ),
+            ),
+            TableCalendar<Occurrence>(
+              firstDay: DateTime(2020),
+              lastDay: DateTime(2100),
+              focusedDay: _focused,
+              calendarFormat: CalendarFormat.week,
+              availableCalendarFormats: const {CalendarFormat.week: 'Tuần'},
+              startingDayOfWeek: StartingDayOfWeek.monday,
+              headerVisible: false,
+              rowHeight: 56,
+              selectedDayPredicate: (d) => sameDay(d, _selected),
+              eventLoader: onDay,
+              onDaySelected: (sel, foc) => setState(() {
+                _selected = dateOnly(sel);
+                _focused = foc;
+              }),
+              onPageChanged: (foc) => setState(() {
+                _focused = foc;
+                _selected = _clampToWeek(_selected, foc);
+              }),
+              daysOfWeekHeight: 28,
+              calendarBuilders: CalendarBuilders<Occurrence>(
+                dowBuilder: (ctx, day) => Center(
+                    child: Text('T${day.weekday == 7 ? 'CN' : day.weekday}',
+                        style: theme.textTheme.labelMedium)),
+                defaultBuilder: (ctx, day, _) =>
+                    _cell(theme, day, hasConflict(day)),
+                todayBuilder: (ctx, day, _) =>
+                    _cell(theme, day, hasConflict(day), today: true),
+                selectedBuilder: (ctx, day, _) =>
+                    _cell(theme, day, hasConflict(day), selected: true),
+                markerBuilder: (ctx, day, events) {
+                  if (events.isEmpty) return null;
+                  final kinds =
+                      <EventKind>{for (final e in events) e.event.kind}.take(4);
+                  return Positioned(
+                    bottom: 4,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final k in kinds)
+                          Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsets.symmetric(horizontal: 1),
+                            decoration: BoxDecoration(
+                                color: kindColor(k), shape: BoxShape.circle),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: SegmentedButton<_CalView>(
+                segments: const [
+                  ButtonSegment(
+                      value: _CalView.day,
+                      label: Text('Ngày'),
+                      icon: Icon(Icons.today_outlined)),
+                  ButtonSegment(
+                      value: _CalView.week,
+                      label: Text('Tuần'),
+                      icon: Icon(Icons.view_week_outlined)),
+                ],
+                selected: {_view},
+                onSelectionChanged: (v) => setState(() => _view = v.first),
               ),
             ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  for (var d = 0; d < 7; d++) ...[
+                  for (final d in days) ...[
                     Padding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 4),
-                      child: Text(
-                        '${weekdayNames[d]} ${dm(DateTime(weekStart.year, weekStart.month, weekStart.day + d))}',
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text('${weekdayName(d)} ${dm(d)}',
+                          style: theme.textTheme.titleSmall),
                     ),
-                    for (final o in occ.where((x) => sameDay(x.start, DateTime(weekStart.year, weekStart.month, weekStart.day + d))))
-                      OccurrenceTile(o: o, conflict: flagged.contains(o), onTap: () => _details(context, o)),
+                    if (onDay(d).isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text('Không có lịch',
+                            style: theme.textTheme.bodySmall),
+                      ),
+                    for (final o in onDay(d))
+                      OccurrenceTile(
+                          o: o,
+                          conflict: flagged.contains(o),
+                          onTap: () => _details(context, o)),
                   ],
                 ],
               ),
@@ -72,6 +178,33 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ],
         );
       },
+    );
+  }
+
+  void _moveWeek(int delta) => setState(() {
+        _focused = addDays(_focused, 7 * delta);
+        _selected = addDays(_selected, 7 * delta);
+      });
+
+  /// Giữ ngày đang chọn nằm trong tuần vừa lướt tới (cùng thứ).
+  DateTime _clampToWeek(DateTime sel, DateTime focused) =>
+      addDays(startOfWeek(focused), sel.weekday - 1);
+
+  Widget _cell(ThemeData theme, DateTime day, bool conflict,
+      {bool today = false, bool selected = false}) {
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.all(4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected
+            ? scheme.primary
+            : (today ? scheme.primary.withValues(alpha: 0.12) : null),
+        border: conflict ? Border.all(color: FlowColors.alert, width: 2) : null,
+      ),
+      child: Text('${day.day}',
+          style: TextStyle(color: selected ? scheme.onPrimary : null)),
     );
   }
 
@@ -88,7 +221,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             children: [
               Text(o.event.title, style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text('${eventKindLabel(o.event.kind)} · ${weekdayName(o.start)} ${dm(o.start)} · ${hm(o.start)}–${hm(o.end)}'),
+              Text(
+                  '${eventKindLabel(o.event.kind)} · ${weekdayName(o.start)} ${dm(o.start)} · ${hm(o.start)}–${hm(o.end)}'),
               if (o.location != null) Text('Phòng / địa điểm: ${o.location}'),
               if (o.event.weekly) const Text('Lặp hằng tuần'),
               const SizedBox(height: 16),
@@ -99,8 +233,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     OutlinedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: o.event.sourceId!)));
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => SourceViewerScreen(
+                                    sourceId: o.event.sourceId!)));
                       },
                       icon: const Icon(Icons.image_outlined),
                       label: const Text('Xem ảnh gốc'),
@@ -109,9 +246,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     onPressed: () async {
                       Navigator.pop(ctx);
                       final ok = await DeviceCalendarService()
-                          .addToFirstWritable(o.event.title, o.start, o.end, location: o.location);
+                          .addToFirstWritable(o.event.title, o.start, o.end,
+                              location: o.location);
                       messenger.showSnackBar(SnackBar(
-                          content: Text(ok ? 'Đã ghi vào lịch điện thoại' : 'Chưa ghi được. Kiểm tra quyền Lịch.')));
+                          content: Text(ok
+                              ? 'Đã ghi vào lịch điện thoại'
+                              : 'Chưa ghi được. Kiểm tra quyền Lịch.')));
                     },
                     icon: const Icon(Icons.event_available_outlined),
                     label: const Text('Ghi vào lịch điện thoại'),

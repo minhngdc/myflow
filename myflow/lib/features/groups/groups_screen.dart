@@ -87,16 +87,25 @@ class GroupsScreen extends ConsumerWidget {
 Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
+  final repo = await ref.read(repoProvider.future);
+  final issued = await repo.issuedCode(code.trim());
+  if (issued != null && (issued['revoked'] as int? ?? 0) == 1) {
+    messenger.showSnackBar(const SnackBar(content: Text('Mã này đã bị thu hồi. Hãy xin mã mới từ người gửi.')));
+    return;
+  }
 
   final invite = AskProtocol.decodeInvite(code);
   if (invite != null) {
+    if (!invite.expires.isAfter(DateTime.now())) {
+      messenger.showSnackBar(const SnackBar(content: Text('Mã mời đã hết hạn.')));
+      return;
+    }
     navigator.push(MaterialPageRoute(builder: (_) => AskAnswerScreen(invite: invite)));
     return;
   }
 
   final reply = AskProtocol.decodeReply(code);
   if (reply != null) {
-    final repo = await ref.read(repoProvider.future);
     final ask = await repo.getAsk(reply.askId);
     if (ask == null) {
       messenger.showSnackBar(const SnackBar(content: Text('Câu trả lời này không thuộc lời hỏi nào trên máy bạn')));
@@ -104,12 +113,16 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     }
     await repo.upsertReply(ReplyRecord(id: newId(), askId: ask.id, name: reply.name, code: code, receivedAt: DateTime.now()));
     ref.invalidate(repliesProvider(ask.id));
-    messenger.showSnackBar(SnackBar(content: Text('Đã nhận câu trả lời của ${reply.name}')));
+    messenger.showSnackBar(const SnackBar(content: Text('Đã nhận câu trả lời.')));
     return;
   }
 
   final week = AvailabilityCodec.decode(code);
   if (week != null) {
+    if (!week.expires.isAfter(DateTime.now())) {
+      messenger.showSnackBar(const SnackBar(content: Text('Mã lịch đã hết hạn.')));
+      return;
+    }
     final data = await ref.read(appDataProvider.future);
     if (data.teams.isEmpty) {
       messenger.showSnackBar(const SnackBar(content: Text('Tạo nhóm trước rồi quét mã lịch')));
@@ -118,7 +131,6 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     if (!context.mounted) return;
     final result = await _askMemberInfo(context, data.teams);
     if (result == null) return;
-    final repo = await ref.read(repoProvider.future);
     await repo.upsertMember(Member(
       id: newId(),
       teamId: result.key,

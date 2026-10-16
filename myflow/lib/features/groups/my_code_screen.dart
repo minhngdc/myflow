@@ -18,8 +18,9 @@ class MyCodeScreen extends ConsumerStatefulWidget {
 }
 
 class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
-  int _level = 1; // 1 bận/rảnh, 2 làm mờ 1 giờ, 3 làm mờ 2 giờ
+  int _level = 0; // 0 chỉ trả lời; 1 bận/rảnh, 2/3 làm mờ
   List<TimeRange>? _busy;
+  String? _issuedCode;
   late final DateTime _monday = startOfWeek(DateTime.now());
 
   @override
@@ -30,8 +31,11 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
 
   Future<void> _load() async {
     final data = await ref.read(appDataProvider.future);
-    final busy = await myBusy(data, _monday, DateTime(_monday.year, _monday.month, _monday.day + 7));
-    if (mounted) setState(() => _busy = busy);
+    final busy = await myBusy(
+        data, _monday, DateTime(_monday.year, _monday.month, _monday.day + 7));
+    if (mounted) {
+      setState(() => _busy = busy);
+    }
   }
 
   @override
@@ -44,11 +48,13 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('Mã chỉ chứa ô bận hoặc rảnh trong tuần này, không có tên môn hay nội dung. '
+                const Text(
+                    'Mã chỉ chứa ô bận hoặc rảnh trong tuần này, không có tên môn hay nội dung. '
                     'Nếu không muốn lộ cả tuần, hãy để trưởng nhóm dùng Hỏi giờ: máy bạn chỉ trả lời được/không.'),
                 const SizedBox(height: 16),
                 SegmentedButton<int>(
                   segments: const [
+                    ButtonSegment(value: 0, label: Text('Chỉ trả lời')),
                     ButtonSegment(value: 1, label: Text('Bận/rảnh')),
                     ButtonSegment(value: 2, label: Text('Mờ 1 giờ')),
                     ButtonSegment(value: 3, label: Text('Mờ 2 giờ')),
@@ -57,28 +63,71 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
                   onSelectionChanged: (s) => setState(() => _level = s.first),
                 ),
                 const SizedBox(height: 16),
-                Text('Xem như nhóm thấy', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                AvailabilityHeatmap(heat: AvailabilityCodec.heat([_bits(busy)])),
+                if (_level == 0)
+                  const Text(
+                      'Chế độ này không tạo mã lịch. Bạn chỉ trả lời được/không khi nhận mã Hỏi giờ.')
+                else ...[
+                  Text('Xem như nhóm thấy',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  AvailabilityHeatmap(
+                      heat: AvailabilityCodec.heat([_bits(busy)])),
+                ],
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: () {
-                    final code = AvailabilityCodec.encode(_bits(busy), _monday, level: _level);
-                    showCodeShareSheet(
-                      context,
-                      title: 'Mã lịch tuần ${dm(_monday)} (hết hạn sau 7 ngày)',
-                      code: code,
-                      message: 'Mã lịch MyFlow của mình tuần này:\n$code',
-                    );
-                  },
+                  onPressed: _level == 0
+                      ? null
+                      : () async {
+                          final currentContext = context;
+                          final code = AvailabilityCodec.encode(
+                              _bits(busy), _monday,
+                              level: _level);
+                          final expires = _monday.add(const Duration(days: 7));
+                          final repo = await ref.read(repoProvider.future);
+                          await repo.issueCode(
+                            code,
+                            level: _level == 1 ? 'busy' : 'blur${_level - 1}',
+                            expires: expires,
+                          );
+                          if (!mounted || !currentContext.mounted) {
+                            return;
+                          }
+                          setState(() => _issuedCode = code);
+                          showCodeShareSheet(
+                            currentContext,
+                            title:
+                                'Mã lịch tuần ${dm(_monday)} · hết hạn ${dm(expires)}',
+                            code: code,
+                            message: 'Mã lịch MyFlow của mình tuần này:\n$code',
+                          );
+                        },
                   icon: const Icon(Icons.qr_code_2),
                   label: const Text('Tạo mã'),
                 ),
+                if (_issuedCode != null)
+                  TextButton.icon(
+                    onPressed: () async {
+                      final currentContext = context;
+                      await (await ref.read(repoProvider.future))
+                          .revokeCode(_issuedCode!);
+                      if (!mounted || !currentContext.mounted) {
+                        return;
+                      }
+                      setState(() => _issuedCode = null);
+                      ScaffoldMessenger.of(currentContext).showSnackBar(
+                        const SnackBar(
+                            content: Text('Đã thu hồi mã lịch vừa phát.')),
+                      );
+                    },
+                    icon: const Icon(Icons.block_outlined),
+                    label: const Text('Thu hồi mã vừa phát'),
+                  ),
               ],
             ),
     );
   }
 
   List<bool> _bits(List<TimeRange> busy) =>
-      AvailabilityCodec.busyBits(busy, _monday, blurHours: _level == 1 ? 0 : _level - 1);
+      AvailabilityCodec.busyBits(busy, _monday,
+          blurHours: _level == 1 ? 0 : _level - 1);
 }

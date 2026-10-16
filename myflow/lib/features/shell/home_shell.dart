@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/app_data.dart';
+import '../../services/notification_service.dart';
 import '../../services/share_service.dart';
 import '../../state/providers.dart';
 import '../calendar/calendar_screen.dart';
@@ -35,6 +37,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       _handleShared(inputs);
     }, onError: (Object e) {});
     _initShare();
+    _initReminders();
+  }
+
+  Future<void> _initReminders() async {
+    try {
+      await ref.read(notificationServiceProvider).requestPermission();
+      await _syncReminders(await ref.read(appDataProvider.future));
+    } catch (_) {}
+  }
+
+  /// Lên lịch lại nhắc nhở mỗi khi dữ liệu đổi.
+  Future<void> _syncReminders(AppData data) async {
+    try {
+      final repo = await ref.read(repoProvider.future);
+      await ReminderSync(ref.read(notificationServiceProvider))
+          .sync(data, repo.setSetting);
+    } catch (_) {}
   }
 
   @override
@@ -65,22 +84,28 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (text != null) count += await capture.fromText(text);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Không đọc được nội dung chia sẻ: $e')));
+      messenger.showSnackBar(
+          SnackBar(content: Text('Không đọc được nội dung chia sẻ: $e')));
       return;
     }
     showCaptureResult(messenger, navigator, count);
   }
 
   void _openReview() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewScreen()));
+    Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const ReviewScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AppData>>(
+        appDataProvider, (_, next) => next.whenData(_syncReminders));
     final async = ref.watch(appDataProvider);
     return async.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, st) => Scaffold(body: Center(child: Text('Không mở được dữ liệu: $e'))),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, st) =>
+          Scaffold(body: Center(child: Text('Không mở được dữ liệu: $e'))),
       data: (data) {
         if (!data.onboarded) return const OnboardingScreen();
         final pending = data.pending.length;
@@ -101,28 +126,38 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               IconButton(
                 tooltip: 'Cài đặt',
                 icon: const Icon(Icons.settings_outlined),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
             ],
           ),
           body: IndexedStack(
             index: _tab,
-            children: const [TodayScreen(), CalendarScreen(), GroupsScreen(), TasksScreen()],
+            children: const [
+              TodayScreen(),
+              CalendarScreen(),
+              GroupsScreen(),
+              TasksScreen()
+            ],
           ),
           floatingActionButton: pending == 0
               ? null
               : FloatingActionButton.extended(
                   onPressed: _openReview,
-                  icon: Badge(label: Text('$pending'), child: const Icon(Icons.swipe)),
+                  icon: Badge(
+                      label: Text('$pending'), child: const Icon(Icons.swipe)),
                   label: const Text('Duyệt nhanh'),
                 ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Hôm nay'),
-              NavigationDestination(icon: Icon(Icons.calendar_view_week_outlined), label: 'Lịch'),
-              NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'Nhóm'),
+              NavigationDestination(
+                  icon: Icon(Icons.today_outlined), label: 'Hôm nay'),
+              NavigationDestination(
+                  icon: Icon(Icons.calendar_view_week_outlined), label: 'Lịch'),
+              NavigationDestination(
+                  icon: Icon(Icons.groups_outlined), label: 'Nhóm'),
               NavigationDestination(icon: Icon(Icons.checklist), label: 'Việc'),
             ],
           ),

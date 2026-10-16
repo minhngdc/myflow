@@ -6,7 +6,7 @@ class AppDb {
   AppDb._(this.db);
   final Database db;
 
-  static const int version = 1;
+  static const int version = 2;
 
   static Future<AppDb> open() async {
     final dir = await getDatabasesPath();
@@ -16,6 +16,16 @@ class AppDb {
       onCreate: (db, v) async {
         for (final s in schema) {
           await db.execute(s);
+        }
+        for (final s in schemaV2) {
+          await db.execute(s);
+        }
+      },
+      onUpgrade: (db, from, to) async {
+        if (from < 2) {
+          for (final s in schemaV2) {
+            await db.execute(s);
+          }
         }
       },
     );
@@ -54,7 +64,25 @@ class AppDb {
     'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)',
   ];
 
+  static const List<String> schemaV2 = [
+    '''CREATE TABLE issued_codes(
+      code TEXT PRIMARY KEY, team_id TEXT, share_level TEXT NOT NULL,
+      expires_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL)''',
+    'CREATE INDEX idx_issued_codes_expiry ON issued_codes(expires_at)',
+    'CREATE TABLE ask_options(id TEXT PRIMARY KEY, ask_id TEXT NOT NULL, label TEXT NOT NULL, ordinal INTEGER NOT NULL)',
+    'CREATE INDEX idx_ask_options_ask ON ask_options(ask_id, ordinal)',
+    '''CREATE TABLE swap_requests(
+      id TEXT PRIMARY KEY, team_id TEXT NOT NULL, title TEXT NOT NULL,
+      start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, created_at INTEGER NOT NULL)''',
+    'CREATE INDEX idx_swap_requests_team ON swap_requests(team_id, created_at)',
+    '''CREATE TABLE external_busy(
+      id TEXT PRIMARY KEY, profile TEXT NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL)''',
+    'CREATE INDEX idx_external_busy_time ON external_busy(start_at, end_at)',
+  ];
+
   static const List<String> tables = [
     'sources', 'extractions', 'events', 'event_exceptions', 'tasks', 'teams', 'members', 'asks', 'replies', 'settings',
+    'issued_codes', 'ask_options', 'swap_requests', 'external_busy',
   ];
 }

@@ -10,6 +10,10 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
   final title = TextEditingController(text: (p['title'] ?? p['event_title'] ?? '') as String);
   final location = TextEditingController(text: (p['location'] ?? p['new_location'] ?? '') as String);
   String? eventId = p['event_id'] as String?;
+  DateTime? newStart = _dateFromMs(p['new_start'] ?? p['date']);
+  DateTime? newEnd = _dateFromMs(p['new_end']);
+  final suggestedIds = (p['suggested_event_ids'] as List?)?.whereType<String>().toSet() ?? const <String>{};
+  final selectableEvents = suggestedIds.isEmpty ? events : events.where((e) => suggestedIds.contains(e.id)).toList();
 
   return showDialog<Extraction>(
     context: context,
@@ -23,17 +27,44 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
               if (x.kind != 'change')
                 TextField(controller: title, decoration: const InputDecoration(labelText: 'Tên')),
               if (x.kind == 'change')
-                InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Buổi bị ảnh hưởng'),
-                  child: DropdownButton<String>(
-                    value: eventId,
-                    isExpanded: true,
-                    underline: const SizedBox.shrink(),
-                    items: events
-                        .map((e) => DropdownMenuItem(value: e.id, child: Text('${e.title} · ${weekdayName(e.start)}')))
-                        .toList(),
-                    onChanged: (v) => setState(() => eventId = v),
-                  ),
+                Column(
+                  children: [
+                    InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Buổi bị ảnh hưởng'),
+                      child: DropdownButton<String>(
+                        value: eventId,
+                        isExpanded: true,
+                        underline: const SizedBox.shrink(),
+                        items: selectableEvents
+                            .map((e) => DropdownMenuItem(value: e.id, child: Text('${e.title} · ${weekdayName(e.start)}')))
+                            .toList(),
+                        onChanged: (v) => setState(() => eventId = v),
+                      ),
+                    ),
+                    if (p['action'] != 'cancel')
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(p['action'] == 'extra' ? 'Ngày giờ học bù' : 'Ngày giờ mới'),
+                        subtitle: Text(newStart == null ? 'Chưa có — chạm để chọn' : '${weekdayName(newStart!)} ${dm(newStart!)} · ${hm(newStart!)}'),
+                        trailing: const Icon(Icons.edit_calendar_outlined),
+                        onTap: () async {
+                          final base = newStart ?? DateTime.now();
+                          final date = await showDatePicker(
+                            context: ctx, initialDate: base,
+                            firstDate: DateTime(2020), lastDate: DateTime(2100),
+                          );
+                          if (date == null || !ctx.mounted) return;
+                          final time = await showTimePicker(
+                            context: ctx, initialTime: TimeOfDay.fromDateTime(base),
+                          );
+                          if (time == null) return;
+                          setState(() {
+                            newStart = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                            newEnd = newStart!.add(const Duration(minutes: 90));
+                          });
+                        },
+                      ),
+                  ],
                 ),
               if (x.kind != 'task')
                 TextField(controller: location, decoration: const InputDecoration(labelText: 'Phòng / địa điểm')),
@@ -62,6 +93,8 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
                   }
                 }
                 p['new_location'] = location.text.trim().isEmpty ? null : location.text.trim();
+                p['new_start'] = newStart?.millisecondsSinceEpoch;
+                p['new_end'] = newEnd?.millisecondsSinceEpoch;
               } else {
                 p['title'] = title.text.trim();
                 if (x.kind == 'event') p['location'] = location.text.trim().isEmpty ? null : location.text.trim();
@@ -75,3 +108,6 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
     ),
   );
 }
+
+DateTime? _dateFromMs(Object? value) =>
+    value is int ? DateTime.fromMillisecondsSinceEpoch(value) : null;

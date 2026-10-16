@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 class SharedInput {
@@ -8,9 +10,15 @@ class SharedInput {
 
 /// Nhận ảnh hoặc chữ được chia sẻ từ app khác (Zalo, Ảnh, trình duyệt…).
 class ShareService {
-  Stream<List<SharedInput>> stream() => ReceiveSharingIntent.instance.getMediaStream().map(_convert);
+  // Plugin chỉ hỗ trợ Android/iOS; trên macOS sẽ ném MissingPluginException.
+  static final bool _supported = Platform.isAndroid || Platform.isIOS;
+
+  Stream<List<SharedInput>> stream() => _supported
+      ? ReceiveSharingIntent.instance.getMediaStream().map(_convert)
+      : const Stream.empty();
 
   Future<List<SharedInput>> initial() async {
+    if (!_supported) return const [];
     final files = await ReceiveSharingIntent.instance.getInitialMedia();
     ReceiveSharingIntent.instance.reset();
     return _convert(files);
@@ -21,7 +29,8 @@ class ShareService {
     for (final f in files) {
       if (f.type == SharedMediaType.image) {
         out.add(SharedInput(imagePath: f.path));
-      } else if (f.type == SharedMediaType.text || f.type == SharedMediaType.url) {
+      } else if (f.type == SharedMediaType.text ||
+          f.type == SharedMediaType.url) {
         out.add(SharedInput(text: f.path));
       }
     }

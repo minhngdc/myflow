@@ -62,6 +62,16 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Thêm ít nhất một khung giờ')));
       return;
     }
+    final repo = await ref.read(repoProvider.future);
+    final createdToday = await repo.asksCreatedOn(widget.teamId, DateTime.now());
+    if (createdToday >= 3) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Mỗi nhóm chỉ được tạo tối đa 3 lời hỏi trong một ngày.')),
+        );
+      }
+      return;
+    }
     final invite = AskInvite(
       id: newId(),
       title: _title.text.trim().isEmpty ? 'Hẹn nhóm' : _title.text.trim(),
@@ -72,7 +82,6 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
       expires: DateTime.now().add(const Duration(days: 3)),
     );
     final code = AskProtocol.encodeInvite(invite);
-    final repo = await ref.read(repoProvider.future);
     await repo.insertAsk(AskRecord(id: invite.id, teamId: widget.teamId, code: code, createdAt: DateTime.now()));
     ref.invalidate(appDataProvider);
     if (!mounted) return;
