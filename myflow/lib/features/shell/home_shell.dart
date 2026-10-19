@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
+import '../../services/home_widget_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/share_service.dart';
 import '../../state/providers.dart';
@@ -47,8 +48,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     } catch (_) {}
   }
 
-  /// Lên lịch lại nhắc nhở mỗi khi dữ liệu đổi.
+  /// Lên lịch lại nhắc nhở và cập nhật widget mỗi khi dữ liệu đổi.
   Future<void> _syncReminders(AppData data) async {
+    try {
+      await ref.read(homeWidgetServiceProvider).update(data);
+    } catch (_) {}
     try {
       final repo = await ref.read(repoProvider.future);
       await ReminderSync(ref.read(notificationServiceProvider))
