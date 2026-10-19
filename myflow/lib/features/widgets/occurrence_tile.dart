@@ -4,8 +4,9 @@ import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../domain/models.dart';
 import 'kind_style.dart';
+import 'ui.dart';
 
-/// Một buổi trên lịch: thanh màu theo loại, đánh dấu khi bị đổi hoặc xung đột.
+/// Một buổi trong danh sách: ô biểu tượng theo loại, chữ đỏ khi trùng, tím khi vừa đổi.
 class OccurrenceTile extends StatelessWidget {
   const OccurrenceTile({super.key, required this.o, this.label, this.conflict = false, this.onTap});
   final Occurrence o;
@@ -15,47 +16,32 @@ class OccurrenceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kindColor(o.event.kind);
-    final theme = Theme.of(context);
+    final p = context.flow;
+    final private = o.event.isPrivate;
     final sub = <String>[
       '${hm(o.start)}–${hm(o.end)}',
-      if (o.location != null && o.location!.isNotEmpty) o.location!,
-      if (o.extra) 'Học bù' else if (o.changed) 'Đã đổi',
+      if (private) 'Chỉ bạn thấy' else if (o.location != null && o.location!.isNotEmpty) o.location!,
+      if (label != null) label!,
     ].join(' · ');
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(width: 5, color: conflict ? FlowColors.alert : color),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (label != null) Text(label!, style: theme.textTheme.labelSmall?.copyWith(color: color)),
-                      Text(o.event.title, style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(sub, style: theme.textTheme.bodySmall),
-                      if (conflict)
-                        Text('Trùng hoặc không kịp di chuyển',
-                            style: theme.textTheme.bodySmall?.copyWith(color: FlowColors.alert)),
-                    ],
-                  ),
-                ),
+    final moved = o.changed && !o.extra && (o.location ?? '') != (o.event.location ?? '');
+    return ListRow(
+      lead: LeadIcon(private ? Icons.lock_outline : kindIcon(o.event.kind),
+          tone: conflict ? Tone.alert : (private ? Tone.neutral : kindTone(o.event.kind))),
+      title: private ? 'Riêng tư' : o.event.title,
+      subtitle: sub,
+      subtitleWidget: conflict || o.changed
+          ? Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                conflict
+                    ? 'Trùng giờ hoặc không kịp di chuyển'
+                    : (o.extra ? 'Học bù' : (moved ? 'Đã đổi phòng từ ${o.event.location}' : 'Đã đổi giờ')),
+                style: TextStyle(fontSize: 12.5, color: conflict ? p.strong(Tone.alert) : p.strong(Tone.suggest)),
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Icon(kindIcon(o.event.kind), color: color, size: 20),
-              ),
-            ],
-          ),
-        ),
-      ),
+            )
+          : null,
+      chevron: onTap != null,
+      onTap: onTap,
     );
   }
 }

@@ -71,7 +71,8 @@ class AvailabilityCodec {
   }
 
   static String encode(List<bool> bits, DateTime weekStart, {int level = 1, int validDays = 7}) {
-    final days = DateTime.utc(weekStart.year, weekStart.month, weekStart.day).difference(DateTime.utc(2020, 1, 1)).inDays;
+    final days =
+        DateTime.utc(weekStart.year, weekStart.month, weekStart.day).difference(DateTime.utc(2020, 1, 1)).inDays;
     final bytes = <int>[1, (days >> 8) & 0xFF, days & 0xFF, level & 0xFF, validDays & 0xFF];
     for (var i = 0; i < bits.length; i += 8) {
       var b = 0;
@@ -116,7 +117,8 @@ class AvailabilityCodec {
       final byte = bytes[5 + i ~/ 8];
       bits[i] = ((byte >> (7 - i % 8)) & 1) == 1;
     }
-    return WeekAvailability(weekStart, bits, bytes[3], DateTime(weekStart.year, weekStart.month, weekStart.day + bytes[4]));
+    return WeekAvailability(
+        weekStart, bits, bytes[3], DateTime(weekStart.year, weekStart.month, weekStart.day + bytes[4]));
   }
 
   /// h(t) = tỷ lệ thành viên rảnh ở ô t (mục 17M).
@@ -134,7 +136,8 @@ class AvailabilityCodec {
   }
 
   /// Gợi ý [count] khung dài [lenSlots] ô có nhiều người rảnh nhất, không trước [after].
-  static List<TimeRange> suggest(List<double> heat, DateTime weekStart, {int lenSlots = 2, int count = 3, DateTime? after}) {
+  static List<TimeRange> suggest(List<double> heat, DateTime weekStart,
+      {int lenSlots = 2, int count = 3, DateTime? after}) {
     const n = WeekAvailability.slotsPerDay;
     final cands = <MapEntry<TimeRange, double>>[];
     for (var d = 0; d < 7; d++) {

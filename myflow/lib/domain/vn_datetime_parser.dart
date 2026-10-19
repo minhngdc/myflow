@@ -24,11 +24,14 @@ class VnDateTimeParser {
   static final RegExp _ngayThang = RegExp(r'ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})(?:\s+nam\s+(\d{4}))?');
   static final RegExp _absDate = RegExp(r'(?<!\d)(\d{1,2})[/\-.](\d{1,2})(?:[/\-.](\d{2,4}))?(?!\d)');
   static final RegExp _weekday = RegExp(
-      r'(?:thu\s*(2|3|4|5|6|7|hai|bay|ba|tu|nam|sau)\b|(chu nhat|\bcn\b))(?:\s*(tuan nay|tuan sau|tuan toi|nay))?');
+      r'(?:thu\s*(2|3|4|5|6|7|hai|bay|ba|tu|nam|sau)\b|t\s*([2-7])\b|(chu nhat|\bcn\b))(?:\s*(tuan nay|tuan sau|tuan toi|nay))?');
+  // "đổi sang phòng", "chuyển sang thứ 6": "sang" là động từ, không phải buổi sáng.
+  static final RegExp _partOfDay = RegExp(r'(?<!(?:doi|chuyen|lui|day|qua|doi lich)\s)\b(sang|trua|chieu|toi)\b');
   static final RegExp _relative = RegExp(r'(hôm nay|ngày mai|ngày mốt|\bmai\b|\bmốt\b)');
 
   ParsedWhen parse(String text, DateTime anchor) {
     var t = norm(text);
+    // Giữ dấu cho "mai", "mốt" (bỏ dấu thì "một" thành "mot", lẫn với "mốt").
     final lower = text.toLowerCase();
     int? sMin;
     int? eMin;
@@ -53,6 +56,10 @@ class VnDateTimeParser {
       for (final m in times) {
         t = _mask(t, m);
       }
+      final part = _partOfDay.firstMatch(t)?.group(1);
+      if (sMin == null && part != null) {
+        sMin = switch (part) { 'sang' => 8 * 60, 'trua' => 12 * 60, 'chieu' => 14 * 60, _ => 19 * 60 };
+      }
     }
 
     DateTime? date;
@@ -75,7 +82,8 @@ class VnDateTimeParser {
     final end = eMin == null ? null : DateTime(base.year, base.month, base.day, eMin ~/ 60, eMin % 60);
     var conf = hasDate && hasTime ? 0.85 : (hasDate ? 0.65 : 0.45);
     if (absolute) conf += 0.1;
-    return ParsedWhen(start: start, end: end, hasDate: hasDate, hasTime: hasTime, confidence: conf > 0.95 ? 0.95 : conf);
+    return ParsedWhen(
+        start: start, end: end, hasDate: hasDate, hasTime: hasTime, confidence: conf > 0.95 ? 0.95 : conf);
   }
 
   DateTime? _buildDate(RegExpMatch m, DateTime anchor) {
@@ -95,10 +103,11 @@ class VnDateTimeParser {
   }
 
   DateTime? _relativeDay(String lower, DateTime anchor) {
+    final today = DateTime(anchor.year, anchor.month, anchor.day);
+    if (norm(lower).contains('toi nay')) return today;
     final m = _relative.firstMatch(lower);
     if (m == null) return null;
     final w = m.group(1)!;
-    final today = DateTime(anchor.year, anchor.month, anchor.day);
     if (w == 'hôm nay') return today;
     if (w.contains('mốt')) return DateTime(today.year, today.month, today.day + 2);
     return DateTime(today.year, today.month, today.day + 1);
@@ -107,10 +116,10 @@ class VnDateTimeParser {
   DateTime? _weekdayDate(String t, DateTime anchor) {
     final m = _weekday.firstMatch(t);
     if (m == null) return null;
-    final g1 = m.group(1);
+    final g1 = m.group(1) ?? m.group(2);
     final wd = g1 != null ? _weekdayIndex(g1) : 7;
     if (wd == null) return null;
-    final mod = m.group(3);
+    final mod = m.group(4);
     final today = DateTime(anchor.year, anchor.month, anchor.day);
     final nextWeek = mod != null && (mod.contains('sau') || mod.contains('toi'));
     var date = DateTime(today.year, today.month, today.day - (today.weekday - 1) + wd - 1 + (nextWeek ? 7 : 0));
@@ -122,8 +131,18 @@ class VnDateTimeParser {
 
   static int? _weekdayIndex(String g) {
     const map = {
-      '2': 1, 'hai': 1, '3': 2, 'ba': 2, '4': 3, 'tu': 3,
-      '5': 4, 'nam': 4, '6': 5, 'sau': 5, '7': 6, 'bay': 6,
+      '2': 1,
+      'hai': 1,
+      '3': 2,
+      'ba': 2,
+      '4': 3,
+      'tu': 3,
+      '5': 4,
+      'nam': 4,
+      '6': 5,
+      'sau': 5,
+      '7': 6,
+      'bay': 6,
     };
     return map[g];
   }

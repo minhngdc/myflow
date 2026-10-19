@@ -1,267 +1,336 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ids.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
-import '../../core/ids.dart';
 import '../../data/app_data.dart';
 import '../../domain/models.dart';
 import '../../domain/planner.dart';
 import '../../state/providers.dart';
+import '../projects/projects_screen.dart';
+import '../widgets/ui.dart';
 
-/// Kế hoạch tuần (E2): giờ cần so với giờ trống trước từng hạn, theo EDF.
-/// Biểu đồ cột giờ cần / giờ trống, nút xếp khối học 25 phút theo EDF, và chia khối ôn tính lùi từ ngày thi.
-class PlanScreen extends ConsumerWidget {
-  const PlanScreen({super.key});
+/// Kế hoạch tuần (E2) và kế hoạch tính lùi (E3).
+/// EDF: R(D_i) = Σ_{j: D_j ≤ D_i} r_j ≤ A(now, D_i) với mọi i; thiếu = R − A.
+class PlanScreen extends ConsumerStatefulWidget {
+  const PlanScreen({super.key, this.backward = false});
+  final bool backward;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends ConsumerState<PlanScreen> {
+  late bool _back = widget.backward;
+  String? _targetId;
+  double _hours = 24;
+
+  String _h(int m) => (m / 60).toStringAsFixed(1).replaceAll('.', ',');
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(appDataProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Kế hoạch tuần')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (data) {
-          final now = DateTime.now();
-          // Khối học đã xếp không tính là giờ bận, để giờ trống không tự co lại sau mỗi lần xếp.
-          final busy = _busy(data, now);
-          final checks = Planner().edf(data.tasks, busy, now, k: data.kFactor);
-          if (checks.isEmpty) {
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              const Text('Chưa có việc nào có hạn.'),
-              const SizedBox(height: 12),
-              _ExamButton(onPressed: () => _pickExam(context, ref, data)),
-            ]);
-          }
-          final over = checks.where((c) => c.overloaded).toList();
-          final theme = Theme.of(context);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                over.isEmpty ? 'Tuần này ổn: mọi hạn đều đủ giờ trống.' : 'Có ${over.length} hạn không đủ giờ trống.',
-                style: theme.textTheme.titleMedium?.copyWith(color: over.isEmpty ? FlowColors.group : FlowColors.alert),
-              ),
-              const SizedBox(height: 12),
-              _NeedVsFreeChart(checks: checks),
-              const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton.icon(
-                  onPressed: () => _arrange(context, ref, data),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Xếp khối học'),
-                ),
-                _ExamButton(onPressed: () => _pickExam(context, ref, data)),
-              ]),
-              const SizedBox(height: 12),
-              for (final c in checks)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.task.title, style: theme.textTheme.titleSmall),
-                        Text('Hạn ${weekdayName(c.task.due!)} ${dm(c.task.due!)} ${hm(c.task.due!)}'),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: c.availableMin == 0 ? 1.0 : (c.requiredMin / c.availableMin).clamp(0.0, 1.0).toDouble(),
-                          color: c.overloaded ? FlowColors.alert : FlowColors.group,
-                        ),
-                        const SizedBox(height: 4),
-                        Text('Cần ${minutesText(c.requiredMin)} · trống ${minutesText(c.availableMin)}'
-                            '${c.overloaded ? ' · thiếu ${minutesText(c.deficitMin)}' : ''}'),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  static const _prefix = 'study_';
-
-  static List<TimeRange> _busy(AppData data, DateTime now) => data
-      .occurrences(now, now.add(const Duration(days: 14)))
-      .where((o) => !o.event.id.startsWith(_prefix))
-      .map((o) => o.range)
-      .toList();
-
-  Future<void> _save(BuildContext context, WidgetRef ref, StudyPlan plan,
-      AppData data) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final repo = await ref.read(repoProvider.future);
-    for (final e in data.events.where((e) => e.id.startsWith(_prefix))) {
-      await repo.deleteEvent(e.id);
-    }
-    for (final b in plan.blocks) {
-      await repo.insertEvent(CalEvent(
-        id: '$_prefix${newId()}',
-        kind: EventKind.event,
-        title: 'Học: ${b.task.title}',
-        start: b.range.start,
-        end: b.range.end,
-      ));
-    }
-    ref.invalidate(appDataProvider);
-    final missing = plan.unplaced.values.fold<int>(0, (a, b) => a + b);
-    messenger.showSnackBar(SnackBar(
-        content: Text(missing == 0
-            ? 'Đã xếp ${plan.blocks.length} khối học 25 phút.'
-            : 'Đã xếp ${plan.blocks.length} khối, còn thiếu $missing khối vì không đủ giờ trống.')));
-  }
-
-  Future<void> _arrange(BuildContext context, WidgetRef ref, AppData data) async {
-    final now = DateTime.now();
-    final plan = Planner()
-        .scheduleBlocks(data.tasks, _busy(data, now), now, k: data.kFactor);
-    if (plan.blocks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không có chỗ trống để xếp khối học.')));
-      return;
-    }
-    await _save(context, ref, plan, data);
-  }
-
-  Future<void> _pickExam(BuildContext context, WidgetRef ref, AppData data) async {
-    final now = DateTime.now();
-    final exams = data
-        .occurrences(now, now.add(const Duration(days: 90)))
-        .where((o) => o.event.kind == EventKind.exam && o.start.isAfter(now))
-        .toList();
-    if (exams.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chưa có kỳ thi nào trong 90 ngày tới.')));
-      return;
-    }
-    final picked = await showModalBottomSheet<Occurrence>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
-          const ListTile(title: Text('Chọn kỳ thi để chia khối ôn')),
-          for (final o in exams)
-            ListTile(
-              title: Text(o.event.title),
-              subtitle: Text('${weekdayName(o.start)} ${dm(o.start)} ${hm(o.start)}'),
-              onTap: () => Navigator.pop(ctx, o),
-            ),
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(e),
+        data: (data) => FlowList(bottom: 32, children: [
+          FlowSegmented<bool>(
+            values: const [false, true],
+            labels: const ['Tuần này · EDF', 'Tính lùi'],
+            selected: _back,
+            onChanged: (v) => setState(() => _back = v),
+          ),
+          const SizedBox(height: 12),
+          if (_back) ..._backward(context, data) else ..._edf(context, data),
         ]),
       ),
     );
-    if (picked == null || !context.mounted) return;
-    final plan = Planner().examBlocks(
-      TaskItem(id: picked.event.id, title: picked.event.title, due: picked.start),
-      picked.start,
-      _busy(data, now),
-      now,
-    );
-    if (plan.blocks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không còn ngày trống trước kỳ thi này.')));
-      return;
-    }
-    await _save(context, ref, plan, data);
   }
-}
 
-class _ExamButton extends StatelessWidget {
-  const _ExamButton({required this.onPressed});
-  final VoidCallback onPressed;
+  // ---------------- EDF ----------------
+  List<Widget> _edf(BuildContext context, AppData data) {
+    final p = context.flow;
+    final now = DateTime.now();
+    final busy = data.occurrences(now, now.add(const Duration(days: 14))).map((o) => o.range).toList();
+    final planner = Planner();
+    final mine = data.myTasks;
+    final checks = planner.edf(mine, busy, now, k: data.kFactor);
+    if (checks.isEmpty) {
+      return const [
+        EmptyState(
+          icon: Icons.event_available,
+          title: 'Chưa có việc nào có hạn',
+          message: 'Thêm việc có hạn để app so giờ cần làm với giờ trống.',
+        ),
+      ];
+    }
+    final over = checks.where((c) => c.overloaded).toList();
+    final plan = planner.scheduleBlocks(mine, busy, now, k: data.kFactor);
+    final shown = checks.take(5).toList();
+    final maxV = shown.fold<int>(60, (m, c) => [m, c.requiredMin, c.availableMin].reduce((a, b) => a > b ? a : b));
+    final maxH = ((maxV / 60) / 4).ceil() * 4;
+    final scaleMax = (maxH == 0 ? 4 : maxH) * 60;
 
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(Icons.school_outlined),
-        label: const Text('Ôn thi'),
-      );
-}
-
-/// Cột đôi cho từng hạn: giờ cần (đỏ nếu thiếu) cạnh giờ trống.
-class _NeedVsFreeChart extends StatelessWidget {
-  const _NeedVsFreeChart({required this.checks});
-  final List<DeadlineCheck> checks;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shown = checks.take(6).toList();
-    double h(int min) => min / 60.0;
-    final maxY = shown
-        .map((c) => h(c.requiredMin > c.availableMin ? c.requiredMin : c.availableMin))
-        .fold<double>(1, (a, b) => b > a ? b : a);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Giờ cần so với giờ trống (giờ)', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 180,
-              child: BarChart(BarChartData(
-                maxY: maxY * 1.15,
-                barTouchData: BarTouchData(enabled: false),
-                gridData: const FlGridData(drawVerticalLine: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: true, reservedSize: 30)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (v, _) {
-                        final d = shown[v.toInt()].task.due!;
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(dm(d), style: theme.textTheme.labelSmall),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (var i = 0; i < shown.length; i++)
-                    BarChartGroupData(x: i, barRods: [
-                      BarChartRodData(
-                        toY: h(shown[i].requiredMin),
-                        width: 12,
-                        color: shown[i].overloaded ? FlowColors.alert : FlowColors.suggest,
-                      ),
-                      BarChartRodData(
-                        toY: h(shown[i].availableMin),
-                        width: 12,
-                        color: FlowColors.group,
-                      ),
-                    ]),
-                ],
-              )),
+    Widget bar(double v, Color c) => SizedBox(
+          height: 14,
+          child: Stack(children: [
+            Positioned.fill(
+                child: Container(decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(7)))),
+            FractionallySizedBox(
+              widthFactor: v.clamp(0.0, 1.0).toDouble(),
+              child: Container(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(7))),
             ),
+          ]),
+        );
+
+    return [
+      if (over.isNotEmpty)
+        FlowCard(
+          tone: Tone.alert,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Eyebrow('Tuần quá tải', icon: Icons.warning_rounded, tone: Tone.alert),
+            const SizedBox(height: 4),
+            Text('Thiếu ${_h(over.first.deficitMin)} giờ trước ${over.first.task.title}',
+                style: context.text.titleMedium),
+            Muted(
+                'Cần ${_h(over.first.requiredMin)} giờ, chỉ còn ${_h(over.first.availableMin)} giờ trống từ bây giờ đến '
+                '${weekdayName(over.first.task.due!)} ${hm(over.first.task.due!)}.'),
+          ]),
+        )
+      else
+        FlowCard(
+          tone: Tone.group,
+          child: Row(children: [
+            Icon(Icons.check_circle, color: p.strong(Tone.group)),
+            const SizedBox(width: 10),
+            const Expanded(
+                child: Text('Tuần này ổn: mọi hạn đều đủ giờ trống.', style: TextStyle(fontWeight: FontWeight.w600))),
+          ]),
+        ),
+      const SectionHeader('Giờ cần so với giờ trống'),
+      FlowCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) Divider(color: p.line, height: 20),
+            Row(children: [
+              Expanded(
+                  child: Text(shown[i].task.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+              Muted('${weekdayName(shown[i].task.due!).replaceFirst('Thứ ', 'T')} ${hm(shown[i].task.due!)}', size: 12),
+            ]),
+            const SizedBox(height: 6),
+            bar(shown[i].requiredMin / scaleMax, shown[i].overloaded ? p.base(Tone.alert) : p.base(Tone.deadline)),
+            const SizedBox(height: 4),
+            bar(shown[i].availableMin / scaleMax, p.base(Tone.group)),
             const SizedBox(height: 4),
             Row(children: [
-              _Dot(FlowColors.suggest), const Text(' Cần   '),
-              _Dot(FlowColors.group), const Text(' Trống   '),
-              _Dot(FlowColors.alert), const Text(' Thiếu giờ'),
+              Text('Cần ${_h(shown[i].requiredMin)} giờ',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: shown[i].overloaded ? FontWeight.w700 : FontWeight.w400,
+                      color: shown[i].overloaded ? p.strong(Tone.alert) : p.ink2)),
+              const Spacer(),
+              Muted('Trống ${_h(shown[i].availableMin)} giờ', size: 12),
             ]),
           ],
-        ),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (var t = 0; t <= 4; t++) ...[
+              if (t > 0) const Spacer(),
+              Text('${(scaleMax / 60 / 4 * t).round()} giờ', style: TextStyle(fontSize: 10, color: p.ink3)),
+            ],
+          ]),
+          const SizedBox(height: 6),
+          Wrap(spacing: 12, children: [
+            _legend(p.base(Tone.deadline), 'Cần (cộng dồn, × k)'),
+            _legend(p.base(Tone.group), 'Trống'),
+          ]),
+        ]),
       ),
+      const SectionHeader('Xếp theo EDF · khối ≥ 25 phút'),
+      FlowCard(
+        child: Column(children: [
+          for (var i = 0; i < plan.blocks.length && i < 10; i++)
+            _blockRow(
+              context,
+              '${sameDay(plan.blocks[i].start, now) ? 'Hôm nay' : weekdayName(plan.blocks[i].start).replaceFirst('Thứ ', 'T')} ${hm(plan.blocks[i].start)}',
+              '${plan.blocks[i].task.title} · ${minutesText(plan.blocks[i].minutes)}',
+              (plan.blocks[i].task.due!.difference(now).inHours < 24) ? Tone.alert : Tone.deadline,
+              first: i == 0,
+            ),
+          if (plan.blocks.length > 10) Muted('… và ${plan.blocks.length - 10} khối nữa', size: 12),
+          for (final e in plan.unplaced.entries)
+            _blockRow(context, 'Chưa có chỗ', '${e.key.title} · ${minutesText(e.value)}', Tone.alert, dashed: true),
+          if (plan.blocks.isEmpty && plan.unplaced.isEmpty) const Muted('Không có việc nào cần xếp.'),
+        ]),
+      ),
+      if (plan.unplaced.isNotEmpty) ...[
+        const SectionHeader('Cách gỡ'),
+        ListGroup(children: [
+          for (final e in plan.unplaced.entries.take(2))
+            ListRow(
+              lead: const LeadIcon(Icons.handshake_outlined, tone: Tone.group),
+              title: e.key.projectId != null
+                  ? 'Xin dời hạn nội bộ “${e.key.title}”'
+                  : 'Dời hạn hoặc chia nhỏ “${e.key.title}”',
+              subtitle: 'Còn thiếu ${minutesText(e.value)} trước ${weekdayName(e.key.due!)} ${hm(e.key.due!)}',
+              chevron: true,
+              onTap: e.key.projectId != null
+                  ? () => pushScreen(context, const ProjectsScreen())
+                  : () => _moveDue(context, e.key),
+            ),
+          const ListRow(
+            lead: LeadIcon(Icons.lunch_dining_outlined, tone: Tone.klass),
+            title: 'Dùng giờ trưa hoặc tối muộn',
+            subtitle: 'App chỉ xếp trong 7h–22h; bạn có thể làm thêm ngoài khung này',
+          ),
+        ]),
+      ],
+    ];
+  }
+
+  Widget _legend(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 4),
+        Muted(t, size: 12),
+      ]);
+
+  Widget _blockRow(BuildContext context, String time, String text, Tone tone,
+      {bool dashed = false, bool first = false}) {
+    final p = context.flow;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+      child: Row(children: [
+        SizedBox(
+          width: 86,
+          child: Text(time,
+              style: TextStyle(
+                  fontSize: 12,
+                  color: dashed ? p.strong(Tone.alert) : p.ink2,
+                  fontFeatures: const [FontFeature.tabularFigures()])),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: dashed ? null : p.soft(tone),
+              border: dashed ? Border.all(color: p.base(Tone.alert)) : null,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: p.strong(tone))),
+          ),
+        ),
+      ]),
     );
   }
-}
 
-class _Dot extends StatelessWidget {
-  const _Dot(this.color);
-  final Color color;
+  Future<void> _moveDue(BuildContext context, TaskItem t) async {
+    final d = await showDatePicker(
+        context: context, initialDate: t.due!, firstDate: DateTime.now(), lastDate: DateTime(2100));
+    if (d == null) return;
+    final repo = await ref.read(repoProvider.future);
+    await repo.upsertTask(t.copyWith(due: DateTime(d.year, d.month, d.day, t.due!.hour, t.due!.minute)));
+    ref.invalidate(appDataProvider);
+  }
 
-  @override
-  Widget build(BuildContext context) => Container(
-      width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  // ---------------- Tính lùi ----------------
+  List<Widget> _backward(BuildContext context, AppData data) {
+    final now = DateTime.now();
+    final targets = <(String, String, DateTime)>[
+      for (final o in data.occurrences(now, addDays(now, 200)))
+        if (o.event.kind == EventKind.exam) (o.event.id, o.event.title, o.start),
+      for (final t in data.myTasks)
+        if (!t.done && t.due != null && t.due!.isAfter(addDays(now, 7)) && t.estimateMin >= 180)
+          (t.id, t.title, t.due!),
+    ];
+    if (targets.isEmpty) {
+      return const [
+        EmptyState(
+          icon: Icons.flag_outlined,
+          tone: Tone.deadline,
+          title: 'Chưa có kỳ thi hay hạn lớn',
+          message: 'Thêm ảnh lịch thi hoặc một việc lớn (từ 3 giờ) để chia mốc tính lùi.',
+        ),
+      ];
+    }
+    final target = targets.firstWhere((t) => t.$1 == _targetId, orElse: () => targets.last);
+    final k = data.kFactor;
+    final total = (_hours * 60 * k).round();
+    final ms = Planner.backward(target.$3, total, now);
+    final days = target.$3.difference(now).inDays;
+    return [
+      DropdownButtonFormField<String>(
+        initialValue: target.$1,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Kỳ thi hoặc hạn lớn'),
+        items: [
+          for (final t in targets)
+            DropdownMenuItem(value: t.$1, child: Text('${t.$2} · ${dm(t.$3)}', overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => setState(() => _targetId = v),
+      ),
+      const SizedBox(height: 12),
+      FlowCard(
+        tone: Tone.deadline,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Eyebrow(target.$2, icon: Icons.flag_outlined, tone: Tone.deadline),
+          TitleL('${dmy(target.$3)} · còn $days ngày'),
+          Muted('${_hours.round()} giờ ôn × k ${k.toStringAsFixed(1).replaceAll('.', ',')} = ${_h(total)} giờ · '
+              'chia lùi từ ngày thi, mốc cuối 1 ngày trước.'),
+          Slider(
+            value: _hours,
+            min: 2,
+            max: 60,
+            divisions: 29,
+            label: '${_hours.round()} giờ',
+            onChanged: (v) => setState(() => _hours = v),
+          ),
+        ]),
+      ),
+      SectionHeader('Các mốc (tính lùi) · ${ms.length}'),
+      ListGroup(children: [
+        for (final m in ms)
+          ListRow(
+            lead: LeadIcon(null,
+                tone: m.index == 0 ? Tone.deadline : Tone.neutral,
+                child: Text(dm(m.due), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700))),
+            title: m.index == ms.length - 1 && ms.length > 1
+                ? 'Ôn nhẹ, xem lại lỗi'
+                : 'Mốc ${m.index + 1}: ôn phần ${m.index + 1}/${ms.length > 1 ? ms.length - 1 : 1}',
+            subtitleWidget: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Muted('${_h(m.minutes)} giờ · trước ${weekdayName(m.due)} ${hm(m.due)}', size: 12.5),
+              const SizedBox(height: 6),
+              FlowBar(
+                value: ms.isEmpty ? 0 : m.minutes / ms.map((x) => x.minutes).reduce((a, b) => a > b ? a : b),
+                color: context.flow.base(Tone.deadline),
+                height: 6,
+              ),
+            ]),
+          ),
+      ]),
+      const SizedBox(height: 12),
+      ToneButton(
+        label: 'Thêm ${ms.length} mốc vào Việc',
+        icon: Icons.event_available,
+        expand: true,
+        onPressed: () async {
+          final repo = await ref.read(repoProvider.future);
+          for (final m in ms) {
+            await repo.upsertTask(TaskItem(
+              id: newId(),
+              title: 'Ôn ${target.$2}: mốc ${m.index + 1}/${ms.length}',
+              due: m.due,
+              estimateMin: (m.minutes / k).round(),
+              priority: 2,
+            ));
+          }
+          ref.invalidate(appDataProvider);
+          if (context.mounted) showFlowSnack(context, 'Đã đặt ${ms.length} mốc vào Việc và kế hoạch EDF.');
+        },
+      ),
+    ];
+  }
 }

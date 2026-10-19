@@ -2,37 +2,79 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// Hiện mã dạng QR và chữ; nút chép để dán vào Zalo.
-Future<void> showCodeShareSheet(BuildContext context, {required String title, required String code, String? message}) {
+import '../../core/theme.dart';
+import 'ui.dart';
+
+/// Hiện mã dạng QR và chữ; nút chép để dán vào Zalo. Không có server: mã tự mang dữ liệu.
+Future<void> showCodeShareSheet(
+  BuildContext context, {
+  required String title,
+  required String code,
+  String? message,
+  String? subtitle,
+  String? note,
+  String? secondaryLabel,
+  VoidCallback? onSecondary,
+}) {
   final messenger = ScaffoldMessenger.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: Theme.of(ctx).textTheme.titleMedium),
+            Text(title, style: ctx.text.titleLarge),
+            if (subtitle != null) ...[const SizedBox(height: 2), Muted(subtitle)],
             const SizedBox(height: 12),
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(8),
-              child: QrImageView(data: code, size: 220),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: QrImageView(data: code, size: 200, backgroundColor: Colors.white),
+              ),
             ),
+            const SizedBox(height: 4),
+            Center(child: Muted('Quét bằng máy có MyFlow, hoặc dán chữ vào nhóm Zalo.', size: 12)),
+            const SizedBox(height: 10),
+            CodeBox(code),
+            if (note != null) NoteBox.text(note, icon: Icons.shield_outlined, margin: const EdgeInsets.only(top: 10)),
             const SizedBox(height: 12),
-            SelectableText(code, style: const TextStyle(fontSize: 11)),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: message ?? code));
-                if (ctx.mounted) Navigator.pop(ctx);
-                messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
-              },
-              icon: const Icon(Icons.copy),
-              label: const Text('Chép để gửi qua Zalo'),
-            ),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: code));
+                    messenger.showSnackBar(const SnackBar(content: Text('Đã sao chép mã')));
+                  },
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  label: const Text('Sao chép mã'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: message ?? code));
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
+                  },
+                  icon: const Icon(Icons.send, size: 18),
+                  label: const Text('Chép tin Zalo'),
+                ),
+              ),
+            ]),
+            if (secondaryLabel != null && onSecondary != null)
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  onSecondary();
+                },
+                child: Text(secondaryLabel),
+              ),
           ],
         ),
       ),

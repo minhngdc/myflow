@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="myflow_widget_surface">#FF1A2029</color>
+    <color name="myflow_widget_ink">#FFE6EBF3</color>
+    <color name="myflow_widget_ink2">#FFA1ACBE</color>
+    <color name="myflow_widget_ink3">#FF6F7B8F</color>
+    <color name="myflow_widget_klass">#FF2F6FEB</color>
+    <color name="myflow_widget_deadline">#FFF7BE80</color>
+    <color name="myflow_widget_alert">#FFF8A0A0</color>
+</resources>

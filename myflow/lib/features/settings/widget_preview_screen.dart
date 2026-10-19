@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
+
+import '../../core/theme.dart';
+import '../../services/home_widget_service.dart';
+import '../../state/providers.dart';
+import '../widgets/ui.dart';
+
+/// Widget màn hình chính (F5): lớp hoặc ca kế tiếp, kèm phòng mới nếu vừa đổi. Widget chỉ đọc dữ liệu app ghi.
+class WidgetPreviewScreen extends ConsumerWidget {
+  const WidgetPreviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(appDataProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Widget')),
+      body: async.when(
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(e),
+        data: (data) {
+          final p = context.flow;
+          final s = WidgetSnapshot.build(data, DateTime.now());
+          return FlowList(bottom: 32, children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [p.soft(Tone.klass), p.soft(Tone.shift)],
+                ),
+              ),
+              child: Column(children: [
+                Muted('Màn hình chính Android', size: 12),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 14, offset: Offset(0, 4))],
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Eyebrow(s.label, icon: Icons.photo_camera, tone: Tone.klass)),
+                      Muted(s.time, size: 12),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(s.title, style: context.text.titleMedium),
+                    if (s.room != null && s.room!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      ChangePair(before: s.oldRoom, after: s.room!),
+                    ],
+                    if (s.deadline != null) ...[
+                      Divider(color: p.line, height: 20),
+                      Row(children: [
+                        const Muted('Hạn gần nhất', size: 12),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(s.deadline!,
+                              textAlign: TextAlign.right,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.strong(Tone.deadline))),
+                        ),
+                      ]),
+                    ],
+                    if (s.alert != null) ...[
+                      const SizedBox(height: 4),
+                      Text('⚠ ${s.alert!}', style: TextStyle(fontSize: 12, color: p.strong(Tone.alert))),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 24),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                  for (final (i, l) in const [
+                    (Icons.call, 'Điện thoại'),
+                    (Icons.chat, 'Tin nhắn'),
+                    (Icons.photo_library, 'Ảnh'),
+                    (Icons.photo_camera, 'MyFlow')
+                  ])
+                    Column(children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16)),
+                        child: Icon(i, color: p.ink2),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(l, style: TextStyle(fontSize: 11, color: p.ink)),
+                    ]),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            NoteBox.text(
+              'Thêm widget: giữ màn hình chính → Tiện ích (Widgets) → MyFlow. Widget tự cập nhật mỗi khi lịch hoặc việc đổi.',
+              icon: Icons.widgets_outlined,
+            ),
+            const SizedBox(height: 10),
+            ToneButton(
+              label: 'Đặt widget lên màn hình chính',
+              icon: Icons.add_to_home_screen,
+              expand: true,
+              onPressed: () async {
+                await HomeWidgetService.update(data);
+                try {
+                  if (await HomeWidget.isRequestPinWidgetSupported() == true) {
+                    await HomeWidget.requestPinWidget(qualifiedAndroidName: HomeWidgetService.androidProvider);
+                    return;
+                  }
+                } catch (_) {}
+                if (context.mounted) {
+                  showFlowSnack(context, 'Máy không hỗ trợ ghim tự động. Thêm từ danh sách Tiện ích.');
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await HomeWidgetService.update(data);
+                if (context.mounted) showFlowSnack(context, 'Đã cập nhật widget.');
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Cập nhật widget ngay'),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}

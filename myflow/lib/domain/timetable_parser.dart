@@ -31,8 +31,7 @@ class TimetableParser {
   static final RegExp _header = RegExp(r'^(?:thu\s*([2-7])|(chu nhat|cn))\b');
   static final RegExp _weekdayAny = RegExp(r'(?:thu\s*([2-7])|(chu nhat))\b');
   static final RegExp _period = RegExp(r'tiet\s*:?\s*(\d{1,2})\s*(?:-|–|den|->)\s*(\d{1,2})');
-  static final RegExp _timeRange =
-      RegExp(r'(\d{1,2})\s*[:hg]\s*(\d{2})\s*(?:-|–|den)\s*(\d{1,2})\s*[:hg]\s*(\d{2})');
+  static final RegExp _timeRange = RegExp(r'(\d{1,2})\s*[:hg]\s*(\d{2})\s*(?:-|–|den)\s*(\d{1,2})\s*[:hg]\s*(\d{2})');
   static final RegExp _room =
       RegExp(r'(?:phong|p\.)\s*:?\s*([a-z]{0,3}\d{0,2}\s*[-.]?\s*\d{2,4})|\b([a-z]{1,2}\d?\s*-\s*\d{3,4})\b');
   static final RegExp _letters = RegExp(r'[a-z]');

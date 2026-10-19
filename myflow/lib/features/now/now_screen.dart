@@ -9,8 +9,10 @@ import '../../data/app_data.dart';
 import '../../domain/models.dart';
 import '../../domain/planner.dart';
 import '../../state/providers.dart';
+import '../widgets/ui.dart';
 
-/// Bây giờ làm gì? (E1) và hiệu chỉnh ước lượng theo thời gian làm thật (E2 / mục 17H).
+/// Bây giờ làm gì? (E1): tìm khoảng trống kế tiếp trong giờ thức rồi xếp hạng việc vừa khít,
+/// theo ưu tiên, độ gấp và độ vừa. Bấm giờ để học hệ số ước lượng k (mục 17H).
 class NowScreen extends ConsumerStatefulWidget {
   const NowScreen({super.key});
 
@@ -73,6 +75,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     });
     _startTicker();
     await _saveRunning('${t.id}|${now.millisecondsSinceEpoch}');
+    if (mounted) showFlowSnack(context, 'Đã bắt đầu “${t.title}”. Bấm Xong khi làm xong để app học thời gian thật.');
   }
 
   Future<void> _cancel() async {
@@ -89,11 +92,9 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     if (started == null) return;
     final actual = DateTime.now().difference(started).inMinutes;
     final repo = await ref.read(repoProvider.future);
+    final newK = Planner.updateK(k, actual < 1 ? 1 : actual, t.estimateMin);
     await repo.upsertTask(t.copyWith(done: true, actualMin: actual));
-    await repo.setSetting(
-        'k',
-        Planner.updateK(k, actual < 1 ? 1 : actual, t.estimateMin)
-            .toStringAsFixed(3));
+    await repo.setSetting('k', newK.toStringAsFixed(3));
     await repo.setSetting(_settingKey, '');
     _stopTicker();
     setState(() {
@@ -101,6 +102,12 @@ class _NowScreenState extends ConsumerState<NowScreen> {
       _startedAt = null;
     });
     ref.invalidate(appDataProvider);
+    if (mounted) {
+      showFlowSnack(
+          context,
+          'Xong sau ${minutesText(actual < 1 ? 1 : actual)}. k: ${k.toStringAsFixed(2)} → ${newK.toStringAsFixed(2)}.'
+              .replaceAll('.', ','));
+    }
   }
 
   String _elapsed() {
@@ -115,112 +122,163 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Bây giờ làm gì?')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(e),
         data: (data) {
           if (!_restored) _restore(data);
+          final p = context.flow;
           final now = DateTime.now();
-          final theme = Theme.of(context);
           TaskItem? running;
           for (final t in data.tasks) {
             if (t.id == _runningId) running = t;
           }
-          final busy = data
-              .occurrences(now, now.add(const Duration(days: 2)))
-              .map((o) => o.range)
-              .toList();
+          final occ = data.occurrences(now, now.add(const Duration(days: 2)));
+          final busy = occ.map((o) => o.range).toList();
           final planner = Planner();
-          final slots =
-              planner.freeSlots(busy, now, now.add(const Duration(days: 2)));
+          final slots = planner.freeSlots(busy, now, now.add(const Duration(days: 2)));
           final slot = slots.isEmpty ? null : slots.first;
+          Occurrence? after;
+          if (slot != null) {
+            for (final o in occ) {
+              if (!o.start.isBefore(slot.end)) {
+                after = o;
+                break;
+              }
+            }
+          }
+          final mine = data.myTasks;
+          final overdue =
+              mine.where((t) => !t.done && t.due != null && t.due!.isBefore(now) && t.id != _runningId).toList();
           final ranked = slot == null
               ? <ScoredTask>[]
-              : planner.nowWhat(
-                  data.tasks.where((t) => t.id != _runningId).toList(),
-                  slot,
-                  now,
-                  k: data.kFactor);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (running != null)
-                Card(
-                  color: FlowColors.suggest.withValues(alpha: 0.12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Đang làm', style: theme.textTheme.labelMedium),
-                        Text(running.title, style: theme.textTheme.titleMedium),
-                        const SizedBox(height: 8),
-                        Text(_elapsed(), style: theme.textTheme.displaySmall),
-                        Text(
-                            'Ước lượng ${minutesText((running.estimateMin * data.kFactor).round())}',
-                            style: theme.textTheme.bodySmall),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            FilledButton(
-                                onPressed: () =>
-                                    _finish(running!, data.kFactor),
-                                child: const Text('Xong')),
-                            const SizedBox(width: 8),
-                            TextButton(
-                                onPressed: _cancel, child: const Text('Huỷ')),
-                          ],
-                        ),
-                      ],
-                    ),
+              : planner.nowWhat(mine.where((t) => t.id != _runningId).toList(), slot, now, k: data.kFactor);
+          final k = data.kFactor;
+          final len = slot?.duration.inMinutes ?? 0;
+          final firstMin = ranked.isEmpty ? 0 : (ranked.first.task.estimateMin * k).round();
+          String f(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
+
+          return FlowList(bottom: 32, children: [
+            if (running != null)
+              FlowCard(
+                tone: Tone.suggest,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Eyebrow('Đang làm', icon: Icons.timer_outlined, tone: Tone.suggest),
+                  const SizedBox(height: 4),
+                  Text(running.title, style: context.text.titleMedium),
+                  const SizedBox(height: 6),
+                  Text(_elapsed(),
+                      style: TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w700,
+                          color: p.strong(Tone.suggest),
+                          fontFeatures: const [FontFeature.tabularFigures()])),
+                  Muted(
+                      'Ước lượng ${minutesText(running.estimateMin)} × k = ${minutesText((running.estimateMin * k).round())}'),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    ToneButton(
+                        label: 'Xong', icon: Icons.check, tone: Tone.group, onPressed: () => _finish(running!, k)),
+                    const SizedBox(width: 8),
+                    TextButton(onPressed: _cancel, child: const Text('Huỷ bấm giờ')),
+                  ]),
+                ]),
+              ),
+            if (slot == null)
+              const EmptyState(
+                icon: Icons.nights_stay_outlined,
+                tone: Tone.suggest,
+                title: 'Không còn khoảng trống',
+                message: 'Hôm nay kín lịch trong giờ thức. Xem Kế hoạch tuần để dời việc sang tối nay hoặc mai.',
+              )
+            else ...[
+              FlowCard(
+                tone: Tone.suggest,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Eyebrow('Khoảng trống kế tiếp', icon: Icons.schedule, tone: Tone.suggest),
+                  TitleL(
+                      '${sameDay(slot.start, now) ? '' : '${weekdayName(slot.start)} '}${hm(slot.start)} – ${hm(slot.end)}'),
+                  Muted(
+                      '${minutesText(len)}${after == null ? '' : ' trước ${after.event.title} (${hm(after.start)}${after.location == null ? '' : ', ${after.location}'})'}'),
+                  const SizedBox(height: 10),
+                  FlowBar(
+                    value: len == 0 ? 0 : (firstMin / len).clamp(0.0, 1.0).toDouble(),
+                    color: overdue.isNotEmpty ? p.base(Tone.alert) : p.base(Tone.suggest),
+                    height: 10,
                   ),
-                ),
-              if (slot == null)
-                const Text('Hôm nay không còn khoảng trống trong giờ thức.')
-              else ...[
-                Text('Khoảng trống kế tiếp', style: theme.textTheme.titleSmall),
-                Text(
-                    '${weekdayName(slot.start)} ${hm(slot.start)}–${hm(slot.end)} · ${minutesText(slot.duration.inMinutes)}',
-                    style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 16),
-                if (ranked.isEmpty)
-                  const Text(
-                      'Không có việc nào đang mở (việc quá hạn được bỏ qua).'),
-                for (final r in ranked)
-                  Card(
-                    color: r == ranked.first
-                        ? FlowColors.suggest.withValues(alpha: 0.10)
-                        : null,
-                    child: ListTile(
-                      title: Text(r.task.title),
-                      subtitle: Text([
-                        'cần khoảng ${minutesText((r.task.estimateMin * data.kFactor).round())}',
-                        if (!r.fits) 'làm một phần',
-                        if (r.task.due != null)
-                          'hạn ${dm(r.task.due!)} ${hm(r.task.due!)}',
-                      ].join(' · ')),
-                      trailing: OutlinedButton(
-                        onPressed:
-                            _runningId != null ? null : () => _start(r.task),
-                        child: const Text('Bắt đầu'),
+                  const SizedBox(height: 4),
+                  Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+                    Muted(ranked.isEmpty ? 'Chưa có việc' : 'Việc #1: ${minutesText(firstMin)}', size: 12),
+                    Muted('Khoảng trống ${minutesText(len)}', size: 12),
+                  ]),
+                ]),
+              ),
+              if (overdue.isNotEmpty) ...[
+                const SectionHeader('Quá hạn · làm trước nếu còn kịp'),
+                ListGroup(children: [
+                  for (final t in overdue.take(2))
+                    ListRow(
+                      lead: const LeadIcon(Icons.priority_high, tone: Tone.alert),
+                      title: t.title,
+                      subtitle:
+                          '${minutesText((t.estimateMin * k).round())} · quá hạn ${spanText(now.difference(t.due!).inMinutes)}',
+                      trailing: ToneButton(
+                        label: 'Bắt đầu',
+                        small: true,
+                        soft: true,
+                        tone: Tone.alert,
+                        onPressed: _runningId != null ? null : () => _start(t),
                       ),
                     ),
-                  ),
+                ]),
               ],
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.speed_outlined),
-                  title: Text(
-                      'Hệ số ước lượng k = ${data.kFactor.toStringAsFixed(2)}'),
-                  subtitle: Text(data.kFactor > 1.05
-                      ? 'Bạn thường làm lâu hơn dự tính. Thời gian cần được nhân với k.'
-                      : data.kFactor < 0.95
-                          ? 'Bạn thường làm nhanh hơn dự tính.'
-                          : 'Ước lượng của bạn khá sát thực tế. k học dần sau mỗi việc bấm Xong.'),
+              SectionHeader('${ranked.length} việc vừa khít'),
+              if (ranked.isEmpty)
+                NoteBox.text('Không có việc nào đang mở (việc quá hạn được tách riêng ở trên).',
+                    icon: Icons.info_outline),
+              for (var i = 0; i < ranked.length; i++)
+                FlowCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      ToneChip('#${i + 1}', tone: i == 0 ? Tone.suggest : Tone.deadline),
+                      const Spacer(),
+                      Text('U = ${f(ranked[i].score)}',
+                          style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: p.ink)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(ranked[i].task.title, style: context.text.titleMedium),
+                    Muted([
+                      ranked[i].fits
+                          ? minutesText((ranked[i].task.estimateMin * k).round())
+                          : '$len phút trong ${(ranked[i].task.estimateMin * k).round()} · làm một khối',
+                      if (ranked[i].task.due != null)
+                        'hạn ${weekdayName(ranked[i].task.due!).replaceFirst('Thứ ', 'T')} ${hm(ranked[i].task.due!)}',
+                    ].join(' · ')),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 12, children: [
+                      Muted('ưu tiên ${f(ranked[i].priority)}', size: 12),
+                      Muted('độ gấp ${f(ranked[i].urgency)}', size: 12),
+                      Muted('độ vừa ${f(ranked[i].fit)}', size: 12),
+                    ]),
+                    const SizedBox(height: 10),
+                    ToneButton(
+                      label: 'Bắt đầu',
+                      icon: Icons.play_arrow,
+                      tone: Tone.suggest,
+                      soft: i != 0,
+                      expand: i == 0,
+                      small: i != 0,
+                      onPressed: _runningId != null ? null : () => _start(ranked[i].task),
+                    ),
+                  ]),
                 ),
-              ),
             ],
-          );
+            const SizedBox(height: 4),
+            NoteBox.text(
+              'U = 0,3·ưu tiên + 0,5·độ gấp + 0,2·độ vừa. Hệ số k = ${f(k)} học từ thời gian làm thật mỗi lần bạn bấm Xong. '
+              'Cùng thứ tự với Kế hoạch tuần.',
+              icon: Icons.info_outline,
+            ),
+          ]);
         },
       ),
     );

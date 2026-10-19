@@ -3,8 +3,7 @@ import 'dart:convert';
 
 enum EventKind { klass, exam, shift, event, meeting }
 
-EventKind eventKindFrom(String? s) =>
-    EventKind.values.firstWhere((k) => k.name == s, orElse: () => EventKind.event);
+EventKind eventKindFrom(String? s) => EventKind.values.firstWhere((k) => k.name == s, orElse: () => EventKind.event);
 
 String eventKindLabel(EventKind k) {
   switch (k) {
@@ -179,6 +178,9 @@ class TaskItem {
     this.sourceId,
     this.actualMin,
     this.teamId,
+    this.projectId,
+    this.assignee,
+    this.offsetDays,
   });
 
   final String id;
@@ -191,16 +193,40 @@ class TaskItem {
   final int? actualMin;
   final String? teamId;
 
-  TaskItem copyWith({bool? done, int? actualMin, DateTime? due, String? title}) => TaskItem(
+  /// Việc con của một dự án nhóm (D1, D2).
+  final String? projectId;
+
+  /// Người phụ trách; null hoặc rỗng là của mình.
+  final String? assignee;
+
+  /// Hạn nội bộ = hạn chính của dự án − [offsetDays] ngày.
+  final int? offsetDays;
+
+  bool get isMine => assignee == null || assignee!.isEmpty;
+
+  TaskItem copyWith({
+    bool? done,
+    int? actualMin,
+    DateTime? due,
+    String? title,
+    int? estimateMin,
+    int? priority,
+    String? assignee,
+    int? offsetDays,
+  }) =>
+      TaskItem(
         id: id,
         title: title ?? this.title,
         due: due ?? this.due,
-        estimateMin: estimateMin,
-        priority: priority,
+        estimateMin: estimateMin ?? this.estimateMin,
+        priority: priority ?? this.priority,
         done: done ?? this.done,
         sourceId: sourceId,
         actualMin: actualMin ?? this.actualMin,
         teamId: teamId,
+        projectId: projectId,
+        assignee: assignee ?? this.assignee,
+        offsetDays: offsetDays ?? this.offsetDays,
       );
 
   Map<String, Object?> toMap() => {
@@ -213,6 +239,9 @@ class TaskItem {
         'source_id': sourceId,
         'actual_min': actualMin,
         'team_id': teamId,
+        'project_id': projectId,
+        'assignee': assignee,
+        'offset_days': offsetDays,
       };
 
   factory TaskItem.fromMap(Map<String, Object?> m) => TaskItem(
@@ -225,6 +254,80 @@ class TaskItem {
         sourceId: m['source_id'] as String?,
         actualMin: m['actual_min'] as int?,
         teamId: m['team_id'] as String?,
+        projectId: m['project_id'] as String?,
+        assignee: m['assignee'] as String?,
+        offsetDays: m['offset_days'] as int?,
+      );
+}
+
+/// Dự án nhóm (D1): một hạn chính, nhiều việc con có hạn nội bộ tính lùi (D2).
+class Project {
+  const Project({
+    required this.id,
+    required this.title,
+    this.teamId,
+    required this.due,
+    this.course,
+    this.sourceId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String? teamId;
+  final DateTime due;
+  final String? course;
+  final String? sourceId;
+  final DateTime createdAt;
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'title': title,
+        'team_id': teamId,
+        'due_at': due.millisecondsSinceEpoch,
+        'course': course,
+        'source_id': sourceId,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory Project.fromMap(Map<String, Object?> m) => Project(
+        id: m['id'] as String,
+        title: m['title'] as String,
+        teamId: m['team_id'] as String?,
+        due: DateTime.fromMillisecondsSinceEpoch(m['due_at'] as int),
+        course: m['course'] as String?,
+        sourceId: m['source_id'] as String?,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+      );
+}
+
+/// Mã lịch đã phát (F4): có hạn dùng, thu hồi được.
+class IssuedCode {
+  const IssuedCode({
+    required this.code,
+    this.teamId,
+    required this.level,
+    required this.expires,
+    this.revoked = false,
+    required this.createdAt,
+  });
+
+  final String code;
+  final String? teamId;
+  final String level;
+  final DateTime expires;
+  final bool revoked;
+  final DateTime createdAt;
+
+  bool get active => !revoked && expires.isAfter(DateTime.now());
+
+  factory IssuedCode.fromMap(Map<String, Object?> m) => IssuedCode(
+        code: m['code'] as String,
+        teamId: m['team_id'] as String?,
+        level: m['share_level'] as String,
+        expires: DateTime.fromMillisecondsSinceEpoch(m['expires_at'] as int),
+        revoked: (m['revoked'] as int? ?? 0) == 1,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }
 
@@ -390,7 +493,8 @@ class AskRecord {
 }
 
 class ReplyRecord {
-  const ReplyRecord({required this.id, required this.askId, required this.name, required this.code, required this.receivedAt});
+  const ReplyRecord(
+      {required this.id, required this.askId, required this.name, required this.code, required this.receivedAt});
   final String id;
   final String askId;
   final String name;
@@ -415,10 +519,23 @@ class ReplyRecord {
 }
 
 class Team {
-  const Team({required this.id, required this.name, this.myRole = 'organizer', this.members = const [], this.asks = const []});
+  const Team({
+    required this.id,
+    required this.name,
+    this.myRole = 'organizer',
+    this.kind = 'group',
+    this.members = const [],
+    this.asks = const [],
+  });
   final String id;
   final String name;
   final String myRole;
+
+  /// group (nhóm bạn, nhóm bài) | class (cả lớp, chỉ đếm) | work (chỗ làm theo ca).
+  final String kind;
   final List<Member> members;
   final List<AskRecord> asks;
+
+  /// Nhóm lớn hoặc cả lớp: bắt buộc ẩn danh, chỉ hiện số người (C6).
+  bool get forceAnonymous => kind == 'class' || members.length > 12;
 }

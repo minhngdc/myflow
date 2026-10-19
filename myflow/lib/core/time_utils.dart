@@ -23,3 +23,11 @@ String minutesText(int m) {
   final r = m % 60;
   return r == 0 ? '$h giờ' : '$h giờ $r phút';
 }
+
+/// Khoảng thời gian dài (quá hạn, còn bao lâu): từ 24 giờ trở lên đổi sang ngày, ví dụ "10 ngày", "1 ngày 5 giờ".
+String spanText(int m) {
+  if (m < 24 * 60) return minutesText(m);
+  final d = m ~/ (24 * 60);
+  final h = (m % (24 * 60)) ~/ 60;
+  return d >= 3 || h == 0 ? '$d ngày' : '$d ngày $h giờ';
+}

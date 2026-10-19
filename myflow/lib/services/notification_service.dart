@@ -13,13 +13,8 @@ abstract class NotificationService {
 
   /// Xin quyền POST_NOTIFICATIONS (Android 13+) và quyền thông báo trên iOS. Trả về true nếu được cấp.
   Future<bool> requestPermission();
-  Future<void> schedule(
-      {required int id,
-      required String title,
-      required String body,
-      required DateTime at});
-  Future<void> show(
-      {required int id, required String title, required String body});
+  Future<void> schedule({required int id, required String title, required String body, required DateTime at});
+  Future<void> show({required int id, required String title, required String body});
   Future<void> cancel(int id);
   Future<void> cancelAll();
 }
@@ -32,15 +27,10 @@ class NoopNotificationService implements NotificationService {
   Future<bool> requestPermission() async => false;
 
   @override
-  Future<void> schedule(
-      {required int id,
-      required String title,
-      required String body,
-      required DateTime at}) async {}
+  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {}
 
   @override
-  Future<void> show(
-      {required int id, required String title, required String body}) async {}
+  Future<void> show({required int id, required String title, required String body}) async {}
 
   @override
   Future<void> cancel(int id) async {}
@@ -50,8 +40,7 @@ class NoopNotificationService implements NotificationService {
 }
 
 class LocalNotificationService implements NotificationService {
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
   static const _details = NotificationDetails(
@@ -89,31 +78,20 @@ class LocalNotificationService implements NotificationService {
   @override
   Future<bool> requestPermission() async {
     await init();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
       return await android.requestNotificationsPermission() ?? false;
     }
-    final ios = _plugin.resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin>();
+    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     if (ios != null) {
-      return await ios.requestPermissions(
-              alert: true, badge: true, sound: true) ??
-          false;
+      return await ios.requestPermissions(alert: true, badge: true, sound: true) ?? false;
     }
-    final mac = _plugin.resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin>();
-    return await mac?.requestPermissions(
-            alert: true, badge: true, sound: true) ??
-        false;
+    final mac = _plugin.resolvePlatformSpecificImplementation<MacOSFlutterLocalNotificationsPlugin>();
+    return await mac?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
   }
 
   @override
-  Future<void> schedule(
-      {required int id,
-      required String title,
-      required String body,
-      required DateTime at}) async {
+  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {
     await init();
     // tz.local có thể là UTC, nhưng TZDateTime.from giữ đúng thời điểm tuyệt đối.
     await _plugin.zonedSchedule(
@@ -122,16 +100,14 @@ class LocalNotificationService implements NotificationService {
       body,
       tz.TZDateTime.from(at, tz.local),
       _details,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       // Không cần quyền báo thức chính xác; có thể lệch vài phút khi máy ở chế độ tiết kiệm pin.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 
   @override
-  Future<void> show(
-      {required int id, required String title, required String body}) async {
+  Future<void> show({required int id, required String title, required String body}) async {
     await init();
     await _plugin.show(id, title, body, _details);
   }
@@ -149,52 +125,45 @@ class LocalNotificationService implements NotificationService {
   }
 }
 
-final notificationServiceProvider =
-    Provider<NotificationService>((ref) => LocalNotificationService());
+final notificationServiceProvider = Provider<NotificationService>((ref) => LocalNotificationService());
 
 /// Lên lịch lại toàn bộ nhắc sau mỗi lần dữ liệu đổi.
 class ReminderSync {
-  ReminderSync(this._svc, {ReminderPlanner? planner})
-      : _planner = planner ?? ReminderPlanner();
+  ReminderSync(this._svc, {ReminderPlanner? planner}) : _planner = planner;
   final NotificationService _svc;
-  final ReminderPlanner _planner;
+  final ReminderPlanner? _planner;
 
   static const _horizonDays = 14;
   static const _maxScheduled = 60; // iOS chỉ giữ 64 thông báo chờ
   static const _notifiedKey = 'notified_room_changes';
 
   /// [saveSetting] ghi 'notified_room_changes' để mỗi lần đổi phòng chỉ báo một lần.
-  Future<void> sync(
-      AppData data, Future<void> Function(String key, String value) saveSetting,
-      {DateTime? now}) async {
+  Future<void> sync(AppData data, Future<void> Function(String key, String value) saveSetting, {DateTime? now}) async {
     final t = now ?? DateTime.now();
     final occ = data.occurrences(t, addDays(dateOnly(t), _horizonDays));
 
+    final planner = _planner ?? ReminderPlanner.fromSettings(data.settings);
     await _svc.cancelAll();
     var id = 1;
-    for (final r in _planner.plan(occ, data.tasks, t).take(_maxScheduled)) {
+    for (final r in planner.plan(occ, data.myTasks, t).take(_maxScheduled)) {
       await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at);
     }
 
     // Lần đầu chỉ ghi mốc, không báo, để dữ liệu có sẵn không bắn hàng loạt thông báo.
     final raw = data.settings[_notifiedKey];
     final known = (raw ?? '').split('\n').where((s) => s.isNotEmpty).toSet();
-    final fresh = _planner.newRoomChanges(occ, known);
-    if (raw != null) {
+    final fresh = planner.newRoomChanges(occ, known);
+    if (raw != null && data.flag('rem_room')) {
       for (final o in fresh) {
         await _svc.show(
           id: 10000 + id++,
           title: 'Đổi phòng: ${o.event.title}',
-          body:
-              '${weekdayName(o.start)} ${dm(o.start)} ${hm(o.start)} · phòng mới ${o.location}',
+          body: '${weekdayName(o.start)} ${dm(o.start)} ${hm(o.start)} · phòng mới ${o.location}',
         );
       }
     }
     if (raw == null || fresh.isNotEmpty) {
-      final all = {
-        ...known,
-        ...fresh.map((o) => ReminderPlanner.roomChangeKey(o)!)
-      };
+      final all = {...known, ...fresh.map((o) => ReminderPlanner.roomChangeKey(o)!)};
       await saveSetting(_notifiedKey, all.join('\n'));
     }
   }
