@@ -17,6 +17,6 @@ Future<void> showRescheduleSheet(BuildContext context, Occurrence meeting, Strin
     subtitle: 'Người hẹn sẽ chỉ thấy: “$myName xin dời buổi $when”.',
     code: code,
     message: '$myName xin dời buổi “${meeting.event.title}” $when, ${hm(meeting.start)}. Mở MyFlow → Quét mã:\n$code',
-    note: 'Mã không chứa lý do hay lịch của bạn. Người nhận có thể mở Hỏi giờ mới ngay từ mã này.',
+    note: 'Mã không chứa lý do hay lịch của bạn. Người nhận có thể hẹn lại giờ mới ngay từ mã này.',
   );
 }

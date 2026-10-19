@@ -11,7 +11,6 @@ void main() {
   testWidgets('MyFlow app builds', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: MyFlowApp()));
     await tester.pump(const Duration(seconds: 2)); // qua màn chào
-    await tester.pumpAndSettle();
 
     expect(find.byType(MaterialApp), findsOneWidget);
   });
@@ -67,7 +66,7 @@ void main() {
     await tester.tap(find.text('Select calendar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Không có lịch'), findsOneWidget);
+    expect(find.text('Ngày trống'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

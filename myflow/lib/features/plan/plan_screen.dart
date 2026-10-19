@@ -13,7 +13,7 @@ import '../projects/projects_screen.dart';
 import '../widgets/ui.dart';
 
 /// Kế hoạch tuần (E2) và kế hoạch tính lùi (E3).
-/// EDF: R(D_i) = Σ_{j: D_j ≤ D_i} r_j ≤ A(now, D_i) với mọi i; thiếu = R − A.
+/// Kiểm tra kịp hạn theo EDF (mục 17G): R(D_i) = Σ_{j: D_j ≤ D_i} r_j ≤ A(now, D_i) với mọi i; thiếu = R − A.
 class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key, this.backward = false});
   final bool backward;
@@ -33,14 +33,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(appDataProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Kế hoạch tuần')),
+      appBar: AppBar(title: Text(_back ? 'Ôn thi tính lùi' : 'Kế hoạch tuần')),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
-        data: (data) => FlowList(bottom: 32, children: [
+        data: (data) => FlowList(bottom: 32, top: 0, children: [
           FlowSegmented<bool>(
             values: const [false, true],
-            labels: const ['Tuần này · EDF', 'Tính lùi'],
+            labels: const ['Có kịp hạn không', 'Ôn thi tính lùi'],
             selected: _back,
             onChanged: (v) => setState(() => _back = v),
           ),
@@ -92,13 +92,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         FlowCard(
           tone: Tone.alert,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Tuần quá tải', icon: LucideIcons.triangleAlert, tone: Tone.alert),
+            const Eyebrow('Không đủ giờ', icon: LucideIcons.triangleAlert, tone: Tone.alert),
             const SizedBox(height: 4),
             Text('Thiếu ${_h(over.first.deficitMin)} giờ trước ${over.first.task.title}',
                 style: context.text.titleMedium),
             Muted(
                 'Cần ${_h(over.first.requiredMin)} giờ, chỉ còn ${_h(over.first.availableMin)} giờ trống từ bây giờ đến '
-                '${weekdayName(over.first.task.due!)} ${hm(over.first.task.due!)}.'),
+                '${whenLabel(over.first.task.due!, now).toLowerCase()}. Dời bớt việc hoặc xin dời hạn.'),
           ]),
         )
       else
@@ -108,10 +108,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             Icon(LucideIcons.circleCheck, color: p.strong(Tone.group)),
             const SizedBox(width: 10),
             const Expanded(
-                child: Text('Tuần này ổn: mọi hạn đều đủ giờ trống.', style: TextStyle(fontWeight: FontWeight.w600))),
+                child: Text('Tuần này ổn: hạn nào cũng đủ giờ trống.', style: TextStyle(fontWeight: FontWeight.w700))),
           ]),
         ),
-      const SectionHeader('Giờ cần so với giờ trống'),
+      const SectionHeader('Giờ cần làm so với giờ trống'),
       FlowCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < shown.length; i++) ...[
@@ -119,7 +119,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             Row(children: [
               Expanded(
                   child: Text(shown[i].task.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-              Muted('${weekdayName(shown[i].task.due!).replaceFirst('Thứ ', 'T')} ${hm(shown[i].task.due!)}', size: 12),
+              Muted(whenLabel(shown[i].task.due!, now), size: 12.5),
             ]),
             const SizedBox(height: 6),
             bar(shown[i].requiredMin / scaleMax, shown[i].overloaded ? p.base(Tone.alert) : p.base(Tone.deadline)),
@@ -145,18 +145,18 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ]),
           const SizedBox(height: 6),
           Wrap(spacing: 12, children: [
-            _legend(p.base(Tone.deadline), 'Cần (cộng dồn, × k)'),
+            _legend(p.base(Tone.deadline), 'Cần làm (cộng dồn các hạn trước đó)'),
             _legend(p.base(Tone.group), 'Trống'),
           ]),
         ]),
       ),
-      const SectionHeader('Xếp theo EDF · khối ≥ 25 phút'),
+      const SectionHeader('Lịch làm gợi ý · hạn sớm làm trước'),
       FlowCard(
         child: Column(children: [
           for (var i = 0; i < plan.blocks.length && i < 10; i++)
             _blockRow(
               context,
-              '${sameDay(plan.blocks[i].start, now) ? 'Hôm nay' : weekdayName(plan.blocks[i].start).replaceFirst('Thứ ', 'T')} ${hm(plan.blocks[i].start)}',
+              whenLabel(plan.blocks[i].start, now).replaceFirst(' · ', ' '),
               '${plan.blocks[i].task.title} · ${minutesText(plan.blocks[i].minutes)}',
               (plan.blocks[i].task.due!.difference(now).inHours < 24) ? Tone.alert : Tone.deadline,
               first: i == 0,
@@ -168,7 +168,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         ]),
       ),
       if (plan.unplaced.isNotEmpty) ...[
-        const SectionHeader('Cách gỡ'),
+        const SectionHeader('Gỡ thế nào?'),
         ListGroup(children: [
           for (final e in plan.unplaced.entries.take(2))
             ListRow(
@@ -176,7 +176,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               title: e.key.projectId != null
                   ? 'Xin dời hạn nội bộ “${e.key.title}”'
                   : 'Dời hạn hoặc chia nhỏ “${e.key.title}”',
-              subtitle: 'Còn thiếu ${minutesText(e.value)} trước ${weekdayName(e.key.due!)} ${hm(e.key.due!)}',
+              subtitle: 'Còn thiếu ${minutesText(e.value)} trước hạn ${whenLabel(e.key.due!, now).toLowerCase()}',
               chevron: true,
               onTap: e.key.projectId != null
                   ? () => pushScreen(context, const ProjectsScreen())
@@ -185,7 +185,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           const ListRow(
             lead: LeadIcon(LucideIcons.utensils, tone: Tone.klass),
             title: 'Dùng giờ trưa hoặc tối muộn',
-            subtitle: 'App chỉ xếp trong 7h–22h; bạn có thể làm thêm ngoài khung này',
+            subtitle: 'App chỉ xếp trong giờ thức; bạn vẫn làm thêm ngoài khung này được',
           ),
         ]),
       ],
@@ -279,8 +279,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Eyebrow(target.$2, icon: LucideIcons.flag, tone: Tone.deadline),
           TitleL('${dmy(target.$3)} · còn $days ngày'),
-          Muted('${_hours.round()} giờ ôn × k ${k.toStringAsFixed(1).replaceAll('.', ',')} = ${_h(total)} giờ · '
-              'chia lùi từ ngày thi, mốc cuối 1 ngày trước.'),
+          Muted('Bạn định ôn ${_hours.round()} giờ. Theo thói quen làm thật của bạn, nên chừa khoảng ${_h(total)} giờ, '
+              'chia lùi từ ngày thi, mốc cuối là tối hôm trước.'),
           Slider(
             value: _hours,
             min: 2,
@@ -291,7 +291,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ]),
       ),
-      SectionHeader('Các mốc (tính lùi) · ${ms.length}'),
+      SectionHeader('Các mốc ôn', count: ms.length),
       ListGroup(children: [
         for (final m in ms)
           ListRow(
@@ -302,7 +302,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 ? 'Ôn nhẹ, xem lại lỗi'
                 : 'Mốc ${m.index + 1}: ôn phần ${m.index + 1}/${ms.length > 1 ? ms.length - 1 : 1}',
             subtitleWidget: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Muted('${_h(m.minutes)} giờ · trước ${weekdayName(m.due)} ${hm(m.due)}', size: 12.5),
+              Muted('${_h(m.minutes)} giờ · xong trước ${whenLabel(m.due, DateTime.now()).toLowerCase()}', size: 12.5),
               const SizedBox(height: 6),
               FlowBar(
                 value: ms.isEmpty ? 0 : m.minutes / ms.map((x) => x.minutes).reduce((a, b) => a > b ? a : b),
@@ -314,7 +314,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ]),
       const SizedBox(height: 12),
       ToneButton(
-        label: 'Thêm ${ms.length} mốc vào Việc',
+        label: 'Thêm ${ms.length} mốc ôn vào Việc',
         icon: LucideIcons.calendarCheck,
         expand: true,
         onPressed: () async {
@@ -329,7 +329,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             ));
           }
           ref.invalidate(appDataProvider);
-          if (context.mounted) showFlowSnack(context, 'Đã đặt ${ms.length} mốc vào Việc và kế hoạch EDF.');
+          if (context.mounted) showFlowSnack(context, 'Đã thêm ${ms.length} mốc ôn vào Việc.');
         },
       ),
     ];

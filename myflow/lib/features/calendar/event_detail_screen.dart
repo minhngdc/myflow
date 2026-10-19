@@ -40,7 +40,8 @@ class EventDetailScreen extends ConsumerWidget {
         if (ev == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(icon: LucideIcons.calendarX, title: 'Buổi này không còn', message: 'Có thể đã bị xoá.'),
+            body: const EmptyState(
+                icon: LucideIcons.calendarX, title: 'Buổi này không còn', message: 'Có thể đã bị xoá.'),
           );
         }
         return _Body(ev: ev, data: data, focus: focus);
@@ -187,9 +188,7 @@ class _Body extends ConsumerWidget {
               lead: LeadIcon(
                 clash(o)
                     ? LucideIcons.triangleAlert
-                    : (o.extra
-                        ? LucideIcons.circlePlus
-                        : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind))),
+                    : (o.extra ? LucideIcons.circlePlus : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind))),
                 tone: clash(o) ? Tone.alert : (o.changed ? Tone.suggest : tone),
               ),
               title:

@@ -240,7 +240,8 @@ class CaptureController {
   }
 
   /// Gõ nhanh (A5): câu tự nhiên → một mục trong hộp duyệt.
-  Future<Extraction?> fromQuick(String text) async {
+  /// Gõ nhanh: [at] là ngày giờ chọn tay (ưu tiên hơn chữ), [priority] 1–3 cho việc.
+  Future<Extraction?> fromQuick(String text, {DateTime? at, int? priority}) async {
     final t = text.trim();
     if (t.isEmpty) return null;
     final repo = await ref.read(repoProvider.future);
@@ -251,10 +252,16 @@ class CaptureController {
     await repo.insertSource(source);
     final Map<String, dynamic> payload;
     final String kind;
-    final start = q.start;
+    final start = at ?? q.start;
     if (q.isTask || start == null) {
       kind = 'task';
-      payload = {'title': q.title, 'due': start?.millisecondsSinceEpoch, 'estimate': 60, 'quote': t};
+      payload = {
+        'title': q.title,
+        'due': start?.millisecondsSinceEpoch,
+        'estimate': 60,
+        'quote': t,
+        if (priority != null) 'priority': priority,
+      };
     } else {
       kind = 'event';
       payload = {
@@ -262,7 +269,7 @@ class CaptureController {
         'title': q.title,
         'location': q.location,
         'start': start.millisecondsSinceEpoch,
-        'end': (q.end ?? start.add(const Duration(hours: 1))).millisecondsSinceEpoch,
+        'end': (at != null || q.end == null ? start.add(const Duration(hours: 1)) : q.end!).millisecondsSinceEpoch,
         'weekly': false,
         'quote': t,
       };
@@ -273,7 +280,7 @@ class CaptureController {
       sourceId: source.id,
       kind: kind,
       payload: {...payload, 'doc_type': 'manual'},
-      confidence: q.confidence,
+      confidence: at != null && q.confidence < 0.85 ? 0.85 : q.confidence,
       createdAt: now,
     );
     final warn = _clashFor(x, data);
@@ -315,6 +322,7 @@ class CaptureController {
         title: (p['title'] as String?) ?? 'Việc mới',
         due: ms(p['due']),
         estimateMin: (p['estimate'] as int?) ?? 60,
+        priority: (p['priority'] as int?) ?? 2,
         sourceId: x.sourceId,
       ));
     } else if (x.kind == 'change') {

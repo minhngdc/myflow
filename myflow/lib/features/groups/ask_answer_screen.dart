@@ -68,6 +68,9 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
         }
       }
       final phoneHit = phone.any((b) => b.overlaps(s));
+      final sMin = s.start.hour * 60 + s.start.minute;
+      final eMin = s.end.hour * 60 + s.end.minute + (sameDay(s.end, s.start) ? 0 : 24 * 60);
+      final outside = widget.invite.kind != 'swap' && (sMin < data.meetFrom || eMin > data.meetTo);
       if (hit != null) {
         reasons.add(hit.event.isPrivate
             ? 'Trùng khung riêng tư ${hm(hit.start)}–${hm(hit.end)}'
@@ -76,8 +79,12 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
       } else if (phoneHit) {
         reasons.add('Bận theo lịch điện thoại (chỉ đọc giờ)');
         yes.add(false);
+      } else if (outside) {
+        reasons
+            .add('Ngoài giờ nhận hẹn của bạn (${hmMin(data.meetFrom)}–${hmMin(data.meetTo)}). Vẫn chọn Được nếu muốn.');
+        yes.add(false);
       } else {
-        reasons.add('Rảnh theo lịch trên máy');
+        reasons.add('Rảnh theo lịch trên máy bạn');
         yes.add(true);
       }
     }
@@ -100,11 +107,11 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
     await showCodeShareSheet(
       context,
       title: 'Gửi câu trả lời',
-      subtitle: '${widget.from ?? 'Người hỏi'} sẽ thấy: $name — $bits',
+      subtitle: '${widget.from ?? 'Người rủ'} sẽ thấy: $name — $bits',
       code: code,
       message: 'Trả lời “${invite.title}”: $bits\n$code',
       note:
-          'Mã chỉ chứa ${yes.length} bit được/không${_opt.isEmpty ? '' : ' và kèo bạn chọn'}. Lịch của bạn không rời máy.',
+          'Mã chỉ chứa được/không cho ${yes.length} khung${_opt.isEmpty ? '' : ' và lựa chọn của bạn'}. Lịch của bạn không rời máy.',
     );
   }
 
@@ -118,28 +125,32 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
     final p = context.flow;
     final left = invite.expires.difference(DateTime.now());
     return Scaffold(
-      appBar: AppBar(title: Text(isSwap ? 'Trả lời nhờ đổi ca' : 'Trả lời Hỏi giờ')),
+      appBar: AppBar(title: Text(isSwap ? 'Trả lời nhờ đổi ca' : 'Trả lời lời hẹn')),
       body: yes == null
           ? const LoadingView()
           : FlowList(bottom: 32, children: [
               FlowCard(
                 tone: isSwap ? Tone.shift : Tone.group,
                 child: Row(children: [
-                  LetterAvatar(who, tone: isSwap ? Tone.shift : Tone.group),
+                  LetterAvatar(who, tone: isSwap ? Tone.shift : Tone.group, size: 42, solid: true),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(isSwap ? '$who nhờ thay ca: ${invite.title}' : '$who hỏi: ${invite.title}',
+                      Text(isSwap ? '$who nhờ thay ca: ${invite.title}' : '$who rủ: ${invite.title}',
                           style: context.text.titleMedium),
-                      Muted(expired ? 'Mã đã hết hạn' : 'Mã hết hạn sau ${spanText(left.inMinutes)}', size: 12),
+                      Muted(
+                          expired
+                              ? 'Lời hẹn đã hết hạn'
+                              : 'Hết hạn ${untilText(left.inMinutes).replaceFirst('còn ', 'sau ')}',
+                          size: 13),
                     ]),
                   ),
                 ]),
               ),
               if (expired)
-                NoteBox.text('Lời hỏi đã hết hạn. Nhờ $who tạo lại mã mới.',
+                NoteBox.text('Lời hẹn đã hết hạn. Nhờ $who gửi lại lời hẹn mới.',
                     icon: LucideIcons.timerOff, tone: Tone.alert),
-              SectionHeader(isSwap ? 'Máy bạn xét' : 'Máy bạn đề xuất'),
+              SectionHeader(isSwap ? 'App xét theo lịch của bạn' : 'App đề xuất theo lịch của bạn'),
               for (var i = 0; i < invite.slots.length; i++)
                 FlowCard(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -148,9 +159,9 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                     Row(children: [
                       Expanded(
                         child: Text(
-                            '${invite.slots.length > 1 ? 'K${i + 1} · ' : ''}${weekdayName(invite.slots[i].start).replaceFirst('Thứ ', 'T')} '
-                            '${dm(invite.slots[i].start)} · ${hm(invite.slots[i].start)}–${hm(invite.slots[i].end)}',
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            '${slotDayLabel(invite.slots[i].start, DateTime.now())}\n'
+                            '${hm(invite.slots[i].start)}–${hm(invite.slots[i].end)}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.3)),
                       ),
                       SizedBox(
                         width: 156,
@@ -166,12 +177,12 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                     Row(children: [
                       Icon(LucideIcons.lock, size: 14, color: p.ink3),
                       const SizedBox(width: 4),
-                      Expanded(child: Muted('Chỉ bạn thấy: ${i < _reasons.length ? _reasons[i] : ''}', size: 12)),
+                      Expanded(child: Muted('Chỉ bạn thấy: ${i < _reasons.length ? _reasons[i] : ''}', size: 12.5)),
                     ]),
                   ]),
                 ),
               if (invite.options.isNotEmpty) ...[
-                const SectionHeader('Kèo bạn thích'),
+                const SectionHeader('Bạn thích lựa chọn nào?'),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (var i = 0; i < invite.options.length; i++)
                     PillButton(
@@ -185,23 +196,26 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
               SectionHeader('$who sẽ thấy'),
               FlowCard(
                 child: Row(children: [
-                  LetterAvatar(_name.text.isEmpty ? '?' : _name.text, size: 28),
+                  LetterAvatar(_name.text.isEmpty ? '?' : _name.text, size: 32),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _name,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(isDense: true, labelText: 'Tên hiện khi trả lời'),
+                      decoration: const InputDecoration(isDense: true, labelText: 'Tên của bạn'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: Text(yes.map((b) => b ? (isSwap ? 'Nhận' : 'Được') : 'Không').join(' · '),
-                        textAlign: TextAlign.right, style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5)),
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 4, runSpacing: 4, children: [
+                      for (final b in yes)
+                        ToneChip(b ? (isSwap ? 'Nhận' : 'Được') : 'Không', tone: b ? Tone.group : Tone.neutral),
+                    ]),
                   ),
                 ]),
               ),
-              const Muted('Bạn có thể trả lời khác với đề xuất mà không cần lý do.', size: 12),
+              const Muted('Bạn có thể trả lời khác đề xuất mà không cần giải thích. Lịch của bạn không rời máy.',
+                  size: 12.5),
               const SizedBox(height: 12),
               ToneButton(
                 label: 'Gửi câu trả lời',

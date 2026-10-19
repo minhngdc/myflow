@@ -58,7 +58,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ref.invalidate(appDataProvider);
     if (widget.replay && mounted) Navigator.pop(context);
     if (skip && mounted && !widget.replay) {
-      showFlowSnack(context, 'Dùng hồ sơ mặc định Sinh viên. Sửa lại trong Cài đặt.');
+      showFlowSnack(context, 'Dùng hồ sơ Sinh viên. Đổi lại trong Cài đặt.');
     }
   }
 
@@ -94,7 +94,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: widget.replay,
-        title: const Text('Bắt đầu'),
+        title: Text('Bước ${_page + 1}/3'),
         actions: [
           if (!widget.replay) TextButton(onPressed: () => _finish(skip: true), child: const Text('Bỏ qua')),
         ],
@@ -154,11 +154,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: p.soft(tone), borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 30, color: p.strong(tone)),
+        LeadIcon(icon, tone: tone, size: 48, background: p.surface),
+        const SizedBox(height: 12),
+        Text(title, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink, letterSpacing: -0.4)),
         const SizedBox(height: 6),
-        Text(title, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: p.ink, letterSpacing: -0.3)),
-        const SizedBox(height: 4),
-        Text(sub, style: TextStyle(fontSize: 13, color: p.ink2)),
+        Text(sub, style: TextStyle(fontFamily: flowBodyFont, fontSize: 14.5, color: p.ink2, height: 1.45)),
       ]),
     );
   }
@@ -170,7 +170,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           context,
           LucideIcons.hand,
           'Bạn là…',
-          'Không nhập, chụp là xếp. App dùng cùng một bộ máy cho mọi người, chỉ đổi cách nói và nguồn lịch mặc định.',
+          'Chọn để MyFlow nói đúng cách của bạn: tiết hay ca, phòng hay chi nhánh, đọc ảnh hay đọc lịch điện thoại.',
           Tone.klass),
       const SizedBox(height: 12),
       for (final pr in Profile.all)
@@ -194,8 +194,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(pr.id == 'office' ? 'Đi làm giờ hành chính' : pr.label,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Muted(pr.blurb, size: 12),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      Muted(pr.blurb, size: 13),
                     ]),
                   ),
                 ]),
@@ -203,11 +203,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
         ),
-      const SizedBox(height: 4),
-      TextField(
-        controller: _name,
-        decoration: const InputDecoration(labelText: 'Tên hiện khi trả lời nhóm', hintText: 'Ví dụ: Minh'),
-      ),
     ]);
   }
 
@@ -294,12 +289,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _hero(context, LucideIcons.shieldCheck, 'Ba quyền, nói rõ từng cái',
-          'Mọi xử lý nằm trên máy. Không cần tài khoản, không cần mạng.', Tone.group),
+          'Mọi xử lý nằm trên máy, không cần mạng. Bạn bật hay tắt lúc nào cũng được.', Tone.group),
       const SizedBox(height: 12),
       ListGroup(children: [
-        row(LucideIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng', _notif,
-            _askNotif),
-        row(LucideIcons.calendarRange, 'Lịch', 'Đọc giờ bận (không đọc tiêu đề), ghi buổi học', _cal, _askCal),
+        row(LucideIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng', _notif, _askNotif),
+        row(LucideIcons.calendarRange, 'Lịch', 'Đọc giờ bận (không đọc nội dung), ghi buổi học', _cal, _askCal),
         row(LucideIcons.camera, 'Camera', 'Chỉ hỏi khi bạn quét mã QR', false, null),
       ]),
       const SizedBox(height: 10),
@@ -307,7 +301,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           size: 12),
       if (!widget.replay) ...[
         const SizedBox(height: 10),
-        NoteBox.text('App đã có sẵn một học kỳ mẫu để bạn thử. Xoá trong Cài đặt khi dùng thật.',
+        NoteBox.text('App có sẵn một học kỳ mẫu để bạn thử. Xoá trong Cài đặt → Dữ liệu trên máy khi dùng thật.',
             icon: LucideIcons.flaskConical),
       ],
     ]);

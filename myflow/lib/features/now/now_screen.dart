@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,12 +11,17 @@ import '../../data/app_data.dart';
 import '../../domain/models.dart';
 import '../../domain/planner.dart';
 import '../../state/providers.dart';
+import '../plan/plan_screen.dart';
+import '../widgets/task_tile.dart';
 import '../widgets/ui.dart';
 
-/// Bây giờ làm gì? (E1): tìm khoảng trống kế tiếp trong giờ thức rồi xếp hạng việc vừa khít,
-/// theo ưu tiên, độ gấp và độ vừa. Bấm giờ để học hệ số ước lượng k (mục 17H).
+/// Bây giờ làm gì? (E1): tìm khoảng trống kế tiếp rồi gợi ý việc nên làm, theo hạn, mức ưu tiên và độ vừa.
+/// Bấm giờ khi làm để app học thời gian thật của bạn (hệ số k, mục 17H) — người dùng không cần biết công thức.
 class NowScreen extends ConsumerStatefulWidget {
-  const NowScreen({super.key});
+  const NowScreen({super.key, this.startTaskId});
+
+  /// Mở màn và bắt đầu bấm giờ ngay cho việc này (từ nút Bắt đầu ở nơi khác).
+  final String? startTaskId;
 
   @override
   ConsumerState<NowScreen> createState() => _NowScreenState();
@@ -51,16 +57,24 @@ class _NowScreenState extends ConsumerState<NowScreen> {
   void _restore(AppData data) {
     _restored = true;
     final parts = (data.settings[_settingKey] ?? '').split('|');
-    if (parts.length != 2) return;
-    final ms = int.tryParse(parts[1]);
-    final alive = data.tasks.any((t) => t.id == parts[0] && !t.done);
-    if (ms == null || !alive) {
-      if (parts[0].isNotEmpty) _saveRunning('');
+    final ms = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    final alive = parts.length == 2 && data.tasks.any((t) => t.id == parts[0] && !t.done);
+    if (ms != null && alive) {
+      _runningId = parts[0];
+      _startedAt = DateTime.fromMillisecondsSinceEpoch(ms);
+      _startTicker();
       return;
     }
-    _runningId = parts[0];
-    _startedAt = DateTime.fromMillisecondsSinceEpoch(ms);
-    _startTicker();
+    if (parts.first.isNotEmpty) _saveRunning('');
+    final want = widget.startTaskId;
+    if (want != null) {
+      for (final t in data.tasks) {
+        if (t.id == want && !t.done) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _start(t));
+          break;
+        }
+      }
+    }
   }
 
   Future<void> _saveRunning(String value) async {
@@ -76,7 +90,6 @@ class _NowScreenState extends ConsumerState<NowScreen> {
     });
     _startTicker();
     await _saveRunning('${t.id}|${now.millisecondsSinceEpoch}');
-    if (mounted) showFlowSnack(context, 'Đã bắt đầu “${t.title}”. Bấm Xong khi làm xong để app học thời gian thật.');
   }
 
   Future<void> _cancel() async {
@@ -103,18 +116,30 @@ class _NowScreenState extends ConsumerState<NowScreen> {
       _startedAt = null;
     });
     ref.invalidate(appDataProvider);
-    if (mounted) {
-      showFlowSnack(
-          context,
-          'Xong sau ${minutesText(actual < 1 ? 1 : actual)}. k: ${k.toStringAsFixed(2)} → ${newK.toStringAsFixed(2)}.'
-              .replaceAll('.', ','));
-    }
+    if (!mounted) return;
+    final est = t.estimateMin;
+    final a = actual < 1 ? 1 : actual;
+    final how = a > est * 1.15
+        ? 'lâu hơn dự kiến, lần sau app sẽ chừa thêm giờ'
+        : (a < est * 0.85 ? 'nhanh hơn dự kiến' : 'đúng như dự kiến');
+    showFlowSnack(context, 'Xong “${t.title}” sau ${minutesText(a)}, $how.');
   }
 
   String _elapsed() {
     final d = DateTime.now().difference(_startedAt ?? DateTime.now());
     final h = d.inHours;
-    return '${h > 0 ? '${two(h)}:' : ''}${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+    return '${h > 0 ? '$h:' : ''}${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  }
+
+  /// Lý do gợi ý bằng lời: từ ba thành phần của điểm (gấp, ưu tiên, vừa khoảng trống).
+  List<(String, Tone)> _reasons(ScoredTask s, DateTime now) {
+    final out = <(String, Tone)>[];
+    final due = s.task.due;
+    if (due != null && s.urgency >= 0.5) out.add(('Gấp · hạn ${dueShort(due, now).toLowerCase()}', Tone.alert));
+    if (s.task.priority >= 3) out.add(('Ưu tiên cao', Tone.deadline));
+    if (s.fits && s.fit >= 0.6) out.add(('Vừa khoảng trống', Tone.group));
+    if (!s.fits) out.add(('Làm trước một phần', Tone.neutral));
+    return out;
   }
 
   @override
@@ -154,134 +179,220 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               ? <ScoredTask>[]
               : planner.nowWhat(mine.where((t) => t.id != _runningId).toList(), slot, now, k: data.kFactor);
           final k = data.kFactor;
-          final len = slot?.duration.inMinutes ?? 0;
-          final firstMin = ranked.isEmpty ? 0 : (ranked.first.task.estimateMin * k).round();
-          String f(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
 
           return FlowList(bottom: 32, children: [
-            if (running != null)
-              FlowCard(
-                tone: Tone.suggest,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Eyebrow('Đang làm', icon: LucideIcons.timer, tone: Tone.suggest),
-                  const SizedBox(height: 4),
-                  Text(running.title, style: context.text.titleMedium),
-                  const SizedBox(height: 6),
-                  Text(_elapsed(),
-                      style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w700,
-                          color: p.strong(Tone.suggest),
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                  Muted(
-                      'Ước lượng ${minutesText(running.estimateMin)} × k = ${minutesText((running.estimateMin * k).round())}'),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    ToneButton(
-                        label: 'Xong', icon: LucideIcons.check, tone: Tone.group, onPressed: () => _finish(running!, k)),
-                    const SizedBox(width: 8),
-                    TextButton(onPressed: _cancel, child: const Text('Huỷ bấm giờ')),
-                  ]),
-                ]),
-              ),
+            if (running != null) _runningCard(context, running, k),
             if (slot == null)
-              const EmptyState(
+              EmptyState(
                 icon: LucideIcons.moon,
                 tone: Tone.suggest,
                 title: 'Không còn khoảng trống',
-                message: 'Hôm nay kín lịch trong giờ thức. Xem Kế hoạch tuần để dời việc sang tối nay hoặc mai.',
+                message: 'Hai ngày tới đã kín lịch. Xem kế hoạch tuần để dời bớt việc.',
+                actions: [
+                  ToneButton(
+                    label: 'Kế hoạch tuần',
+                    icon: LucideIcons.chartColumn,
+                    soft: true,
+                    tone: Tone.suggest,
+                    onPressed: () => pushScreen(context, const PlanScreen()),
+                  ),
+                ],
               )
             else ...[
               FlowCard(
                 tone: Tone.suggest,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Eyebrow('Khoảng trống kế tiếp', icon: LucideIcons.clock, tone: Tone.suggest),
-                  TitleL(
-                      '${sameDay(slot.start, now) ? '' : '${weekdayName(slot.start)} '}${hm(slot.start)} – ${hm(slot.end)}'),
-                  Muted(
-                      '${minutesText(len)}${after == null ? '' : ' trước ${after.event.title} (${hm(after.start)}${after.location == null ? '' : ', ${after.location}'})'}'),
-                  const SizedBox(height: 10),
-                  FlowBar(
-                    value: len == 0 ? 0 : (firstMin / len).clamp(0.0, 1.0).toDouble(),
-                    color: overdue.isNotEmpty ? p.base(Tone.alert) : p.base(Tone.suggest),
-                    height: 10,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  LeadIcon(LucideIcons.clock, tone: Tone.suggest, background: p.surface),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(
+                          !slot.start.isAfter(now.add(const Duration(minutes: 5)))
+                              ? 'Bạn đang rảnh tới ${hm(slot.end)}'
+                              : 'Rảnh ${whenLabel(slot.start, now).toLowerCase()}–${hm(slot.end)}',
+                          style: context.text.titleMedium),
+                      const SizedBox(height: 2),
+                      Muted('${minutesText(slot.duration.inMinutes)}'
+                          '${after == null ? '' : ', trước ${after.event.title} lúc ${hm(after.start)}'}'),
+                    ]),
                   ),
-                  const SizedBox(height: 4),
-                  Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-                    Muted(ranked.isEmpty ? 'Chưa có việc' : 'Việc #1: ${minutesText(firstMin)}', size: 12),
-                    Muted('Khoảng trống ${minutesText(len)}', size: 12),
-                  ]),
                 ]),
               ),
               if (overdue.isNotEmpty) ...[
-                const SectionHeader('Quá hạn · làm trước nếu còn kịp'),
-                ListGroup(children: [
-                  for (final t in overdue.take(2))
-                    ListRow(
-                      lead: const LeadIcon(LucideIcons.circleAlert, tone: Tone.alert),
-                      title: t.title,
-                      subtitle:
-                          '${minutesText((t.estimateMin * k).round())} · quá hạn ${spanText(now.difference(t.due!).inMinutes)}',
-                      trailing: ToneButton(
-                        label: 'Bắt đầu',
-                        small: true,
-                        soft: true,
-                        tone: Tone.alert,
-                        onPressed: _runningId != null ? null : () => _start(t),
-                      ),
+                SectionHeader('Quá hạn, làm trước nếu còn kịp', count: overdue.length),
+                ListGroup(inset: 48, children: [
+                  for (final t in overdue.take(3))
+                    _SuggestRow(
+                      task: t,
+                      sub:
+                          'Quá hạn ${spanText(now.difference(t.due!).inMinutes)} · khoảng ${estimateText(t.estimateMin, k)}',
+                      reasons: const [],
+                      tone: Tone.alert,
+                      onStart: _runningId != null ? null : () => _start(t),
                     ),
                 ]),
               ],
-              SectionHeader('${ranked.length} việc vừa khít'),
+              SectionHeader('Nên làm bây giờ', count: ranked.isEmpty ? null : ranked.length),
               if (ranked.isEmpty)
-                NoteBox.text('Không có việc nào đang mở (việc quá hạn được tách riêng ở trên).',
-                    icon: LucideIcons.info),
-              for (var i = 0; i < ranked.length; i++)
-                FlowCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      ToneChip('#${i + 1}', tone: i == 0 ? Tone.suggest : Tone.deadline),
-                      const Spacer(),
-                      Text('U = ${f(ranked[i].score)}',
-                          style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: p.ink)),
-                    ]),
-                    const SizedBox(height: 6),
-                    Text(ranked[i].task.title, style: context.text.titleMedium),
-                    Muted([
-                      ranked[i].fits
-                          ? minutesText((ranked[i].task.estimateMin * k).round())
-                          : '$len phút trong ${(ranked[i].task.estimateMin * k).round()} · làm một khối',
-                      if (ranked[i].task.due != null)
-                        'hạn ${weekdayName(ranked[i].task.due!).replaceFirst('Thứ ', 'T')} ${hm(ranked[i].task.due!)}',
-                    ].join(' · ')),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 12, children: [
-                      Muted('ưu tiên ${f(ranked[i].priority)}', size: 12),
-                      Muted('độ gấp ${f(ranked[i].urgency)}', size: 12),
-                      Muted('độ vừa ${f(ranked[i].fit)}', size: 12),
-                    ]),
-                    const SizedBox(height: 10),
-                    ToneButton(
-                      label: 'Bắt đầu',
-                      icon: LucideIcons.play,
+                const NoteBox(
+                    icon: LucideIcons.partyPopper, child: Text('Không còn việc nào đang mở. Nghỉ ngơi chút nhé!'))
+              else
+                ListGroup(inset: 48, children: [
+                  for (var i = 0; i < ranked.length; i++)
+                    _SuggestRow(
+                      task: ranked[i].task,
+                      highlight: i == 0,
+                      sub: [
+                        'Khoảng ${estimateText(ranked[i].task.estimateMin, k)}',
+                        if (ranked[i].task.due != null) 'hạn ${whenLabel(ranked[i].task.due!, now).toLowerCase()}',
+                      ].join(' · '),
+                      reasons: _reasons(ranked[i], now),
                       tone: Tone.suggest,
-                      soft: i != 0,
-                      expand: i == 0,
-                      small: i != 0,
-                      onPressed: _runningId != null ? null : () => _start(ranked[i].task),
+                      onStart: _runningId != null ? null : () => _start(ranked[i].task),
                     ),
-                  ]),
-                ),
+                ]),
             ],
-            const SizedBox(height: 4),
-            NoteBox.text(
-              'U = 0,3·ưu tiên + 0,5·độ gấp + 0,2·độ vừa. Hệ số k = ${f(k)} học từ thời gian làm thật mỗi lần bạn bấm Xong. '
-              'Cùng thứ tự với Kế hoạch tuần.',
-              icon: LucideIcons.info,
+            const SizedBox(height: 14),
+            const NoteBox(
+              icon: LucideIcons.lightbulb,
+              child:
+                  Text('Thứ tự dựa trên hạn, mức ưu tiên và độ vừa với khoảng trống. Mỗi lần bạn bấm Bắt đầu rồi Xong, '
+                      'app học thời gian làm thật để ước tính sát hơn.'),
             ),
           ]);
         },
       ),
     );
   }
+
+  Widget _runningCard(BuildContext context, TaskItem running, double k) {
+    final p = context.flow;
+    final target = (running.estimateMin * k).round().clamp(5, 24 * 60);
+    final elapsed = DateTime.now().difference(_startedAt ?? DateTime.now());
+    final progress = elapsed.inSeconds / (target * 60);
+    final over = progress > 1;
+    return FlowCard(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      child: Column(children: [
+        Eyebrow('Đang làm',
+            icon: LucideIcons.timer, tone: Tone.suggest, trailing: Muted('dự kiến ${minutesText(target)}', size: 12.5)),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: 210,
+          height: 210,
+          child: CustomPaint(
+            painter: _RingPainter(
+              progress: progress.clamp(0.0, 1.0),
+              color: over ? p.base(Tone.deadline) : p.base(Tone.suggest),
+              track: p.surface2,
+            ),
+            child: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(_elapsed(),
+                    style: TextStyle(
+                        fontSize: 44,
+                        fontWeight: FontWeight.w800,
+                        color: p.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(over ? 'quá dự kiến' : 'còn ${minutesText((target - elapsed.inMinutes).clamp(1, 24 * 60))}',
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: over ? p.strong(Tone.deadline) : p.ink3)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(running.title, textAlign: TextAlign.center, style: context.text.titleMedium),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('Dừng'))),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: ToneButton(
+                label: 'Xong',
+                icon: LucideIcons.check,
+                tone: Tone.group,
+                expand: true,
+                onPressed: () => _finish(running, k)),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _SuggestRow extends StatelessWidget {
+  const _SuggestRow({
+    required this.task,
+    required this.sub,
+    required this.reasons,
+    required this.tone,
+    required this.onStart,
+    this.highlight = false,
+  });
+  final TaskItem task;
+  final String sub;
+  final List<(String, Tone)> reasons;
+  final Tone tone;
+  final VoidCallback? onStart;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Container(
+      color: highlight ? p.soft(Tone.suggest).withValues(alpha: 0.5) : null,
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(children: [
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(right: 12),
+          decoration: BoxDecoration(color: TaskCheck.colorFor(context, task.priority), shape: BoxShape.circle),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(task.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.ink)),
+            const SizedBox(height: 2),
+            Muted(sub, size: 12.5),
+            if (reasons.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 4, children: [for (final (t, tone) in reasons) ToneChip(t, tone: tone)]),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 8),
+        ToneButton(label: 'Bắt đầu', small: true, soft: !highlight, tone: tone, onPressed: onStart),
+      ]),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.progress, required this.color, required this.track});
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 14.0;
+    final rect = Offset.zero & size;
+    final r = rect.deflate(stroke / 2);
+    final bg = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    final fg = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke;
+    canvas.drawArc(r, 0, 2 * math.pi, false, bg);
+    if (progress > 0) canvas.drawArc(r, -math.pi / 2, 2 * math.pi * progress, false, fg);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.progress != progress || old.color != color;
 }
