@@ -80,7 +80,10 @@ class TodayScreen extends ConsumerWidget {
                 style: theme.textTheme.headlineSmall),
             const SizedBox(height: 12),
             if (next != null) OccurrenceTile(o: next, label: 'Tiếp theo'),
-            if (nextShift != null && nextShift != next)
+            if (nextShift != null &&
+                (next == null ||
+                    nextShift.event.id != next.event.id ||
+                    nextShift.start != next.start))
               OccurrenceTile(
                   o: nextShift,
                   label:
@@ -211,6 +214,35 @@ class _EmptyToday extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (profile == 'learner_worker') {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Chưa có lịch. Chọn ảnh thời khoá biểu hoặc bảng ca để bắt đầu.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onPickImage,
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('Chọn ảnh thời khoá biểu'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onPickImage,
+                icon: const Icon(Icons.work_outline),
+                label: const Text('Chọn ảnh bảng ca'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final String message;
     final String label;
     final IconData icon;
