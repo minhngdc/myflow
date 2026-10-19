@@ -23,6 +23,8 @@ class OccurrenceTile extends StatelessWidget {
       if (o.extra) 'Học bù' else if (o.changed) 'Đã đổi',
     ].join(' · ');
     return Card(
+      color: (conflict ? FlowColors.alert : color).withValues(
+          alpha: theme.brightness == Brightness.dark ? 0.14 : 0.07),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -30,7 +32,7 @@ class OccurrenceTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 5, color: conflict ? FlowColors.alert : color),
+              Container(width: 4, color: conflict ? FlowColors.alert : color),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

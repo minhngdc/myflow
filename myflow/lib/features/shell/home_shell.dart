@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme.dart';
 import '../../data/app_data.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/notification_service.dart';
@@ -12,6 +13,7 @@ import '../calendar/calendar_screen.dart';
 import '../capture/capture_actions.dart';
 import '../capture/quick_add_sheet.dart';
 import '../groups/groups_screen.dart';
+import '../plan/plan_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
@@ -114,6 +116,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!data.onboarded) return const OnboardingScreen();
         final pending = data.pending.length;
         return Scaffold(
+          drawer: _MenuDrawer(
+            tab: _tab,
+            pending: pending,
+            onTab: (i) {
+              Navigator.pop(context);
+              setState(() => _tab = i);
+            },
+            onReview: () {
+              Navigator.pop(context);
+              _openReview();
+            },
+            onPlan: () {
+              Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen()));
+            },
+            onSettings: () {
+              Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+            },
+          ),
           appBar: AppBar(
             title: Text(_titles[_tab]),
             actions: [
@@ -157,16 +179,89 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
               NavigationDestination(
-                  icon: Icon(Icons.today_outlined), label: 'Hôm nay'),
+                  icon: Icon(Icons.today_outlined),
+                  selectedIcon: Icon(Icons.today),
+                  label: 'Hôm nay'),
               NavigationDestination(
-                  icon: Icon(Icons.calendar_view_week_outlined), label: 'Lịch'),
+                  icon: Icon(Icons.calendar_month_outlined),
+                  selectedIcon: Icon(Icons.calendar_month),
+                  label: 'Lịch'),
               NavigationDestination(
-                  icon: Icon(Icons.groups_outlined), label: 'Nhóm'),
-              NavigationDestination(icon: Icon(Icons.checklist), label: 'Việc'),
+                  icon: Icon(Icons.groups_outlined),
+                  selectedIcon: Icon(Icons.groups),
+                  label: 'Nhóm'),
+              NavigationDestination(
+                  icon: Icon(Icons.checklist),
+                  selectedIcon: Icon(Icons.checklist_rtl),
+                  label: 'Việc'),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Menu chính: các tab, hộp duyệt, kế hoạch tuần và cài đặt.
+class _MenuDrawer extends StatelessWidget {
+  const _MenuDrawer({
+    required this.tab,
+    required this.pending,
+    required this.onTab,
+    required this.onReview,
+    required this.onPlan,
+    required this.onSettings,
+  });
+  final int tab;
+  final int pending;
+  final ValueChanged<int> onTab;
+  final VoidCallback onReview;
+  final VoidCallback onPlan;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget item(IconData icon, String label, {bool selected = false, int count = 0, required VoidCallback onTap}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: ListTile(
+            selected: selected,
+            selectedTileColor: theme.colorScheme.primaryContainer,
+            selectedColor: theme.colorScheme.primary,
+            leading: Icon(icon),
+            title: Text(label),
+            trailing: count > 0
+                ? Text('$count', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))
+                : null,
+            onTap: onTap,
+          ),
+        );
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Row(children: [
+                Image.asset('assets/images/logo.png', height: 56, semanticLabel: 'MyFlow'),
+              ]),
+            ),
+            item(Icons.today_outlined, 'Hôm nay', selected: tab == 0, onTap: () => onTab(0)),
+            item(Icons.calendar_month_outlined, 'Lịch', selected: tab == 1, onTap: () => onTab(1)),
+            item(Icons.groups_outlined, 'Nhóm', selected: tab == 2, onTap: () => onTab(2)),
+            item(Icons.checklist, 'Việc', selected: tab == 3, onTap: () => onTab(3)),
+            const Divider(height: 24, indent: 20, endIndent: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+              child: Text('Công cụ', style: theme.textTheme.labelMedium?.copyWith(color: Brand.slate)),
+            ),
+            item(Icons.swipe, 'Duyệt nhanh', count: pending, onTap: onReview),
+            item(Icons.bar_chart, 'Kế hoạch tuần', onTap: onPlan),
+            item(Icons.settings_outlined, 'Cài đặt', onTap: onSettings),
+          ],
+        ),
+      ),
     );
   }
 }
