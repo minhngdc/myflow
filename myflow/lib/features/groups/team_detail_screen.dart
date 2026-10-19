@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -63,7 +64,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         if (team == null) {
           return Scaffold(
               appBar: AppBar(),
-              body: const EmptyState(icon: Icons.group_off_outlined, title: 'Nhóm không còn tồn tại'));
+              body: const EmptyState(icon: LucideIcons.userX, title: 'Nhóm không còn tồn tại'));
         }
         return _body(context, data, team);
       },
@@ -116,29 +117,29 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           ToneButton(
             label: 'Hỏi giờ',
-            icon: Icons.how_to_vote_outlined,
+            icon: LucideIcons.vote,
             tone: Tone.group,
             onPressed: () => pushScreen(context, AskCreateScreen(teamId: team.id)),
           ),
           PillButton(
               label: 'Hỏi nhanh',
-              icon: Icons.bolt_outlined,
+              icon: LucideIcons.zap,
               onTap: () => pushScreen(context, QuickAskScreen(teamId: team.id))),
           if (team.kind == 'work')
             PillButton(
                 label: 'Nhờ đổi ca',
-                icon: Icons.swap_horiz,
+                icon: LucideIcons.arrowLeftRight,
                 onTap: () => pushScreen(context, SwapScreen(teamId: team.id))),
           PillButton(
               label: 'Mã lịch của tôi',
-              icon: Icons.qr_code_2,
+              icon: LucideIcons.qrCode,
               onTap: () => pushScreen(context, MyCodeScreen(teamId: team.id))),
-          PillButton(label: 'Thêm thành viên', icon: Icons.person_add_alt, onTap: () => _addMember(context, team.id)),
+          PillButton(label: 'Thêm thành viên', icon: LucideIcons.userPlus, onTap: () => _addMember(context, team.id)),
         ]),
         SectionHeader('Bản đồ giờ rảnh chung · $people người'),
         if (hideMap)
           NoteBox.text('Nhóm cả lớp chỉ dùng Hỏi giờ ẩn danh và chỉ đếm số người, nên bản đồ bị ẩn.',
-              icon: Icons.visibility_off_outlined)
+              icon: LucideIcons.eyeOff)
         else ...[
           FlowCard(
             child: AvailabilityHeatmap(
@@ -190,7 +191,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
                   '${_codeStatus(team.members[i], monday)}',
               trailing: IconButton(
                 tooltip: 'Sửa hoặc xoá',
-                icon: const Icon(Icons.more_vert),
+                icon: const Icon(LucideIcons.ellipsisVertical),
                 onPressed: () => _editMember(context, team.members[i]),
               ),
             ),
@@ -205,7 +206,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
           ListGroup(children: [
             for (final pr in projects)
               ListRow(
-                lead: const LeadIcon(Icons.folder_shared_outlined, tone: Tone.shift),
+                lead: const LeadIcon(LucideIcons.folderOpen, tone: Tone.shift),
                 title: pr.title,
                 subtitle: 'Hạn chính ${weekdayName(pr.due)} ${dm(pr.due)}',
                 chevron: true,
@@ -352,10 +353,10 @@ class _AskTile extends ConsumerWidget {
     final expired = invite != null && !invite.expires.isAfter(DateTime.now());
     final kind = invite?.kind == 'swap' ? 'Nhờ đổi ca' : (invite?.kind == 'quick' ? 'Hỏi nhanh' : 'Hỏi giờ');
     return ListRow(
-      lead: LeadIcon(invite?.kind == 'swap' ? Icons.swap_horiz : Icons.how_to_vote_outlined, tone: Tone.group),
+      lead: LeadIcon(invite?.kind == 'swap' ? LucideIcons.arrowLeftRight : LucideIcons.vote, tone: Tone.group),
       title: invite?.title ?? 'Lời hỏi',
       subtitle: '$kind · ${invite?.slots.length ?? 0} khung · $replies trả lời · tạo ${dm(ask.createdAt)}',
-      trailing: expired ? const ToneChip('Hết hạn') : ToneChip('$replies', icon: Icons.reply, tone: Tone.group),
+      trailing: expired ? const ToneChip('Hết hạn') : ToneChip('$replies', icon: LucideIcons.reply, tone: Tone.group),
       onTap: () => pushScreen(context, AskResultScreen(askId: ask.id)),
     );
   }

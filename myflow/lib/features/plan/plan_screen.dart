@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -61,7 +62,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     if (checks.isEmpty) {
       return const [
         EmptyState(
-          icon: Icons.event_available,
+          icon: LucideIcons.calendarCheck,
           title: 'Chưa có việc nào có hạn',
           message: 'Thêm việc có hạn để app so giờ cần làm với giờ trống.',
         ),
@@ -91,7 +92,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         FlowCard(
           tone: Tone.alert,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Tuần quá tải', icon: Icons.warning_rounded, tone: Tone.alert),
+            const Eyebrow('Tuần quá tải', icon: LucideIcons.triangleAlert, tone: Tone.alert),
             const SizedBox(height: 4),
             Text('Thiếu ${_h(over.first.deficitMin)} giờ trước ${over.first.task.title}',
                 style: context.text.titleMedium),
@@ -104,7 +105,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         FlowCard(
           tone: Tone.group,
           child: Row(children: [
-            Icon(Icons.check_circle, color: p.strong(Tone.group)),
+            Icon(LucideIcons.circleCheck, color: p.strong(Tone.group)),
             const SizedBox(width: 10),
             const Expanded(
                 child: Text('Tuần này ổn: mọi hạn đều đủ giờ trống.', style: TextStyle(fontWeight: FontWeight.w600))),
@@ -171,7 +172,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         ListGroup(children: [
           for (final e in plan.unplaced.entries.take(2))
             ListRow(
-              lead: const LeadIcon(Icons.handshake_outlined, tone: Tone.group),
+              lead: const LeadIcon(LucideIcons.handshake, tone: Tone.group),
               title: e.key.projectId != null
                   ? 'Xin dời hạn nội bộ “${e.key.title}”'
                   : 'Dời hạn hoặc chia nhỏ “${e.key.title}”',
@@ -182,7 +183,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   : () => _moveDue(context, e.key),
             ),
           const ListRow(
-            lead: LeadIcon(Icons.lunch_dining_outlined, tone: Tone.klass),
+            lead: LeadIcon(LucideIcons.utensils, tone: Tone.klass),
             title: 'Dùng giờ trưa hoặc tối muộn',
             subtitle: 'App chỉ xếp trong 7h–22h; bạn có thể làm thêm ngoài khung này',
           ),
@@ -249,7 +250,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     if (targets.isEmpty) {
       return const [
         EmptyState(
-          icon: Icons.flag_outlined,
+          icon: LucideIcons.flag,
           tone: Tone.deadline,
           title: 'Chưa có kỳ thi hay hạn lớn',
           message: 'Thêm ảnh lịch thi hoặc một việc lớn (từ 3 giờ) để chia mốc tính lùi.',
@@ -276,7 +277,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       FlowCard(
         tone: Tone.deadline,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Eyebrow(target.$2, icon: Icons.flag_outlined, tone: Tone.deadline),
+          Eyebrow(target.$2, icon: LucideIcons.flag, tone: Tone.deadline),
           TitleL('${dmy(target.$3)} · còn $days ngày'),
           Muted('${_hours.round()} giờ ôn × k ${k.toStringAsFixed(1).replaceAll('.', ',')} = ${_h(total)} giờ · '
               'chia lùi từ ngày thi, mốc cuối 1 ngày trước.'),
@@ -314,7 +315,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       const SizedBox(height: 12),
       ToneButton(
         label: 'Thêm ${ms.length} mốc vào Việc',
-        icon: Icons.event_available,
+        icon: LucideIcons.calendarCheck,
         expand: true,
         onPressed: () async {
           final repo = await ref.read(repoProvider.future);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -8,7 +9,12 @@ import 'ui.dart';
 
 /// Một buổi trong danh sách: ô biểu tượng theo loại, chữ đỏ khi trùng, tím khi vừa đổi.
 class OccurrenceTile extends StatelessWidget {
-  const OccurrenceTile({super.key, required this.o, this.label, this.conflict = false, this.onTap});
+  const OccurrenceTile(
+      {super.key,
+      required this.o,
+      this.label,
+      this.conflict = false,
+      this.onTap});
   final Occurrence o;
   final String? label;
   final bool conflict;
@@ -25,7 +31,7 @@ class OccurrenceTile extends StatelessWidget {
     ].join(' · ');
     final moved = o.changed && !o.extra && (o.location ?? '') != (o.event.location ?? '');
     return ListRow(
-      lead: LeadIcon(private ? Icons.lock_outline : kindIcon(o.event.kind),
+      lead: LeadIcon(private ? LucideIcons.lock : kindIcon(o.event.kind),
           tone: conflict ? Tone.alert : (private ? Tone.neutral : kindTone(o.event.kind))),
       title: private ? 'Riêng tư' : o.event.title,
       subtitle: sub,

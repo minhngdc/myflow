@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -31,12 +32,12 @@ Tone extractionTone(Extraction x) {
 }
 
 IconData extractionIcon(Extraction x) {
-  if (x.kind == 'task') return Icons.assignment_outlined;
+  if (x.kind == 'task') return LucideIcons.clipboardList;
   if (x.kind == 'change') {
     return switch (x.payload['action']) {
-      'cancel' => Icons.event_busy,
-      'extra' => Icons.add_circle_outline,
-      _ => Icons.edit_location_alt_outlined,
+      'cancel' => LucideIcons.calendarX,
+      'extra' => LucideIcons.circlePlus,
+      _ => LucideIcons.mapPin,
     };
   }
   return kindIcon(eventKindFrom(x.payload['kind'] as String?));
@@ -209,7 +210,7 @@ class ReviewCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(8)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.image_outlined, size: 14, color: p.ink2),
+                        Icon(LucideIcons.image, size: 14, color: p.ink2),
                         const SizedBox(width: 4),
                         Text(sourceLabel(pl['doc_type'] as String?),
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.ink2)),
@@ -224,7 +225,7 @@ class ReviewCard extends StatelessWidget {
           Row(children: [
             ToneChip(extractionLabel(item), icon: extractionIcon(item), tone: extractionTone(item)),
             const Spacer(),
-            if (warn != null) const ToneChip('Trùng', icon: Icons.warning_amber_rounded, tone: Tone.alert),
+            if (warn != null) const ToneChip('Trùng', icon: LucideIcons.triangleAlert, tone: Tone.alert),
           ]),
           Expanded(
             child: ClipRect(
@@ -237,10 +238,10 @@ class ReviewCard extends StatelessWidget {
                   KvList(rows),
                   if (warn != null)
                     NoteBox.text(warn,
-                        icon: Icons.warning_amber_rounded, tone: Tone.alert, margin: const EdgeInsets.only(top: 4)),
+                        icon: LucideIcons.triangleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 4)),
                   if (ask != null)
                     NoteBox.text(ask,
-                        icon: Icons.help_outline, tone: Tone.deadline, margin: const EdgeInsets.only(top: 8)),
+                        icon: LucideIcons.circleQuestionMark, tone: Tone.deadline, margin: const EdgeInsets.only(top: 8)),
                 ]),
               ),
             ),

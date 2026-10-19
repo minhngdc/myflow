@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -156,7 +157,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
           if (picked == null) {
             return FlowList(children: [
               const EmptyState(
-                icon: Icons.local_cafe_outlined,
+                icon: LucideIcons.coffee,
                 tone: Tone.shift,
                 title: 'Chưa có ca nào sắp tới',
                 message: 'Thêm ảnh bảng ca rồi chạm vào tên bạn để lấy các ca của mình.',
@@ -176,7 +177,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
               tone: clash != null ? Tone.alert : Tone.shift,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Eyebrow('Ca cần người thay',
-                    icon: clash != null ? Icons.warning_rounded : Icons.swap_horiz,
+                    icon: clash != null ? LucideIcons.triangleAlert : LucideIcons.arrowLeftRight,
                     tone: clash != null ? Tone.alert : Tone.shift),
                 const SizedBox(height: 6),
                 Text(
@@ -195,7 +196,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
                   for (final s in shifts.take(8)) ...[
                     PillButton(
                       label: _label(s),
-                      icon: _clash(data, s) != null ? Icons.warning_amber_rounded : null,
+                      icon: _clash(data, s) != null ? LucideIcons.triangleAlert : null,
                       selected: s.start == picked.start,
                       onTap: () => setState(() => _picked = s),
                     ),
@@ -238,7 +239,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
             if (askId == null)
               ToneButton(
                 label: team == null ? 'Tạo nhóm chỗ làm trước' : 'Gửi nhờ đổi ca tới ${team.name}',
-                icon: Icons.send,
+                icon: LucideIcons.send,
                 tone: Tone.alert,
                 expand: true,
                 onPressed: team == null ? () => createTeamDialog(context, ref) : () => _send(data, team, picked),
@@ -280,18 +281,18 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
               Wrap(spacing: 8, children: [
                 OutlinedButton.icon(
                     onPressed: () => scanAndHandle(context, ref),
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(LucideIcons.scanLine),
                     label: const Text('Quét trả lời')),
                 if (team != null)
                   TextButton.icon(
                     onPressed: () => _sample(team, askId, picked),
-                    icon: const Icon(Icons.science_outlined),
+                    icon: const Icon(LucideIcons.flaskConical),
                     label: const Text('Đồng nghiệp mẫu trả lời'),
                   ),
               ]),
             ],
             NoteBox.text('App chỉ giúp tìm người thay. Đổi ca chính thức vẫn theo quy định của chỗ làm.',
-                icon: Icons.gavel_outlined, margin: const EdgeInsets.only(top: 12)),
+                icon: LucideIcons.gavel, margin: const EdgeInsets.only(top: 12)),
             ..._incoming(context, data, inbox),
           ]);
         },
@@ -317,7 +318,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
                     size: 12),
               ]),
             ),
-            const Icon(Icons.chevron_right),
+            const Icon(LucideIcons.chevronRight),
           ]),
         ),
     ];

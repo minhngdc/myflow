@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -27,9 +28,9 @@ const Map<String, String> teamKindLabels = {
 };
 
 IconData teamIcon(String kind) => switch (kind) {
-      'class' => Icons.school_outlined,
-      'work' => Icons.local_cafe_outlined,
-      _ => Icons.diversity_3,
+      'class' => LucideIcons.graduationCap,
+      'work' => LucideIcons.coffee,
+      _ => LucideIcons.users,
     };
 
 Tone teamTone(String kind) => switch (kind) {
@@ -56,7 +57,7 @@ class GroupsScreen extends ConsumerWidget {
             FlowCard(
               tone: Tone.alert,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Eyebrow('Buổi hẹn tự kiểm lại · C8', icon: Icons.event_repeat, tone: Tone.alert),
+                const Eyebrow('Buổi hẹn tự kiểm lại · C8', icon: LucideIcons.calendarSync, tone: Tone.alert),
                 const SizedBox(height: 6),
                 Text(
                     '${c.a.event.title} ${weekdayName(c.a.start)} ${dm(c.a.start)}, ${hm(c.a.start)} trùng ${c.b.event.title.toLowerCase()} mới',
@@ -65,7 +66,7 @@ class GroupsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 ToneButton(
                   label: 'Gửi mã xin dời',
-                  icon: Icons.send,
+                  icon: LucideIcons.send,
                   tone: Tone.alert,
                   small: true,
                   onPressed: () => showRescheduleSheet(context, c.a, data.myName),
@@ -82,35 +83,35 @@ class GroupsScreen extends ConsumerWidget {
             child: Row(children: [
               PillButton(
                   label: 'Hỏi giờ',
-                  icon: Icons.how_to_vote_outlined,
+                  icon: LucideIcons.vote,
                   onTap: () => pushScreen(context, const AskCreateScreen())),
               const SizedBox(width: 8),
               PillButton(
                   label: 'Hỏi nhanh',
-                  icon: Icons.bolt_outlined,
+                  icon: LucideIcons.zap,
                   onTap: () => pushScreen(context, const QuickAskScreen())),
               const SizedBox(width: 8),
               PillButton(
-                  label: 'Nhờ đổi ca', icon: Icons.swap_horiz, onTap: () => pushScreen(context, const SwapScreen())),
+                  label: 'Nhờ đổi ca', icon: LucideIcons.arrowLeftRight, onTap: () => pushScreen(context, const SwapScreen())),
               const SizedBox(width: 8),
               PillButton(
-                  label: 'Giờ rảnh', icon: Icons.grid_view, onTap: () => pushScreen(context, const MyCodeScreen())),
+                  label: 'Giờ rảnh', icon: LucideIcons.layoutGrid, onTap: () => pushScreen(context, const MyCodeScreen())),
               const SizedBox(width: 8),
-              PillButton(label: 'Quét mã', icon: Icons.qr_code_scanner, onTap: () => scanAndHandle(context, ref)),
+              PillButton(label: 'Quét mã', icon: LucideIcons.scanLine, onTap: () => scanAndHandle(context, ref)),
             ]),
           ),
           SectionHeader('Nhóm của bạn', action: 'Tạo nhóm', onAction: () => createTeamDialog(context, ref)),
           if (data.teams.isEmpty)
             EmptyState(
-              icon: Icons.groups_outlined,
+              icon: LucideIcons.users,
               title: 'Chưa có nhóm',
               message: 'Tạo nhóm rồi gửi lời Hỏi giờ qua Zalo. Không ai phải gửi lịch cho ai.',
               actions: [
                 ToneButton(
-                    label: 'Tạo nhóm', icon: Icons.group_add_outlined, onPressed: () => createTeamDialog(context, ref)),
+                    label: 'Tạo nhóm', icon: LucideIcons.userPlus, onPressed: () => createTeamDialog(context, ref)),
                 OutlinedButton.icon(
                     onPressed: () => scanAndHandle(context, ref),
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(LucideIcons.scanLine),
                     label: const Text('Quét mã')),
               ],
             )
@@ -120,7 +121,7 @@ class GroupsScreen extends ConsumerWidget {
           NoteBox.text(
             'Không có chat, không có lịch dùng chung. Máy mỗi người tự trả lời “được/không”; '
             'chỉ những mã bạn chủ động gửi mới rời máy.',
-            icon: Icons.visibility_off_outlined,
+            icon: LucideIcons.eyeOff,
           ),
         ]);
       },
@@ -192,7 +193,7 @@ class _InviteCard extends StatelessWidget {
                 '${left.isNegative ? 'đã hết hạn' : 'hết hạn sau ${spanText(left.inMinutes)}'}'),
           ]),
         ),
-        const Icon(Icons.chevron_right),
+        const Icon(LucideIcons.chevronRight),
       ]),
     );
   }
@@ -331,7 +332,7 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     final again = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.event_repeat),
+        icon: const Icon(LucideIcons.calendarSync),
         title: Text('${resched.name} xin dời buổi'),
         content: Text('“${resched.title}” ${weekdayName(resched.start)} ${dm(resched.start)}, ${hm(resched.start)}.\n'
             'Mã không kèm lý do. Bạn có muốn hỏi giờ mới không?'),

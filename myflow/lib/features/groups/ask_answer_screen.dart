@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -137,7 +138,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
               ),
               if (expired)
                 NoteBox.text('Lời hỏi đã hết hạn. Nhờ $who tạo lại mã mới.',
-                    icon: Icons.timer_off_outlined, tone: Tone.alert),
+                    icon: LucideIcons.timerOff, tone: Tone.alert),
               SectionHeader(isSwap ? 'Máy bạn xét' : 'Máy bạn đề xuất'),
               for (var i = 0; i < invite.slots.length; i++)
                 FlowCard(
@@ -163,7 +164,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                     ]),
                     const SizedBox(height: 6),
                     Row(children: [
-                      Icon(Icons.lock_outline, size: 14, color: p.ink3),
+                      Icon(LucideIcons.lock, size: 14, color: p.ink3),
                       const SizedBox(width: 4),
                       Expanded(child: Muted('Chỉ bạn thấy: ${i < _reasons.length ? _reasons[i] : ''}', size: 12)),
                     ]),
@@ -175,7 +176,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                   for (var i = 0; i < invite.options.length; i++)
                     PillButton(
                       label: invite.options[i],
-                      icon: _opt[i] ? Icons.check : Icons.place_outlined,
+                      icon: _opt[i] ? LucideIcons.check : LucideIcons.mapPin,
                       selected: _opt[i],
                       onTap: () => setState(() => _opt = List<bool>.from(_opt)..[i] = !_opt[i]),
                     ),
@@ -204,7 +205,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
               const SizedBox(height: 12),
               ToneButton(
                 label: 'Gửi câu trả lời',
-                icon: Icons.send,
+                icon: LucideIcons.send,
                 tone: Tone.group,
                 expand: true,
                 onPressed: expired ? null : _send,

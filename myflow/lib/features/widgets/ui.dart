@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 
@@ -328,7 +329,7 @@ class ListRow extends StatelessWidget {
                 ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-              if (chevron) ...[const SizedBox(width: 4), Icon(Icons.chevron_right, color: p.ink3)],
+              if (chevron) ...[const SizedBox(width: 4), Icon(LucideIcons.chevronRight, color: p.ink3)],
             ],
           ),
         ),
@@ -467,7 +468,7 @@ class ChangePair extends StatelessWidget {
           Text(before!,
               style: TextStyle(
                   decoration: TextDecoration.lineThrough, color: p.ink3, fontWeight: FontWeight.w600, fontSize: 13)),
-          Icon(Icons.arrow_forward, size: 16, color: p.ink2),
+          Icon(LucideIcons.arrowRight, size: 16, color: p.ink2),
         ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
@@ -797,7 +798,7 @@ class ErrorView extends StatelessWidget {
   final Object error;
   @override
   Widget build(BuildContext context) => EmptyState(
-        icon: Icons.error_outline,
+        icon: LucideIcons.circleAlert,
         tone: Tone.alert,
         title: 'Có lỗi khi mở dữ liệu',
         message: '$error',

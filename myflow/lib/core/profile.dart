@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hồ sơ người dùng (F3). Cùng một bộ máy cho mọi người; hồ sơ chỉ đổi
 /// nguồn mặc định, từ ngữ và những trụ hiện ra trước.
@@ -44,7 +45,7 @@ class Profile {
   static const student = Profile(
     id: 'student',
     label: 'Sinh viên',
-    icon: Icons.school_outlined,
+    icon: LucideIcons.graduationCap,
     blurb: 'Thời khoá biểu, lịch thi, hạn nộp',
     defaultSource: 'Thời khoá biểu',
     unit: 'tiết',
@@ -60,7 +61,7 @@ class Profile {
   static const learnerWorker = Profile(
     id: 'learner_worker',
     label: 'Vừa học vừa làm',
-    icon: Icons.work_history_outlined,
+    icon: LucideIcons.briefcase,
     blurb: 'Lịch học tối, cuối tuần và lịch công việc',
     defaultSource: 'TKB tối + lịch công việc',
     unit: 'tiết',
@@ -76,7 +77,7 @@ class Profile {
   static const shiftWorker = Profile(
     id: 'shift_worker',
     label: 'Đi làm theo ca',
-    icon: Icons.local_cafe_outlined,
+    icon: LucideIcons.coffee,
     blurb: 'Bảng ca do quản lý gửi qua nhóm chat',
     defaultSource: 'Bảng ca',
     unit: 'ca',
@@ -92,7 +93,7 @@ class Profile {
   static const office = Profile(
     id: 'office',
     label: 'Giờ hành chính',
-    icon: Icons.business_center_outlined,
+    icon: LucideIcons.briefcase,
     blurb: 'Google Calendar, Outlook trên điện thoại',
     defaultSource: 'Lịch điện thoại',
     unit: 'giờ',

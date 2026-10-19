@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -45,7 +46,7 @@ class CoursesScreen extends ConsumerWidget {
 
           if (weekly.isEmpty && once.isEmpty) {
             return const EmptyState(
-              icon: Icons.school_outlined,
+              icon: LucideIcons.graduationCap,
               tone: Tone.klass,
               title: 'Chưa có môn hay ca nào',
               message: 'Chia sẻ ảnh thời khoá biểu hoặc bảng ca vào MyFlow để bắt đầu.',
@@ -64,7 +65,7 @@ class CoursesScreen extends ConsumerWidget {
             NoteBox.text(
               'Mỗi môn lặp lưu một dòng kèm quy tắc lặp, không phải hàng chục dòng. '
               'Đổi phòng, nghỉ, học bù là các dòng ngoại lệ riêng, hoàn tác được.',
-              icon: Icons.event_repeat,
+              icon: LucideIcons.calendarSync,
             ),
           ]);
         },

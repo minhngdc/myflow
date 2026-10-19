@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -153,7 +154,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             leading: Builder(
               builder: (ctx) => IconButton(
                 tooltip: 'Mở menu',
-                icon: const Icon(Icons.menu),
+                icon: const Icon(LucideIcons.menu),
                 onPressed: () => Scaffold.of(ctx).openDrawer(),
               ),
             ),
@@ -169,7 +170,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             actions: [
               IconButton(
                 tooltip: 'Thêm ảnh hoặc chữ',
-                icon: const Icon(Icons.add_a_photo_outlined),
+                icon: const Icon(LucideIcons.imagePlus),
                 onPressed: () => showCaptureSheet(context, ref),
               ),
               Padding(
@@ -192,7 +193,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Badge(
               isLabelVisible: pending > 0,
               label: Text('$pending'),
-              child: const Icon(Icons.inbox_outlined),
+              child: const Icon(LucideIcons.inbox),
             ),
             label: const Text('Hộp duyệt'),
           ),
@@ -200,10 +201,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             selectedIndex: tab,
             onDestinationSelected: (i) => ref.read(homeTabProvider.notifier).go(i),
             destinations: [
-              nav(Icons.wb_sunny_outlined, Icons.wb_sunny, 'Hôm nay', 0),
-              nav(Icons.calendar_month_outlined, Icons.calendar_month, 'Lịch', clashes),
-              nav(Icons.groups_outlined, Icons.groups, 'Nhóm', groupBadge),
-              nav(Icons.checklist_outlined, Icons.checklist, 'Việc', 0),
+              nav(LucideIcons.sun, LucideIcons.sun, 'Hôm nay', 0),
+              nav(LucideIcons.calendarRange, LucideIcons.calendarRange, 'Lịch', clashes),
+              nav(LucideIcons.users, LucideIcons.users, 'Nhóm', groupBadge),
+              nav(LucideIcons.listChecks, LucideIcons.listChecks, 'Việc', 0),
             ],
           ),
         );

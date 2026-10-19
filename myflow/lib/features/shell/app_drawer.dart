@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -126,7 +127,7 @@ class AppDrawer extends ConsumerWidget {
                   ]),
                   const SizedBox(height: 10),
                   Wrap(spacing: 6, runSpacing: 6, children: [
-                    const ToneChip('Chạy không cần mạng', icon: Icons.wifi_off, tone: Tone.group),
+                    const ToneChip('Chạy không cần mạng', icon: LucideIcons.wifiOff, tone: Tone.group),
                     ToneChip('Tuần ${isoWeek(now)}', outline: true),
                   ]),
                 ],
@@ -137,44 +138,44 @@ class AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 children: [
-                  item(Icons.wb_sunny_outlined, 'Hôm nay', 'F1', () => goTab(0), current: tab == 0),
-                  item(Icons.calendar_month_outlined, 'Lịch', 'B2', () => goTab(1), current: tab == 1),
-                  item(Icons.groups_outlined, 'Nhóm', 'C', () => goTab(2), current: tab == 2),
-                  item(Icons.checklist, 'Việc', 'E', () => goTab(3), current: tab == 3),
+                  item(LucideIcons.sun, 'Hôm nay', 'F1', () => goTab(0), current: tab == 0),
+                  item(LucideIcons.calendarRange, 'Lịch', 'B2', () => goTab(1), current: tab == 1),
+                  item(LucideIcons.users, 'Nhóm', 'C', () => goTab(2), current: tab == 2),
+                  item(LucideIcons.listChecks, 'Việc', 'E', () => goTab(3), current: tab == 3),
                   label('Chụp là vào lịch'),
-                  item(Icons.inbox_outlined, 'Hộp duyệt nhanh', 'A4', () => open(const ReviewScreen()),
+                  item(LucideIcons.inbox, 'Hộp duyệt nhanh', 'A4', () => open(const ReviewScreen()),
                       count: data.pending.length),
-                  item(Icons.document_scanner_outlined, 'Đọc ảnh mới', 'A1', () {
+                  item(LucideIcons.scanText, 'Đọc ảnh mới', 'A1', () {
                     close();
                     pickAndCapture(context, ref);
                   }),
-                  item(Icons.image_outlined, 'Ảnh gốc & bảng ca', 'A6', () => open(const SourcesScreen())),
-                  item(Icons.keyboard_outlined, 'Gõ nhanh', 'A5', () {
+                  item(LucideIcons.image, 'Ảnh gốc & bảng ca', 'A6', () => open(const SourcesScreen())),
+                  item(LucideIcons.keyboard, 'Gõ nhanh', 'A5', () {
                     close();
                     showQuickAddSheet(context, ref);
                   }),
-                  item(Icons.calendar_today_outlined, 'Lịch điện thoại', 'A7', () => open(const PhoneCalendarScreen())),
+                  item(LucideIcons.calendar, 'Lịch điện thoại', 'A7', () => open(const PhoneCalendarScreen())),
                   label('Thay đổi & xung đột'),
-                  item(Icons.published_with_changes, 'Đối chiếu thay đổi', 'B1', () => open(const ChangeScreen())),
-                  item(Icons.school_outlined, 'Môn học & ca làm', 'B3', () => open(const CoursesScreen())),
+                  item(LucideIcons.refreshCw, 'Đối chiếu thay đổi', 'B1', () => open(const ChangeScreen())),
+                  item(LucideIcons.graduationCap, 'Môn học & ca làm', 'B3', () => open(const CoursesScreen())),
                   label('Nhóm riêng tư'),
-                  item(Icons.how_to_vote_outlined, 'Hỏi giờ', 'C1', () => open(const AskCreateScreen())),
-                  item(Icons.reply_outlined, 'Trả lời Hỏi giờ', 'C1', () {
+                  item(LucideIcons.vote, 'Hỏi giờ', 'C1', () => open(const AskCreateScreen())),
+                  item(LucideIcons.reply, 'Trả lời Hỏi giờ', 'C1', () {
                     close();
                     openInbox(context, ref);
                   }, count: data.inboxInvites.length),
-                  item(Icons.grid_view, 'Giờ rảnh & mức chia sẻ', 'C4', () => open(const MyCodeScreen())),
-                  item(Icons.bolt_outlined, 'Hỏi nhanh', 'C7', () => open(const QuickAskScreen())),
-                  item(Icons.swap_horiz, 'Nhờ đổi ca', 'C9', () => open(const SwapScreen())),
+                  item(LucideIcons.layoutGrid, 'Giờ rảnh & mức chia sẻ', 'C4', () => open(const MyCodeScreen())),
+                  item(LucideIcons.zap, 'Hỏi nhanh', 'C7', () => open(const QuickAskScreen())),
+                  item(LucideIcons.arrowLeftRight, 'Nhờ đổi ca', 'C9', () => open(const SwapScreen())),
                   label('Việc nhóm'),
-                  item(Icons.folder_shared_outlined, 'Dự án nhóm', 'D1', () => open(const ProjectsScreen())),
+                  item(LucideIcons.folderOpen, 'Dự án nhóm', 'D1', () => open(const ProjectsScreen())),
                   label('Kịp hạn'),
-                  item(Icons.timer_outlined, 'Bây giờ làm gì?', 'E1', () => open(const NowScreen())),
-                  item(Icons.bar_chart, 'Kế hoạch tuần', 'E2', () => open(const PlanScreen())),
+                  item(LucideIcons.timer, 'Bây giờ làm gì?', 'E1', () => open(const NowScreen())),
+                  item(LucideIcons.chartColumn, 'Kế hoạch tuần', 'E2', () => open(const PlanScreen())),
                   label('Hồ sơ'),
-                  item(Icons.flag_outlined, 'Bắt đầu', 'F3', () => open(const OnboardingScreen(replay: true))),
-                  item(Icons.settings_outlined, 'Cài đặt & riêng tư', 'F4', () => open(const SettingsScreen())),
-                  item(Icons.widgets_outlined, 'Widget', 'F5', () => open(const WidgetPreviewScreen())),
+                  item(LucideIcons.flag, 'Bắt đầu', 'F3', () => open(const OnboardingScreen(replay: true))),
+                  item(LucideIcons.settings, 'Cài đặt & riêng tư', 'F4', () => open(const SettingsScreen())),
+                  item(LucideIcons.layoutGrid, 'Widget', 'F5', () => open(const WidgetPreviewScreen())),
                 ],
               ),
             ),
@@ -182,7 +183,7 @@ class AppDrawer extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
               child: Row(children: [
-                Icon(Icons.lock_outline, size: 18, color: p.ink2),
+                Icon(LucideIcons.lock, size: 18, color: p.ink2),
                 const SizedBox(width: 8),
                 const Expanded(
                     child: Muted('Ảnh và lịch không rời máy. Chỉ mã bạn chủ động gửi mới đi ra ngoài.', size: 12)),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -23,22 +24,22 @@ class _Tpl {
 DateTime _at(DateTime d, int h, [int m = 0]) => DateTime(d.year, d.month, d.day, h, m);
 
 final _templates = <_Tpl>[
-  _Tpl('Ai rảnh tối nay?', Icons.nightlife_outlined, (now) {
+  _Tpl('Ai rảnh tối nay?', LucideIcons.moon, (now) {
     final day = now.hour >= 21 ? addDays(dateOnly(now), 1) : dateOnly(now);
     return TimeRange(_at(day, 19), _at(day, 22));
   }),
-  _Tpl('Ăn trưa mai?', Icons.restaurant_outlined, (now) {
+  _Tpl('Ăn trưa mai?', LucideIcons.utensils, (now) {
     final d = addDays(dateOnly(now), 1);
     return TimeRange(_at(d, 11, 30), _at(d, 13));
   }),
-  _Tpl('Đá bóng thứ 7?', Icons.sports_soccer_outlined, (now) {
+  _Tpl('Đá bóng thứ 7?', LucideIcons.trophy, (now) {
     var d = dateOnly(now);
     while (d.weekday != DateTime.saturday || !_at(d, 17).isAfter(now)) {
       d = addDays(d, 1);
     }
     return TimeRange(_at(d, 17), _at(d, 19));
   }),
-  _Tpl('Cà phê sáng mai?', Icons.local_cafe_outlined, (now) {
+  _Tpl('Cà phê sáng mai?', LucideIcons.coffee, (now) {
     final d = addDays(dateOnly(now), 1);
     return TimeRange(_at(d, 7, 30), _at(d, 8, 30));
   }),
@@ -109,7 +110,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
         data: (data) {
           if (data.teams.isEmpty) {
             return EmptyState(
-              icon: Icons.groups_outlined,
+              icon: LucideIcons.users,
               title: 'Chưa có nhóm',
               actions: [ToneButton(label: 'Tạo nhóm', onPressed: () => createTeamDialog(context, ref))],
             );
@@ -218,7 +219,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                 Expanded(
                   child: ToneButton(
                     label: 'Lập kèo',
-                    icon: Icons.how_to_vote_outlined,
+                    icon: LucideIcons.vote,
                     tone: Tone.group,
                     onPressed: () => pushScreen(context,
                         AskCreateScreen(teamId: team.id, prefill: slot, title: t.question.replaceAll('?', ''))),
@@ -226,7 +227,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                 ),
               ]),
             ] else
-              ToneButton(label: 'Hỏi “${t.question}”', icon: Icons.send, expand: true, onPressed: () => _send(team)),
+              ToneButton(label: 'Hỏi “${t.question}”', icon: LucideIcons.send, expand: true, onPressed: () => _send(team)),
           ]);
         },
       ),

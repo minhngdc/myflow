@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/doc_classifier.dart';
@@ -41,13 +42,13 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
               const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
               ListGroup(children: [
-                item(Icons.photo_library_outlined, Tone.klass, 'Chọn ảnh',
+                item(LucideIcons.images, Tone.klass, 'Chọn ảnh',
                     'Photo Picker · không cần quyền đọc thư viện', () => pickAndCapture(context, ref)),
-                item(Icons.keyboard_outlined, Tone.suggest, 'Gõ nhanh', '“thứ 6 này 14h nộp báo cáo”',
+                item(LucideIcons.keyboard, Tone.suggest, 'Gõ nhanh', '“thứ 6 này 14h nộp báo cáo”',
                     () => showQuickAddSheet(context, ref)),
-                item(Icons.content_paste, Tone.alert, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
+                item(LucideIcons.clipboardPaste, Tone.alert, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
-                item(Icons.qr_code_scanner, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã lịch',
+                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã lịch',
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -192,7 +193,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
               ],
             ],
             for (final e in _errors)
-              NoteBox.text(e, icon: Icons.error_outline, tone: Tone.alert, margin: const EdgeInsets.only(top: 8)),
+              NoteBox.text(e, icon: LucideIcons.circleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 8)),
             const SizedBox(height: 14),
             if (_done) ..._actions(context),
           ],
@@ -218,13 +219,13 @@ class _ReadingSheetState extends State<_ReadingSheet> {
               color: done ? p.base(Tone.group) : (running ? p.soft(Tone.klass) : p.surface2),
             ),
             child: done
-                ? Icon(Icons.check, size: 16, color: p.onAccent)
+                ? Icon(LucideIcons.check, size: 16, color: p.onAccent)
                 : running
                     ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2, color: p.strong(Tone.klass)))
-                    : Icon(Icons.more_horiz, size: 16, color: p.ink3),
+                    : Icon(LucideIcons.ellipsis, size: 16, color: p.ink3),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -246,11 +247,11 @@ class _ReadingSheetState extends State<_ReadingSheet> {
   List<Widget> _actions(BuildContext context) {
     if (_shiftSource != null) {
       return [
-        NoteBox.text('Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.', icon: Icons.touch_app_outlined),
+        NoteBox.text('Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.', icon: LucideIcons.pointer),
         const SizedBox(height: 10),
         ToneButton(
           label: 'Chọn hàng của tôi',
-          icon: Icons.table_rows_outlined,
+          icon: LucideIcons.rows3,
           expand: true,
           onPressed: () => Navigator.pop(context, _ReadingResult(shiftSourceId: _shiftSource)),
         ),
@@ -265,7 +266,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
       return [
         NoteBox.text(
           'Chưa đọc được mục nào${_typeLabel.isEmpty ? '' : ' ($_typeLabel)'}. Ảnh mờ thì thử chụp lại, hoặc gõ nhanh.',
-          icon: Icons.info_outline,
+          icon: LucideIcons.info,
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -277,7 +278,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
     return [
       ToneButton(
         label: 'Duyệt $_items mục',
-        icon: Icons.inbox_outlined,
+        icon: LucideIcons.inbox,
         expand: true,
         onPressed: () => Navigator.pop(context, const _ReadingResult(review: true)),
       ),

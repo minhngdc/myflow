@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -27,7 +28,7 @@ class ProjectDetailScreen extends ConsumerWidget {
         final pr = data.project(projectId);
         if (pr == null) {
           return Scaffold(
-              appBar: AppBar(), body: const EmptyState(icon: Icons.folder_off_outlined, title: 'Dự án không còn'));
+              appBar: AppBar(), body: const EmptyState(icon: LucideIcons.folderX, title: 'Dự án không còn'));
         }
         return _Body(pr: pr, data: data);
       },
@@ -63,7 +64,7 @@ class _Body extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Gửi danh sách việc qua Zalo',
-            icon: const Icon(Icons.ios_share),
+            icon: const Icon(LucideIcons.share),
             onPressed: () => _share(context, subs),
           ),
           PopupMenuButton<String>(
@@ -78,7 +79,7 @@ class _Body extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'sub-fab',
         onPressed: () => _editSub(context, ref, null),
-        icon: const Icon(Icons.add_task),
+        icon: const Icon(LucideIcons.listPlus),
         label: const Text('Việc con'),
       ),
       body: FlowList(children: [
@@ -89,10 +90,10 @@ class _Body extends ConsumerWidget {
               InkWell(
                 onTap: () => pushScreen(context, SourceViewerScreen(sourceId: pr.sourceId!)),
                 child:
-                    Eyebrow('Từ ảnh đề bài · chụp ${dm(pr.createdAt)}', icon: Icons.image_outlined, tone: Tone.shift),
+                    Eyebrow('Từ ảnh đề bài · chụp ${dm(pr.createdAt)}', icon: LucideIcons.image, tone: Tone.shift),
               )
             else
-              Eyebrow('Tạo ${dm(pr.createdAt)}', icon: Icons.folder_shared_outlined, tone: Tone.shift),
+              Eyebrow('Tạo ${dm(pr.createdAt)}', icon: LucideIcons.folderOpen, tone: Tone.shift),
             TitleL(pr.title),
             Muted('Hạn chính ${weekdayName(pr.due)} ${dm(pr.due)}, ${hm(pr.due)}'
                 '${team == null ? '' : ' · ${team.members.length + 1} người'} · ${left < 0 ? 'đã qua hạn' : 'còn $left ngày'}'),
@@ -158,7 +159,7 @@ class _Body extends ConsumerWidget {
                 final who = t.isMine ? data.myName : t.assignee!;
                 final overdue = !t.done && t.due != null && t.due!.isBefore(now);
                 final chip = t.done
-                    ? const ToneChip('Xong', icon: Icons.check, tone: Tone.group)
+                    ? const ToneChip('Xong', icon: LucideIcons.check, tone: Tone.group)
                     : overdue
                         ? const ToneChip('Quá hạn', tone: Tone.alert)
                         : t.due == null
@@ -186,13 +187,13 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => _share(context, subs),
-          icon: const Icon(Icons.send_outlined),
+          icon: const Icon(LucideIcons.send),
           label: const Text('Gửi danh sách việc qua Zalo'),
         ),
         const SizedBox(height: 8),
         NoteBox.text(
           'Việc của bạn vào thẳng Việc và Kế hoạch tuần. Việc của bạn khác chỉ hiện ở đây và ở bộ lọc Nhóm.',
-          icon: Icons.info_outline,
+          icon: LucideIcons.info,
         ),
       ]),
     );
@@ -275,9 +276,9 @@ class _Body extends ConsumerWidget {
               const Expanded(child: Text('Trước hạn chính', style: TextStyle(fontWeight: FontWeight.w600))),
               IconButton(
                   onPressed: offset > 0 ? () => setState(() => offset--) : null,
-                  icon: const Icon(Icons.remove_circle_outline)),
+                  icon: const Icon(LucideIcons.circleMinus)),
               Text('$offset ngày', style: const TextStyle(fontWeight: FontWeight.w700)),
-              IconButton(onPressed: () => setState(() => offset++), icon: const Icon(Icons.add_circle_outline)),
+              IconButton(onPressed: () => setState(() => offset++), icon: const Icon(LucideIcons.circlePlus)),
             ]),
             Muted('Hạn nội bộ: ${weekdayName(addDays(pr.due, -offset))} ${dm(addDays(pr.due, -offset))} ${hm(pr.due)}',
                 size: 12),

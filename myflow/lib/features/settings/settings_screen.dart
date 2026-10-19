@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -154,7 +155,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           labelText: 'Tên hiện khi trả lời nhóm',
           suffixIcon: IconButton(
             tooltip: 'Lưu tên',
-            icon: const Icon(Icons.check),
+            icon: const Icon(LucideIcons.check),
             onPressed: () => _save('my_name', _name.text.trim(), toast: true),
           ),
         ),
@@ -208,7 +209,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }),
               IconButton(
                 tooltip: 'Bỏ tiết',
-                icon: Icon(Icons.close, size: 18, color: p.ink3),
+                icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
                 onPressed: list.length <= 1
                     ? null
                     : () {
@@ -226,7 +227,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             list.add([last + 5, last + 50]);
             save(list);
           },
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus),
           label: const Text('Thêm tiết'),
         ),
         TextButton(onPressed: () => save(uehPeriods), child: const Text('Mẫu UEH')),
@@ -261,7 +262,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Text(prefixes[i].key, style: const TextStyle(fontFamily: 'monospace')),
               Text(prefixes[i].value, style: const TextStyle(fontWeight: FontWeight.w600)),
               IconButton(
-                icon: Icon(Icons.close, size: 18, color: p.ink3),
+                icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
                 onPressed: () => savePrefixes([...prefixes]..removeAt(i)),
               ),
             ], flex: const [
@@ -276,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           final r = await _twoFields(context, 'Thêm tiền tố phòng', 'Tiền tố (ví dụ B1)', 'Cơ sở (ví dụ B)');
           if (r != null) await savePrefixes([...prefixes, MapEntry(r.$1.toUpperCase(), r.$2.toUpperCase())]);
         },
-        icon: const Icon(Icons.add),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Thêm tiền tố'),
       ),
       Container(
@@ -303,7 +304,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               IconButton(
-                  icon: Icon(Icons.close, size: 18, color: p.ink3),
+                  icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
                   onPressed: () => saveTravel([...travel]..removeAt(i))),
             ], flex: const [
               3,
@@ -319,7 +320,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           final m = await _number(context, 'Phút đi lại giữa ${r.$1.toUpperCase()} và ${r.$2.toUpperCase()}', 30);
           if (m != null) await saveTravel([...travel, MapEntry('${r.$1.toUpperCase()}|${r.$2.toUpperCase()}', m)]);
         },
-        icon: const Icon(Icons.add),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Thêm cặp cơ sở'),
       ),
     ];
@@ -357,7 +358,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 await save(codes);
               }),
               IconButton(
-                  icon: Icon(Icons.close, size: 18, color: p.ink3),
+                  icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
                   onPressed: codes.length <= 1 ? null : () => save([...codes]..removeAt(i))),
             ]),
         ]),
@@ -374,7 +375,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           }
           await save([...codes, MapEntry(r.$1.toUpperCase(), v)]);
         },
-        icon: const Icon(Icons.add),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Thêm mã ca'),
       ),
     ];
@@ -404,7 +405,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SectionHeader('Nguồn dữ liệu'),
         ListGroup(children: [
           ListRow(
-            lead: const LeadIcon(Icons.calendar_today_outlined, tone: Tone.klass),
+            lead: const LeadIcon(LucideIcons.calendar, tone: Tone.klass),
             title: 'Lịch điện thoại',
             subtitle: data.deviceCalendarIds.isEmpty
                 ? 'Chưa bật · chỉ đọc giờ bận'
@@ -413,14 +414,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => pushScreen(context, const PhoneCalendarScreen()),
           ),
           ListRow(
-            lead: const LeadIcon(Icons.widgets_outlined),
+            lead: const LeadIcon(LucideIcons.layoutGrid),
             title: 'Widget màn hình chính',
             subtitle: 'Lớp hoặc ca kế tiếp',
             chevron: true,
             onTap: () => pushScreen(context, const WidgetPreviewScreen()),
           ),
           ListRow(
-            lead: const LeadIcon(Icons.done_all, tone: Tone.group),
+            lead: const LeadIcon(LucideIcons.checkCheck, tone: Tone.group),
             title: 'Tự nhận mục từ 0,8',
             subtitle: 'Mục đạt ngưỡng vào lịch ngay sau khi đọc ảnh; mục thấp hơn luôn vào hộp duyệt',
             trailing: Switch(
@@ -441,7 +442,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ListGroup(children: [
           for (final c in codes.take(8))
             ListRow(
-              lead: LeadIcon(Icons.qr_code_2, tone: c.active ? Tone.group : Tone.neutral),
+              lead: LeadIcon(LucideIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
               title: '${shareLevelLabels[c.level] ?? c.level} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
               subtitle: 'Hết hạn ${dm(c.expires)}',
               trailing: c.revoked
@@ -470,13 +471,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SectionHeader('Quyền'),
         ListGroup(children: [
           const ListRow(
-            lead: LeadIcon(Icons.notifications_outlined),
+            lead: LeadIcon(LucideIcons.bell),
             title: 'Gửi thông báo',
             subtitle: 'Để nhắc giờ học, thi, ca, đổi phòng',
             trailing: ToneChip('Hỏi khi mở app'),
           ),
           ListRow(
-            lead: const LeadIcon(Icons.calendar_month_outlined),
+            lead: const LeadIcon(LucideIcons.calendarRange),
             title: 'Lịch',
             subtitle: 'Đọc giờ bận, ghi buổi học',
             trailing: _calPermission == true
@@ -485,7 +486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => pushScreen(context, const PhoneCalendarScreen()),
           ),
           const ListRow(
-            lead: LeadIcon(Icons.photo_camera_outlined),
+            lead: LeadIcon(LucideIcons.camera),
             title: 'Camera',
             subtitle: 'Chỉ khi quét QR',
             trailing: ToneChip('Hỏi khi cần'),
@@ -498,7 +499,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: 8),
         ListGroup(children: [
           ListRow(
-            lead: const LeadIcon(Icons.privacy_tip_outlined, tone: Tone.suggest),
+            lead: const LeadIcon(LucideIcons.shieldCheck, tone: Tone.suggest),
             title: 'Quyền riêng tư',
             subtitle: 'Dữ liệu nào ở đâu, gửi gì đi, xoá thế nào',
             chevron: true,
@@ -516,7 +517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const SizedBox(height: 8),
       ListGroup(children: [
         ListRow(
-          lead: const LeadIcon(Icons.restart_alt),
+          lead: const LeadIcon(LucideIcons.rotateCcw),
           title: 'Nạp lại dữ liệu mẫu',
           subtitle: 'Học kỳ mẫu để demo; xoá dữ liệu hiện có',
           onTap: () async {
@@ -529,7 +530,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           },
         ),
         ListRow(
-          lead: const LeadIcon(Icons.data_object),
+          lead: const LeadIcon(LucideIcons.braces),
           title: 'Chép dữ liệu JSON (gỡ lỗi)',
           subtitle: 'Chỉ dùng khi gửi chẩn đoán; dữ liệu vẫn nằm trên máy',
           onTap: () async {
@@ -543,7 +544,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!_wipe)
         ToneButton(
           label: 'Xoá toàn bộ dữ liệu trên máy',
-          icon: Icons.delete_outline,
+          icon: LucideIcons.trash2,
           tone: Tone.alert,
           soft: true,
           expand: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -86,12 +87,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(children: [
-                IconButton(tooltip: 'Tuần trước', onPressed: () => _moveWeek(-1), icon: const Icon(Icons.chevron_left)),
+                IconButton(tooltip: 'Tuần trước', onPressed: () => _moveWeek(-1), icon: const Icon(LucideIcons.chevronLeft)),
                 Expanded(
                   child: Text('${dm(_weekStart)} – ${dm(addDays(_weekStart, 6))}',
                       textAlign: TextAlign.center, style: context.text.titleSmall),
                 ),
-                IconButton(tooltip: 'Tuần sau', onPressed: () => _moveWeek(1), icon: const Icon(Icons.chevron_right)),
+                IconButton(tooltip: 'Tuần sau', onPressed: () => _moveWeek(1), icon: const Icon(LucideIcons.chevronRight)),
                 TextButton(
                   onPressed: () => setState(() {
                     _weekStart = startOfWeek(DateTime.now());
@@ -101,7 +102,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
                 IconButton(
                   tooltip: 'Ghi sang lịch điện thoại',
-                  icon: const Icon(Icons.ios_share),
+                  icon: const Icon(LucideIcons.share),
                   onPressed: () => writeEventsToPhone(
                     context,
                     ref,
@@ -143,7 +144,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     ToneChip('Ca làm', tone: Tone.shift),
                     ToneChip('Thi, hạn', tone: Tone.deadline),
                     ToneChip('Nhóm', tone: Tone.group),
-                    ToneChip('Bận từ điện thoại', icon: Icons.event_busy),
+                    ToneChip('Bận từ điện thoại', icon: LucideIcons.calendarX),
                   ]),
                   if (overlaps.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -154,7 +155,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       padding: const EdgeInsets.only(top: 4),
                       child: NoteBox.text(
                         'Có buổi liền nhau ở hai cơ sở khác nhau. Chạm vào buổi viền đỏ để xem thời gian đi lại.',
-                        icon: Icons.directions_walk,
+                        icon: LucideIcons.footprints,
                         tone: Tone.deadline,
                       ),
                     ),
@@ -182,7 +183,7 @@ class _WeekConflictCard extends StatelessWidget {
           ? () => pushScreen(context, EventDetailScreen(eventId: c.a.event.id, focus: c.a.start))
           : () => pushScreen(context, SwapScreen(shiftEventId: shift.event.id, shiftStart: shift.start)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Eyebrow('$count xung đột tuần này', icon: Icons.warning_rounded, tone: Tone.alert),
+        Eyebrow('$count xung đột tuần này', icon: LucideIcons.triangleAlert, tone: Tone.alert),
         const SizedBox(height: 4),
         Text(
           '${weekdayName(c.a.start)} ${dm(c.a.start)}: ${c.a.event.title} (${hm(c.a.start)}–${hm(c.a.end)}) đè '
@@ -580,13 +581,13 @@ class _DayView extends ConsumerWidget {
       SectionHeader('${weekdayName(day)}, ${dm(day)}'),
       if (list.isEmpty)
         EmptyState(
-          icon: Icons.event_available_outlined,
+          icon: LucideIcons.calendarCheck,
           title: 'Ngày trống',
           message: 'Chưa có lớp hay ca nào.',
           actions: [
             ToneButton(
               label: 'Gõ nhanh một việc',
-              icon: Icons.keyboard_outlined,
+              icon: LucideIcons.keyboard,
               soft: true,
               onPressed: () => showQuickAddSheet(context, ref),
             ),
@@ -606,7 +607,7 @@ class _DayView extends ConsumerWidget {
           tone: Tone.deadline,
           margin: const EdgeInsets.only(top: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Eyebrow('Hạn ${hm(t.due!)}', icon: Icons.assignment_outlined, tone: Tone.deadline),
+            Eyebrow('Hạn ${hm(t.due!)}', icon: LucideIcons.clipboardList, tone: Tone.deadline),
             const SizedBox(height: 4),
             Text(t.title, style: const TextStyle(fontSize: 13.5)),
           ]),

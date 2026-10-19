@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -147,7 +148,7 @@ class _TodayBody extends ConsumerWidget {
           tone: Tone.deadline,
           onTap: () => pushScreen(context, EventDetailScreen(eventId: c.b.event.id, focus: c.b.start)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.directions_walk, color: p.strong(Tone.deadline)),
+            Icon(LucideIcons.footprints, color: p.strong(Tone.deadline)),
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: p.ink), children: [
@@ -165,7 +166,7 @@ class _TodayBody extends ConsumerWidget {
         tone: Tone.suggest,
         onTap: () => pushScreen(context, const NowScreen()),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Eyebrow('Bây giờ làm gì?', icon: Icons.bolt, tone: Tone.suggest),
+          const Eyebrow('Bây giờ làm gì?', icon: LucideIcons.zap, tone: Tone.suggest),
           const SizedBox(height: 6),
           Text(
             slot == null
@@ -190,7 +191,7 @@ class _TodayBody extends ConsumerWidget {
         FlowCard(
           onTap: () => pushScreen(context, EventDetailScreen(eventId: exam!.event.id, focus: exam.start)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Lịch thi · đếm ngược', icon: Icons.edit_note, tone: Tone.deadline),
+            const Eyebrow('Lịch thi · đếm ngược', icon: LucideIcons.squarePen, tone: Tone.deadline),
             const SizedBox(height: 4),
             Text('${exam.event.title}${exam.location == null ? '' : ' · ${exam.location}'}',
                 style: context.text.titleMedium),
@@ -214,7 +215,7 @@ class _TodayBody extends ConsumerWidget {
         FlowCard(
           tone: Tone.alert,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Buổi hẹn tự kiểm lại · C8', icon: Icons.event_repeat, tone: Tone.alert),
+            const Eyebrow('Buổi hẹn tự kiểm lại · C8', icon: LucideIcons.calendarSync, tone: Tone.alert),
             const SizedBox(height: 6),
             Text(
                 '${c.a.event.title} ${weekdayName(c.a.start)} ${dm(c.a.start)}, ${hm(c.a.start)} trùng ${c.b.event.title}',
@@ -223,7 +224,7 @@ class _TodayBody extends ConsumerWidget {
             const SizedBox(height: 10),
             ToneButton(
               label: 'Gửi mã xin dời',
-              icon: Icons.send,
+              icon: LucideIcons.send,
               tone: Tone.alert,
               small: true,
               onPressed: () => showRescheduleSheet(context, c.a, data.myName),
@@ -240,7 +241,7 @@ class _TodayBody extends ConsumerWidget {
           },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Eyebrow(o.event.title,
-                icon: Icons.groups, tone: Tone.group, trailing: const ToneChip('Đã chốt', tone: Tone.group)),
+                icon: LucideIcons.users, tone: Tone.group, trailing: const ToneChip('Đã chốt', tone: Tone.group)),
             const SizedBox(height: 4),
             Text(
                 '${weekdayName(o.start)} ${dm(o.start)} · ${hm(o.start)}–${hm(o.end)}${o.location == null ? '' : ' · ${o.location}'}',
@@ -257,7 +258,7 @@ class _TodayBody extends ConsumerWidget {
         ListGroup(children: [
           for (final o in changed.take(4))
             ListRow(
-              lead: LeadIcon(o.extra ? Icons.add_circle_outline : Icons.edit_location_alt_outlined, tone: Tone.suggest),
+              lead: LeadIcon(o.extra ? LucideIcons.circlePlus : LucideIcons.mapPin, tone: Tone.suggest),
               title: o.extra
                   ? '${o.event.title}: học bù ${weekdayName(o.start)} ${dm(o.start)}'
                   : '${o.event.title} ${weekdayName(o.start)} ${dm(o.start)} ${o.location != o.event.location ? 'dời sang ${o.location}' : 'đổi giờ ${hm(o.start)}'}',
@@ -267,7 +268,7 @@ class _TodayBody extends ConsumerWidget {
             ),
           for (final x in cancels.take(3))
             ListRow(
-              lead: const LeadIcon(Icons.event_busy, tone: Tone.suggest),
+              lead: const LeadIcon(LucideIcons.calendarX, tone: Tone.suggest),
               title: '${_titleOf(data, x.eventId)} ${weekdayName(x.originalDate)} ${dm(x.originalDate)} nghỉ',
               subtitle: 'Theo thông báo · đã bỏ buổi này',
               chevron: true,
@@ -275,7 +276,7 @@ class _TodayBody extends ConsumerWidget {
             ),
           for (final x in pendingChanges.take(2))
             ListRow(
-              lead: const LeadIcon(Icons.pending_actions, tone: Tone.deadline),
+              lead: const LeadIcon(LucideIcons.clock, tone: Tone.deadline),
               title: '${x.payload['event_title'] ?? 'Thông báo đổi lịch'}: ${_actionText(x.payload['action'])}',
               subtitle: 'Chờ bạn xác nhận trong hộp duyệt',
               chevron: true,
@@ -326,7 +327,7 @@ class _ConflictCard extends StatelessWidget {
         },
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Eyebrow('Xung đột · ${weekdayName(c.a.start)} ${dm(c.a.start)}',
-              icon: Icons.warning_rounded, tone: Tone.alert),
+              icon: LucideIcons.triangleAlert, tone: Tone.alert),
           const SizedBox(height: 6),
           Text(
               '${first.event.title} ${hm(first.start)} trùng ${second.event.title} ${hm(second.start)}–${hm(second.end)}',
@@ -338,7 +339,7 @@ class _ConflictCard extends StatelessWidget {
             if (shift != null)
               ToneButton(
                 label: 'Nhờ đổi ca',
-                icon: Icons.swap_horiz,
+                icon: LucideIcons.arrowLeftRight,
                 tone: Tone.alert,
                 small: true,
                 onPressed: () => pushScreen(context, SwapScreen(shiftEventId: shift.event.id, shiftStart: shift.start)),
@@ -384,7 +385,7 @@ class _NextCard extends StatelessWidget {
             tone: tone,
             trailing: o.changed
                 ? ToneChip(o.extra ? 'Học bù' : (moved ? 'Đổi phòng' : 'Đổi giờ'),
-                    icon: Icons.auto_awesome, tone: Tone.suggest)
+                    icon: LucideIcons.sparkles, tone: Tone.suggest)
                 : null),
         TitleL(o.event.title),
         Muted('${hm(o.start)}–${hm(o.end)}${o.location == null || moved ? '' : ' · ${o.location}'}'),
@@ -419,7 +420,7 @@ class _TaskRow extends StatelessWidget {
     final project = t.projectId == null ? null : data.project(t.projectId!);
     return ListRow(
       lead: LeadIcon(
-          overdue ? Icons.priority_high : (project != null ? Icons.co_present_outlined : Icons.assignment_outlined),
+          overdue ? LucideIcons.circleAlert : (project != null ? LucideIcons.presentation : LucideIcons.clipboardList),
           tone: overdue ? Tone.alert : Tone.deadline),
       title: t.title,
       subtitle: overdue
@@ -443,7 +444,7 @@ class _OverloadCard extends StatelessWidget {
       onTap: () => pushScreen(context, const PlanScreen()),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Eyebrow('Tuần này quá tải',
-            icon: Icons.trending_up,
+            icon: LucideIcons.trendingUp,
             tone: Tone.alert,
             trailing: Text('Kế hoạch tuần',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.strong(Tone.klass)))),
@@ -491,7 +492,7 @@ class _InboxCard extends StatelessWidget {
                 ' · ${left.isNegative ? 'đã hết hạn' : 'hết hạn sau ${spanText(left.inMinutes)}'}'),
           ]),
         ),
-        const Icon(Icons.chevron_right),
+        const Icon(LucideIcons.chevronRight),
       ]),
     );
   }
@@ -527,21 +528,21 @@ class _EmptyToday extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = <Widget>[
       if (profile.id == 'office')
-        ToneButton(label: profile.emptyAction, icon: Icons.event_available_outlined, onPressed: onEnableDeviceCalendar)
+        ToneButton(label: profile.emptyAction, icon: LucideIcons.calendarCheck, onPressed: onEnableDeviceCalendar)
       else
         ToneButton(
             label: profile.emptyAction,
             icon: profile.usesShifts && !profile.usesPhoneCalendar
-                ? Icons.table_chart_outlined
-                : Icons.add_photo_alternate_outlined,
+                ? LucideIcons.table
+                : LucideIcons.imagePlus,
             onPressed: onPickImage),
       if (profile.id == 'learner_worker')
         OutlinedButton.icon(
-            onPressed: onPickImage, icon: const Icon(Icons.work_outline), label: const Text('Chọn ảnh bảng ca')),
+            onPressed: onPickImage, icon: const Icon(LucideIcons.briefcase), label: const Text('Chọn ảnh bảng ca')),
       if (profile.id == 'learner_worker')
         OutlinedButton.icon(
             onPressed: onEnableDeviceCalendar,
-            icon: const Icon(Icons.calendar_today_outlined),
+            icon: const Icon(LucideIcons.calendar),
             label: const Text('Bật đọc lịch điện thoại')),
     ];
     return Center(

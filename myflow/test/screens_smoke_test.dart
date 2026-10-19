@@ -46,11 +46,16 @@ void main() {
 
   setUpAll(() async {
     // Dùng font thật để đo bề rộng chữ như trên máy (font mặc định của test rộng gấp đôi).
-    final font = FontLoader(flowFont);
-    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-      font.addFont(File('assets/fonts/BeVietnamPro-$w.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+    Future<void> loadFont(String family, List<String> files) async {
+      final font = FontLoader(family);
+      for (final f in files) {
+        font.addFont(File('assets/fonts/$f.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+      }
+      await font.load();
     }
-    await font.load();
+
+    await loadFont(flowFont, ['Manrope-500', 'Manrope-600', 'Manrope-700', 'Manrope-800']);
+    await loadFont(flowBodyFont, ['NunitoSans-400', 'NunitoSans-600']);
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     final dir = await Directory.systemTemp.createTemp('myflow_test');
@@ -93,6 +98,7 @@ void main() {
       overrides: [repoProvider.overrideWith((ref) async => repo)],
       child: const MyFlowApp(),
     ));
+    await tester.pump(const Duration(milliseconds: 1500)); // qua màn chào
     await settle(tester);
     expect(find.text('Hộp duyệt'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);

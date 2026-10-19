@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -167,7 +168,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _hero(
           context,
-          Icons.waving_hand_outlined,
+          LucideIcons.hand,
           'Bạn là…',
           'Không nhập, chụp là xếp. App dùng cùng một bộ máy cho mọi người, chỉ đổi cách nói và nguồn lịch mặc định.',
           Tone.klass),
@@ -218,7 +219,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _hero(
           context,
-          Icons.apartment_outlined,
+          LucideIcons.building2,
           'Nơi học hoặc làm',
           usesPeriods
               ? 'Giờ tiết khác nhau giữa các trường, nên bạn đặt một lần.'
@@ -254,7 +255,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ToneChip('Cơ sở A'),
           ToneChip('Cơ sở B'),
           ToneChip('Cơ sở N · Bình Hưng'),
-          ToneChip('Thêm trong Cài đặt', icon: Icons.add, outline: true),
+          ToneChip('Thêm trong Cài đặt', icon: LucideIcons.plus, outline: true),
         ]),
       ],
       if (_profile == 'shift_worker' || _profile == 'learner_worker') ...[
@@ -275,7 +276,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ],
       if (_profile == 'office')
         NoteBox.text('Không cần bảng tiết. MyFlow đọc giờ bận từ Google Calendar hoặc Outlook trên máy ở bước sau.',
-            icon: Icons.calendar_today_outlined),
+            icon: LucideIcons.calendar),
     ]);
   }
 
@@ -286,20 +287,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           title: title,
           subtitle: sub,
           trailing: granted
-              ? const ToneChip('Đã cho', icon: Icons.check, tone: Tone.group)
+              ? const ToneChip('Đã cho', icon: LucideIcons.check, tone: Tone.group)
               : onAsk == null
                   ? ToneChip(later)
                   : ToneButton(label: 'Cho phép', small: true, soft: true, tone: Tone.group, onPressed: onAsk),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _hero(context, Icons.verified_user_outlined, 'Ba quyền, nói rõ từng cái',
+      _hero(context, LucideIcons.shieldCheck, 'Ba quyền, nói rõ từng cái',
           'Mọi xử lý nằm trên máy. Không cần tài khoản, không cần mạng.', Tone.group),
       const SizedBox(height: 12),
       ListGroup(children: [
-        row(Icons.notifications_outlined, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng', _notif,
+        row(LucideIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng', _notif,
             _askNotif),
-        row(Icons.calendar_month_outlined, 'Lịch', 'Đọc giờ bận (không đọc tiêu đề), ghi buổi học', _cal, _askCal),
-        row(Icons.photo_camera_outlined, 'Camera', 'Chỉ hỏi khi bạn quét mã QR', false, null),
+        row(LucideIcons.calendarRange, 'Lịch', 'Đọc giờ bận (không đọc tiêu đề), ghi buổi học', _cal, _askCal),
+        row(LucideIcons.camera, 'Camera', 'Chỉ hỏi khi bạn quét mã QR', false, null),
       ]),
       const SizedBox(height: 10),
       const Muted('Ảnh nhận qua Chia sẻ hoặc Photo Picker, nên app không cần quyền đọc toàn bộ thư viện ảnh.',
@@ -307,7 +308,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!widget.replay) ...[
         const SizedBox(height: 10),
         NoteBox.text('App đã có sẵn một học kỳ mẫu để bạn thử. Xoá trong Cài đặt khi dùng thật.',
-            icon: Icons.science_outlined),
+            icon: LucideIcons.flaskConical),
       ],
     ]);
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../services/home_widget_service.dart';
@@ -45,7 +46,7 @@ class WidgetPreviewScreen extends ConsumerWidget {
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Eyebrow(s.label, icon: Icons.photo_camera, tone: Tone.klass)),
+                      Expanded(child: Eyebrow(s.label, icon: LucideIcons.camera, tone: Tone.klass)),
                       Muted(s.time, size: 12),
                     ]),
                     const SizedBox(height: 6),
@@ -77,10 +78,10 @@ class WidgetPreviewScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                   for (final (i, l) in const [
-                    (Icons.call, 'Điện thoại'),
-                    (Icons.chat, 'Tin nhắn'),
-                    (Icons.photo_library, 'Ảnh'),
-                    (Icons.photo_camera, 'MyFlow')
+                    (LucideIcons.phone, 'Điện thoại'),
+                    (LucideIcons.messageCircle, 'Tin nhắn'),
+                    (LucideIcons.images, 'Ảnh'),
+                    (LucideIcons.camera, 'MyFlow')
                   ])
                     Column(children: [
                       Container(
@@ -98,12 +99,12 @@ class WidgetPreviewScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             NoteBox.text(
               'Thêm widget: giữ màn hình chính → Tiện ích (Widgets) → MyFlow. Widget tự cập nhật mỗi khi lịch hoặc việc đổi.',
-              icon: Icons.widgets_outlined,
+              icon: LucideIcons.layoutGrid,
             ),
             const SizedBox(height: 10),
             ToneButton(
               label: 'Đặt widget lên màn hình chính',
-              icon: Icons.add_to_home_screen,
+              icon: LucideIcons.smartphone,
               expand: true,
               onPressed: () async {
                 await HomeWidgetService.update(data);
@@ -124,7 +125,7 @@ class WidgetPreviewScreen extends ConsumerWidget {
                 await HomeWidgetService.update(data);
                 if (context.mounted) showFlowSnack(context, 'Đã cập nhật widget.');
               },
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text('Cập nhật widget ngay'),
             ),
           ]);

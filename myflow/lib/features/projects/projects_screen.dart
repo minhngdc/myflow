@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -26,7 +27,7 @@ class ProjectsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'project-fab',
         onPressed: () => createProject(context, ref),
-        icon: const Icon(Icons.create_new_folder_outlined),
+        icon: const Icon(LucideIcons.folderPlus),
         label: const Text('Dự án mới'),
       ),
       body: async.when(
@@ -35,7 +36,7 @@ class ProjectsScreen extends ConsumerWidget {
         data: (data) {
           if (data.projects.isEmpty) {
             return EmptyState(
-              icon: Icons.folder_shared_outlined,
+              icon: LucideIcons.folderOpen,
               tone: Tone.shift,
               title: 'Chưa có dự án nhóm',
               message: 'Chụp ảnh đề bài hoặc kế hoạch, MyFlow tạo dự án có hạn chính rồi chia việc tính lùi.',
@@ -47,7 +48,7 @@ class ProjectsScreen extends ConsumerWidget {
             FlowCard(
               borderColor: context.flow.line,
               child: Row(children: [
-                Icon(Icons.note_alt_outlined, size: 20, color: context.flow.ink2),
+                Icon(LucideIcons.stickyNote, size: 20, color: context.flow.ink2),
                 const SizedBox(width: 8),
                 const Expanded(
                     child: Text('Chụp ghi chú buổi họp → việc',
@@ -85,7 +86,7 @@ class _ProjectCard extends StatelessWidget {
       tone: Tone.shift,
       onTap: () => pushScreen(context, ProjectDetailScreen(projectId: project.id)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Eyebrow(project.course ?? team?.name ?? 'Dự án', icon: Icons.folder_shared_outlined, tone: Tone.shift),
+        Eyebrow(project.course ?? team?.name ?? 'Dự án', icon: LucideIcons.folderOpen, tone: Tone.shift),
         TitleL(project.title),
         Muted('Hạn chính ${weekdayName(project.due)} ${dm(project.due)}, ${hm(project.due)}'
             '${team == null ? '' : ' · ${team.members.length + 1} người'} · ${left < 0 ? 'đã qua hạn' : 'còn $left ngày'}'),
@@ -168,7 +169,7 @@ Future<void> createProject(BuildContext context, WidgetRef ref) async {
                     },
               icon: reading
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.image_search_outlined),
+                  : const Icon(LucideIcons.imageUp),
               label: Text(sourceId == null ? 'Đọc từ ảnh đề bài' : 'Đã đọc ảnh đề bài · chọn ảnh khác'),
             ),
             const SizedBox(height: 12),
@@ -188,7 +189,7 @@ Future<void> createProject(BuildContext context, WidgetRef ref) async {
               ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              icon: const Icon(Icons.flag_outlined, size: 18),
+              icon: const Icon(LucideIcons.flag, size: 18),
               label: Text('Hạn chính ${weekdayName(due)} ${dmy(due)}, ${hm(due)}'),
               onPressed: () async {
                 final d = await showDatePicker(

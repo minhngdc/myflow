@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -156,7 +157,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
         data: (data) {
           if (data.teams.isEmpty) {
             return EmptyState(
-              icon: Icons.groups_outlined,
+              icon: LucideIcons.users,
               title: 'Chưa có nhóm',
               message: 'Tạo nhóm trước để gửi lời Hỏi giờ.',
               actions: [ToneButton(label: 'Tạo nhóm', onPressed: () => createTeamDialog(context, ref))],
@@ -207,7 +208,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
                   ),
                   IconButton(
                     tooltip: 'Bỏ khung',
-                    icon: Icon(Icons.close, color: p.ink3),
+                    icon: Icon(LucideIcons.x, color: p.ink3),
                     onPressed: () => setState(() => _slots.removeAt(i)),
                   ),
                 ]),
@@ -215,13 +216,13 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
             Wrap(spacing: 8, runSpacing: 4, children: [
               TextButton.icon(
                 onPressed: _slots.length >= AskProtocol.maxSlots ? null : _addSlot,
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('Thêm khung'),
               ),
               if (team.kind != 'class')
                 TextButton.icon(
                   onPressed: _slots.length >= AskProtocol.maxSlots ? null : () => _suggest(data, team),
-                  icon: const Icon(Icons.auto_awesome),
+                  icon: const Icon(LucideIcons.sparkles),
                   label: const Text('Gợi ý từ bản đồ giờ rảnh'),
                 ),
             ]),
@@ -231,7 +232,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
               for (final o in _options)
                 InputChip(
                   label: Text(o),
-                  avatar: const Icon(Icons.place_outlined, size: 16),
+                  avatar: const Icon(LucideIcons.mapPin, size: 16),
                   onDeleted: () => setState(() => _options.remove(o)),
                 ),
             ]),
@@ -243,7 +244,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
                   decoration: InputDecoration(
                     hintText: 'Ví dụ: Thư viện cơ sở B',
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(LucideIcons.plus),
                       onPressed: () => setState(() {
                         final v = _option.text.trim();
                         if (v.isNotEmpty && !_options.contains(v)) _options.add(v);
@@ -276,13 +277,13 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
             ),
             NoteBox.text(
               'Lần hỏi ${_todayCount + 1}/3 hôm nay cho nhóm này. Mã có hạn 24 giờ.',
-              icon: Icons.shield_outlined,
+              icon: LucideIcons.shield,
               tone: _todayCount >= 3 ? Tone.alert : null,
             ),
             const SizedBox(height: 14),
             ToneButton(
               label: 'Tạo mã mời',
-              icon: Icons.qr_code_2,
+              icon: LucideIcons.qrCode,
               expand: true,
               onPressed: _todayCount >= 3 ? null : () => _create(team),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -24,11 +25,11 @@ Tone _toneOf(QuickKind k) => switch (k) {
     };
 
 IconData _iconOf(QuickKind k) => switch (k) {
-      QuickKind.task => Icons.assignment_outlined,
-      QuickKind.exam => Icons.edit_note,
-      QuickKind.meeting => Icons.groups_outlined,
-      QuickKind.klass => Icons.school_outlined,
-      QuickKind.event => Icons.event_outlined,
+      QuickKind.task => LucideIcons.clipboardList,
+      QuickKind.exam => LucideIcons.squarePen,
+      QuickKind.meeting => LucideIcons.users,
+      QuickKind.klass => LucideIcons.graduationCap,
+      QuickKind.event => LucideIcons.calendarClock,
     };
 
 /// Gõ nhanh (A5): gõ như nhắn tin, app hiểu ngày giờ tiếng Việt ngay trên máy rồi đưa vào hộp duyệt.
@@ -147,7 +148,7 @@ class _QuickAddState extends State<_QuickAdd> {
             const SizedBox(height: 12),
             ToneButton(
               label: 'Thêm vào hộp duyệt',
-              icon: Icons.add_task,
+              icon: LucideIcons.listPlus,
               expand: true,
               onPressed: txt.isEmpty || _saving
                   ? null

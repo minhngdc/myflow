@@ -24,6 +24,7 @@ dependencies:
   table_calendar: ^3.3.0
   flutter_local_notifications: ^18.0.1
   home_widget: ^0.10.0
+  lucide_icons_flutter: ^4.0.0
 
 dev_dependencies:
   flutter_test:
@@ -33,14 +34,23 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Be Vietnam Pro (OFL) nhúng sẵn để chạy offline, không tải font lúc chạy.
+  assets:
+    - assets/images/logo.png
+  # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
   fonts:
-    - family: BeVietnamPro
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/BeVietnamPro-Regular.ttf
-        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+        - asset: assets/fonts/Manrope-500.ttf
           weight: 500
-        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+        - asset: assets/fonts/Manrope-600.ttf
           weight: 600
-        - asset: assets/fonts/BeVietnamPro-Bold.ttf
+        - asset: assets/fonts/Manrope-700.ttf
           weight: 700
+        - asset: assets/fonts/Manrope-800.ttf
+          weight: 800
+    - family: NunitoSans
+      fonts:
+        - asset: assets/fonts/NunitoSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/NunitoSans-600.ttf
+          weight: 600

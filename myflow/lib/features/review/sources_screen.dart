@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -21,13 +22,13 @@ class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
 
   static IconData _icon(DocType t) => switch (t) {
-        DocType.timetable => Icons.calendar_view_week_outlined,
-        DocType.exam => Icons.edit_note,
-        DocType.deadline => Icons.assignment_outlined,
-        DocType.change => Icons.published_with_changes,
-        DocType.shift => Icons.table_chart_outlined,
-        DocType.event => Icons.campaign_outlined,
-        DocType.other => Icons.image_outlined,
+        DocType.timetable => LucideIcons.calendarRange,
+        DocType.exam => LucideIcons.squarePen,
+        DocType.deadline => LucideIcons.clipboardList,
+        DocType.change => LucideIcons.refreshCw,
+        DocType.shift => LucideIcons.table,
+        DocType.event => LucideIcons.megaphone,
+        DocType.other => LucideIcons.image,
       };
 
   static Tone _tone(DocType t) => switch (t) {
@@ -46,7 +47,7 @@ class SourcesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'sources-fab',
         onPressed: () => pickAndCapture(context, ref),
-        icon: const Icon(Icons.add_photo_alternate_outlined),
+        icon: const Icon(LucideIcons.imagePlus),
         label: const Text('Thêm ảnh'),
       ),
       body: async.when(
@@ -56,7 +57,7 @@ class SourcesScreen extends ConsumerWidget {
           final shown = list.where((s) => s.kind != 'manual').toList();
           if (shown.isEmpty) {
             return const EmptyState(
-              icon: Icons.photo_library_outlined,
+              icon: LucideIcons.images,
               tone: Tone.klass,
               title: 'Chưa có ảnh nào',
               message: 'Chia sẻ ảnh thời khoá biểu, bảng ca, lịch thi vào MyFlow. Ảnh được đọc ngay trên máy.',
@@ -64,7 +65,7 @@ class SourcesScreen extends ConsumerWidget {
           }
           return FlowList(children: [
             NoteBox.text('Ảnh và chữ chỉ nằm trên máy này. Xoá toàn bộ trong Cài đặt → Xoá dữ liệu.',
-                icon: Icons.lock_outline),
+                icon: LucideIcons.lock),
             const SizedBox(height: 12),
             ListGroup(children: [
               for (final s in shown)

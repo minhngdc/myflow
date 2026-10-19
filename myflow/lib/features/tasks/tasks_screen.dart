@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -63,7 +64,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           FlowCard(
             tone: Tone.suggest,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              LeadIcon(Icons.speed, tone: Tone.suggest, background: p.surface),
+              LeadIcon(LucideIcons.gauge, tone: Tone.suggest, background: p.surface),
               const SizedBox(width: 12),
               Expanded(
                 child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: p.ink, height: 1.45), children: [
@@ -92,20 +93,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 PillButton(label: l, selected: _filter == f, onTap: () => setState(() => _filter = f)),
                 const SizedBox(width: 8),
               ],
-              PillButton(label: 'Gõ nhanh', icon: Icons.add, onTap: () => showQuickAddSheet(context, ref)),
+              PillButton(label: 'Gõ nhanh', icon: LucideIcons.plus, onTap: () => showQuickAddSheet(context, ref)),
               const SizedBox(width: 8),
-              PillButton(label: 'Thêm việc', icon: Icons.playlist_add, onTap: () => _addTask(context, data)),
+              PillButton(label: 'Thêm việc', icon: LucideIcons.listPlus, onTap: () => _addTask(context, data)),
             ]),
           ),
           if (open.isEmpty)
             EmptyState(
-              icon: Icons.task_alt,
+              icon: LucideIcons.circleCheck,
               title: 'Không còn việc nào',
               message: 'Chia sẻ ảnh đề bài, thông báo hạn nộp, hoặc gõ nhanh một câu.',
               actions: [
                 ToneButton(
                     label: 'Gõ nhanh',
-                    icon: Icons.keyboard_outlined,
+                    icon: LucideIcons.keyboard,
                     soft: true,
                     onPressed: () => showQuickAddSheet(context, ref)),
               ],
@@ -117,7 +118,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: () => setState(() => _showDone = !_showDone),
-              icon: Icon(_showDone ? Icons.expand_less : Icons.expand_more),
+              icon: Icon(_showDone ? LucideIcons.chevronUp : LucideIcons.chevronDown),
               label: Text('${_showDone ? 'Ẩn' : 'Hiện'} ${done.length} việc đã xong'),
             ),
             if (_showDone) ListGroup(children: [for (final t in done) _TaskRow(t: t, k: k, data: data, now: now)]),
@@ -127,7 +128,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             Expanded(
               child: ToneButton(
                   label: 'Bây giờ làm gì?',
-                  icon: Icons.bolt,
+                  icon: LucideIcons.zap,
                   soft: true,
                   onPressed: () => pushScreen(context, const NowScreen())),
             ),
@@ -135,7 +136,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => pushScreen(context, const PlanScreen()),
-                icon: const Icon(Icons.bar_chart),
+                icon: const Icon(LucideIcons.chartColumn),
                 label: const Text('Kế hoạch tuần'),
               ),
             ),
@@ -171,7 +172,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              icon: const Icon(Icons.event_outlined, size: 18),
+              icon: const Icon(LucideIcons.calendarClock, size: 18),
               label: Text(due == null ? 'Chọn hạn' : 'Hạn ${weekdayName(due!)} ${dm(due!)} ${hm(due!)}'),
               onPressed: () async {
                 final d = await showDatePicker(
@@ -197,7 +198,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               onChanged: (v) => setState(() => prio = v),
             ),
             const SizedBox(height: 14),
-            ToneButton(label: 'Thêm', icon: Icons.add, expand: true, onPressed: () => Navigator.pop(ctx, true)),
+            ToneButton(label: 'Thêm', icon: LucideIcons.plus, expand: true, onPressed: () => Navigator.pop(ctx, true)),
           ]),
         ),
       ),
@@ -231,7 +232,7 @@ class _TaskRow extends ConsumerWidget {
     final chip = due == null
         ? const ToneChip('Không hạn')
         : overdue
-            ? const ToneChip('Quá hạn', icon: Icons.error_outline, tone: Tone.alert)
+            ? const ToneChip('Quá hạn', icon: LucideIcons.circleAlert, tone: Tone.alert)
             : ToneChip('${weekdayName(due).replaceFirst('Thứ ', 'T').replaceFirst('Chủ nhật', 'CN')} ${dm(due)}',
                 tone: due.difference(now).inHours < 72 ? Tone.deadline : Tone.neutral);
     final est = t.estimateMin;
@@ -256,7 +257,7 @@ class _TaskRow extends ConsumerWidget {
             });
           }
         },
-        icon: Icon(t.done ? Icons.check_circle : Icons.radio_button_unchecked,
+        icon: Icon(t.done ? LucideIcons.circleCheck : LucideIcons.circle,
             color: t.done ? p.base(Tone.group) : p.ink3),
       ),
       title: t.title,
@@ -276,12 +277,12 @@ class _TaskRow extends ConsumerWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(t.title, style: ctx.text.titleMedium)),
           ListTile(
-            leading: const Icon(Icons.edit_calendar_outlined),
+            leading: const Icon(LucideIcons.calendarPlus),
             title: const Text('Đổi hạn'),
             onTap: () => Navigator.pop(ctx, 'due'),
           ),
           ListTile(
-            leading: const Icon(Icons.delete_outline),
+            leading: const Icon(LucideIcons.trash2),
             title: const Text('Xoá việc'),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),

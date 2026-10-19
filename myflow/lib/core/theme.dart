@@ -13,6 +13,16 @@ class FlowColors {
   static const alert = Color(0xFFD64545); // quá tải, xung đột
 }
 
+/// Bảng màu thương hiệu MyFlow.
+class Brand {
+  static const blue = Color(0xFF3298FF); // Primary – Bright Blue
+  static const yellow = Color(0xFFFFD95A); // Secondary – Sunshine Yellow
+  static const mint = Color(0xFF65D6B3); // Accent – Mint Green
+  static const ice = Color(0xFFF5F8FF); // Background – Ice Blue
+  static const navy = Color(0xFF243247); // Text – Deep Navy
+  static const slate = Color(0xFF8B98AA); // Subtext – Slate Gray
+}
+
 /// Sắc thái ngữ nghĩa dùng cho thẻ, chip, ô biểu tượng (giống prototype).
 enum Tone { klass, shift, deadline, group, suggest, alert, neutral }
 
@@ -52,46 +62,46 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
   Color soft(Tone t) => tones[t]![2];
 
   static const light = FlowPalette(
-    paper: Color(0xFFF4F6FA),
+    paper: Color(0xFFF5F8FF),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFEEF1F7),
-    surface3: Color(0xFFE1E6EF),
-    ink: Color(0xFF1C2430),
-    ink2: Color(0xFF556074),
-    ink3: Color(0xFF8590A3),
-    line: Color(0xFFDCE2EC),
+    surface2: Color(0xFFEAF2FF),
+    surface3: Color(0xFFDCE8F8),
+    ink: Color(0xFF243247),
+    ink2: Color(0xFF5B6B82),
+    ink3: Color(0xFF8B98AA),
+    line: Color(0xFFE3EAF6),
     onAccent: Color(0xFFFFFFFF),
-    snackAction: Color(0xFF9DBBFF),
+    snackAction: Color(0xFF9CCBFF),
     tones: {
-      Tone.klass: [Color(0xFF2F6FEB), Color(0xFF2257C4), Color(0xFFE3ECFD)],
-      Tone.shift: [Color(0xFF1F8A99), Color(0xFF16707C), Color(0xFFDCF0F2)],
-      Tone.deadline: [Color(0xFFE8871E), Color(0xFFA65A0B), Color(0xFFFCEEDC)],
-      Tone.group: [Color(0xFF2E9E6A), Color(0xFF1E7A50), Color(0xFFDFF2E8)],
-      Tone.suggest: [Color(0xFF7B5CD6), Color(0xFF5B3FB5), Color(0xFFECE6FA)],
-      Tone.alert: [Color(0xFFD64545), Color(0xFFB23232), Color(0xFFFBE3E3)],
-      Tone.neutral: [Color(0xFF8590A3), Color(0xFF556074), Color(0xFFEEF1F7)],
+      Tone.klass: [Color(0xFF3298FF), Color(0xFF1B6FCC), Color(0xFFE6F2FF)],
+      Tone.shift: [Color(0xFF1FA3B5), Color(0xFF147C8B), Color(0xFFDDF3F6)],
+      Tone.deadline: [Color(0xFFE59A0B), Color(0xFF9A6500), Color(0xFFFFF3CC)],
+      Tone.group: [Color(0xFF2DB58F), Color(0xFF16795C), Color(0xFFDDF6EE)],
+      Tone.suggest: [Color(0xFF7B6BE0), Color(0xFF5A48C0), Color(0xFFEBE8FB)],
+      Tone.alert: [Color(0xFFE05555), Color(0xFFB83A3A), Color(0xFFFCE6E6)],
+      Tone.neutral: [Color(0xFF8B98AA), Color(0xFF5B6B82), Color(0xFFEDF1F7)],
     },
   );
 
   static const dark = FlowPalette(
-    paper: Color(0xFF12161D),
-    surface: Color(0xFF1A2029),
-    surface2: Color(0xFF222934),
-    surface3: Color(0xFF2C3441),
-    ink: Color(0xFFE6EBF3),
-    ink2: Color(0xFFA1ACBE),
-    ink3: Color(0xFF6F7B8F),
-    line: Color(0xFF2C3441),
-    onAccent: Color(0xFF0B1424),
-    snackAction: Color(0xFF2257C4),
+    paper: Color(0xFF0F1B2D),
+    surface: Color(0xFF172840),
+    surface2: Color(0xFF1F3350),
+    surface3: Color(0xFF2A4163),
+    ink: Color(0xFFE8EEF8),
+    ink2: Color(0xFF9FB0C7),
+    ink3: Color(0xFF6F829E),
+    line: Color(0xFF263B59),
+    onAccent: Color(0xFF06213D),
+    snackAction: Color(0xFF1B6FCC),
     tones: {
-      Tone.klass: [Color(0xFF6B98FF), Color(0xFFA3C0FF), Color(0xFF1B2A47)],
-      Tone.shift: [Color(0xFF3FB8C7), Color(0xFF83D5DF), Color(0xFF12343A)],
-      Tone.deadline: [Color(0xFFF2A04A), Color(0xFFF7BE80), Color(0xFF3A2915)],
-      Tone.group: [Color(0xFF4CC28B), Color(0xFF8ADCB4), Color(0xFF15352A)],
-      Tone.suggest: [Color(0xFFA38DF0), Color(0xFFC6B8F8), Color(0xFF2A2347)],
-      Tone.alert: [Color(0xFFF06A6A), Color(0xFFF8A0A0), Color(0xFF3E1D20)],
-      Tone.neutral: [Color(0xFF6F7B8F), Color(0xFFA1ACBE), Color(0xFF222934)],
+      Tone.klass: [Color(0xFF5AAEFF), Color(0xFFA9D2FF), Color(0xFF173659)],
+      Tone.shift: [Color(0xFF3FC0D2), Color(0xFF8ADCE7), Color(0xFF13383F)],
+      Tone.deadline: [Color(0xFFFFD95A), Color(0xFFFFE594), Color(0xFF3A3217)],
+      Tone.group: [Color(0xFF65D6B3), Color(0xFFA6EBD6), Color(0xFF163A33)],
+      Tone.suggest: [Color(0xFFA899F0), Color(0xFFCBC1F8), Color(0xFF2A2650)],
+      Tone.alert: [Color(0xFFF28080), Color(0xFFF8B0B0), Color(0xFF45202A)],
+      Tone.neutral: [Color(0xFF6F829E), Color(0xFF9FB0C7), Color(0xFF1F3350)],
     },
   );
 
@@ -107,7 +117,9 @@ extension FlowThemeX on BuildContext {
   TextTheme get text => Theme.of(this).textTheme;
 }
 
-const String flowFont = 'BeVietnamPro';
+/// Manrope cho tiêu đề, nút, nhãn; Nunito Sans cho nội dung mô tả.
+const String flowFont = 'Manrope';
+const String flowBodyFont = 'NunitoSans';
 
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
@@ -137,8 +149,9 @@ ThemeData buildTheme(Brightness brightness) {
     titleLarge: tt.titleLarge?.copyWith(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.25),
     titleMedium: tt.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3),
     titleSmall: tt.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3),
-    bodyMedium: tt.bodyMedium?.copyWith(fontSize: 14, height: 1.45),
-    bodySmall: tt.bodySmall?.copyWith(fontSize: 12.5, color: p.ink2, height: 1.4),
+    bodyLarge: tt.bodyLarge?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400),
+    bodyMedium: tt.bodyMedium?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400, fontSize: 14, height: 1.45),
+    bodySmall: tt.bodySmall?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400, fontSize: 12.5, color: p.ink2, height: 1.4),
     labelSmall: tt.labelSmall?.copyWith(fontSize: 11.5, color: p.ink2),
   );
   final rounded20 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
@@ -166,7 +179,7 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.line)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: p.surface2,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: p.soft(Tone.klass),
       height: 72,
@@ -190,8 +203,8 @@ ThemeData buildTheme(Brightness brightness) {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(24))),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: p.soft(Tone.klass),
-      foregroundColor: p.strong(Tone.klass),
+      backgroundColor: klass,
+      foregroundColor: p.onAccent,
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       extendedTextStyle: const TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: 14.5),

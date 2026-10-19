@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/profile.dart';
@@ -39,7 +40,7 @@ class EventDetailScreen extends ConsumerWidget {
         if (ev == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(icon: Icons.event_busy, title: 'Buổi này không còn', message: 'Có thể đã bị xoá.'),
+            body: const EmptyState(icon: LucideIcons.calendarX, title: 'Buổi này không còn', message: 'Có thể đã bị xoá.'),
           );
         }
         return _Body(ev: ev, data: data, focus: focus);
@@ -110,10 +111,10 @@ class _Body extends ConsumerWidget {
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.ink2)),
         ]),
         actions: [
-          IconButton(tooltip: 'Sửa', icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, ref)),
+          IconButton(tooltip: 'Sửa', icon: const Icon(LucideIcons.pencil), onPressed: () => _edit(context, ref)),
           IconButton(
             tooltip: 'Xoá',
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(LucideIcons.trash2),
             onPressed: () async {
               final nav = Navigator.of(context);
               if (!await confirmDialog(context, 'Xoá “${ev.title}”?',
@@ -137,7 +138,7 @@ class _Body extends ConsumerWidget {
             Row(children: [
               ToneChip(eventKindLabel(ev.kind), icon: kindIcon(ev.kind), tone: tone),
               const Spacer(),
-              if (team != null) ToneChip(team.name, icon: Icons.groups_outlined, tone: Tone.group),
+              if (team != null) ToneChip(team.name, icon: LucideIcons.users, tone: Tone.group),
             ]),
             TitleL(ev.isPrivate ? 'Riêng tư · chỉ bạn thấy' : ev.title,
                 margin: const EdgeInsets.only(top: 8, bottom: 6)),
@@ -158,13 +159,13 @@ class _Body extends ConsumerWidget {
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
               onPressed: () => writeEventsToPhone(context, ref, [ev]),
-              icon: const Icon(Icons.event_available_outlined),
+              icon: const Icon(LucideIcons.calendarCheck),
               label: const Text('Ghi vào lịch điện thoại'),
             ),
             if (ev.kind == EventKind.shift)
               ToneButton(
                 label: 'Nhờ đổi ca',
-                icon: Icons.swap_horiz,
+                icon: LucideIcons.arrowLeftRight,
                 tone: Tone.alert,
                 soft: true,
                 onPressed: () => pushScreen(context, SwapScreen(shiftEventId: ev.id, shiftStart: focus ?? ev.start)),
@@ -172,7 +173,7 @@ class _Body extends ConsumerWidget {
             if (ev.kind == EventKind.meeting && upcoming.isNotEmpty)
               ToneButton(
                 label: 'Gửi mã xin dời',
-                icon: Icons.send,
+                icon: LucideIcons.send,
                 tone: Tone.alert,
                 soft: true,
                 onPressed: () => showRescheduleSheet(context, upcoming.first, data.myName),
@@ -185,10 +186,10 @@ class _Body extends ConsumerWidget {
             ListRow(
               lead: LeadIcon(
                 clash(o)
-                    ? Icons.warning_amber_rounded
+                    ? LucideIcons.triangleAlert
                     : (o.extra
-                        ? Icons.add_circle_outline
-                        : (o.changed ? Icons.edit_location_alt_outlined : kindIcon(ev.kind))),
+                        ? LucideIcons.circlePlus
+                        : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind))),
                 tone: clash(o) ? Tone.alert : (o.changed ? Tone.suggest : tone),
               ),
               title:
@@ -203,7 +204,7 @@ class _Body extends ConsumerWidget {
             ),
           for (final x in cancels)
             ListRow(
-              lead: const LeadIcon(Icons.event_busy),
+              lead: const LeadIcon(LucideIcons.calendarX),
               title: '${weekdayName(x.originalDate)} ${dm(x.originalDate)}',
               strike: true,
               subtitle: 'Nghỉ theo thông báo',
@@ -215,7 +216,7 @@ class _Body extends ConsumerWidget {
         ListGroup(children: [
           for (final x in xs.reversed)
             ListRow(
-              lead: const LeadIcon(Icons.history),
+              lead: const LeadIcon(LucideIcons.history),
               title: '${dm(x.originalDate)} · ${_actionLabel(x)}',
               subtitle: x.sourceId == null ? 'Bạn sửa tay' : 'Từ thông báo · chạm để xem nguồn',
               onTap: x.sourceId == null ? null : () => pushScreen(context, SourceViewerScreen(sourceId: x.sourceId!)),
@@ -236,7 +237,7 @@ class _Body extends ConsumerWidget {
             ),
           if (ev.sourceId != null)
             ListRow(
-              lead: const LeadIcon(Icons.image_outlined),
+              lead: const LeadIcon(LucideIcons.image),
               title: 'Tạo từ ${ev.weekly ? 'ảnh thời khoá biểu' : 'ảnh hoặc tin nhắn'}',
               subtitle: 'Chạm để mở ảnh gốc có khung chữ đã đọc',
               chevron: true,
@@ -249,7 +250,7 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _addException(context, ref, upcoming),
-            icon: const Icon(Icons.edit_calendar_outlined),
+            icon: const Icon(LucideIcons.calendarPlus),
             label: const Text('Báo nghỉ hoặc đổi phòng một buổi'),
           ),
         ],

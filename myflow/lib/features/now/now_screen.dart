@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -162,7 +163,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               FlowCard(
                 tone: Tone.suggest,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Eyebrow('Đang làm', icon: Icons.timer_outlined, tone: Tone.suggest),
+                  const Eyebrow('Đang làm', icon: LucideIcons.timer, tone: Tone.suggest),
                   const SizedBox(height: 4),
                   Text(running.title, style: context.text.titleMedium),
                   const SizedBox(height: 6),
@@ -177,7 +178,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                   const SizedBox(height: 10),
                   Row(children: [
                     ToneButton(
-                        label: 'Xong', icon: Icons.check, tone: Tone.group, onPressed: () => _finish(running!, k)),
+                        label: 'Xong', icon: LucideIcons.check, tone: Tone.group, onPressed: () => _finish(running!, k)),
                     const SizedBox(width: 8),
                     TextButton(onPressed: _cancel, child: const Text('Huỷ bấm giờ')),
                   ]),
@@ -185,7 +186,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               ),
             if (slot == null)
               const EmptyState(
-                icon: Icons.nights_stay_outlined,
+                icon: LucideIcons.moon,
                 tone: Tone.suggest,
                 title: 'Không còn khoảng trống',
                 message: 'Hôm nay kín lịch trong giờ thức. Xem Kế hoạch tuần để dời việc sang tối nay hoặc mai.',
@@ -194,7 +195,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               FlowCard(
                 tone: Tone.suggest,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Eyebrow('Khoảng trống kế tiếp', icon: Icons.schedule, tone: Tone.suggest),
+                  const Eyebrow('Khoảng trống kế tiếp', icon: LucideIcons.clock, tone: Tone.suggest),
                   TitleL(
                       '${sameDay(slot.start, now) ? '' : '${weekdayName(slot.start)} '}${hm(slot.start)} – ${hm(slot.end)}'),
                   Muted(
@@ -217,7 +218,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                 ListGroup(children: [
                   for (final t in overdue.take(2))
                     ListRow(
-                      lead: const LeadIcon(Icons.priority_high, tone: Tone.alert),
+                      lead: const LeadIcon(LucideIcons.circleAlert, tone: Tone.alert),
                       title: t.title,
                       subtitle:
                           '${minutesText((t.estimateMin * k).round())} · quá hạn ${spanText(now.difference(t.due!).inMinutes)}',
@@ -234,7 +235,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               SectionHeader('${ranked.length} việc vừa khít'),
               if (ranked.isEmpty)
                 NoteBox.text('Không có việc nào đang mở (việc quá hạn được tách riêng ở trên).',
-                    icon: Icons.info_outline),
+                    icon: LucideIcons.info),
               for (var i = 0; i < ranked.length; i++)
                 FlowCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -262,7 +263,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
                     const SizedBox(height: 10),
                     ToneButton(
                       label: 'Bắt đầu',
-                      icon: Icons.play_arrow,
+                      icon: LucideIcons.play,
                       tone: Tone.suggest,
                       soft: i != 0,
                       expand: i == 0,
@@ -276,7 +277,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
             NoteBox.text(
               'U = 0,3·ưu tiên + 0,5·độ gấp + 0,2·độ vừa. Hệ số k = ${f(k)} học từ thời gian làm thật mỗi lần bạn bấm Xong. '
               'Cùng thứ tự với Kế hoạch tuần.',
-              icon: Icons.info_outline,
+              icon: LucideIcons.info,
             ),
           ]);
         },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -37,14 +38,14 @@ Color kindColor(EventKind k) {
 IconData kindIcon(EventKind k) {
   switch (k) {
     case EventKind.klass:
-      return Icons.school_outlined;
+      return LucideIcons.graduationCap;
     case EventKind.shift:
-      return Icons.local_cafe_outlined;
+      return LucideIcons.coffee;
     case EventKind.exam:
-      return Icons.edit_note;
+      return LucideIcons.squarePen;
     case EventKind.meeting:
-      return Icons.groups_outlined;
+      return LucideIcons.users;
     case EventKind.event:
-      return Icons.event_outlined;
+      return LucideIcons.calendarClock;
   }
 }

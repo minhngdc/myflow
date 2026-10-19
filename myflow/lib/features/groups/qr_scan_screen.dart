@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../services/picker_service.dart';
@@ -93,7 +94,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                       child: Center(
                         child: SingleChildScrollView(
                           child: EmptyState(
-                            icon: denied ? Icons.no_photography_outlined : Icons.videocam_off_outlined,
+                            icon: denied ? LucideIcons.cameraOff : LucideIcons.videoOff,
                             tone: Tone.deadline,
                             title: denied ? 'Chưa có quyền camera' : 'Không mở được camera',
                             message: denied
@@ -133,7 +134,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _fromImage,
-                      icon: const Icon(Icons.image_outlined),
+                      icon: const Icon(LucideIcons.image),
                       label: const Text('Mã từ ảnh'),
                     ),
                   ),
@@ -141,7 +142,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: _paste,
-                      icon: const Icon(Icons.content_paste),
+                      icon: const Icon(LucideIcons.clipboardPaste),
                       label: const Text('Dán mã'),
                     ),
                   ),
