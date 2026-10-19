@@ -23,7 +23,6 @@ dependencies:
   flutter_card_swiper: ^7.0.0
   table_calendar: ^3.3.0
   flutter_local_notifications: ^18.0.1
-  fl_chart: ^1.2.0
   home_widget: ^0.10.0
   lucide_icons_flutter: ^4.0.0
 
@@ -31,11 +30,13 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  sqflite_common_ffi: ^2.3.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
+  # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
   fonts:
     - family: Manrope
       fonts:

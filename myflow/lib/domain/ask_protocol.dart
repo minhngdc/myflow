@@ -31,6 +31,14 @@ class AskReply {
   final List<bool> optionYes;
 }
 
+/// Mã xin dời (C8): chỉ nói "buổi này cần dời", không kèm lý do.
+class RescheduleRequest {
+  const RescheduleRequest({required this.title, required this.start, required this.name});
+  final String title;
+  final DateTime start;
+  final String name;
+}
+
 class Tally {
   const Tally(this.slotCounts, this.slotNames, this.optionCounts, this.best, this.total);
   final List<int> slotCounts;
@@ -44,6 +52,7 @@ class Tally {
 class AskProtocol {
   static const String invitePrefix = 'MFA1.';
   static const String replyPrefix = 'MFR1.';
+  static const String reschedulePrefix = 'MFD1.';
   static const int maxSlots = 5;
   static const int maxOptions = 3;
 
@@ -110,6 +119,29 @@ class AskProtocol {
     }
   }
 
+  static String encodeReschedule(RescheduleRequest r) =>
+      reschedulePrefix + _b64(jsonEncode({'t': r.title, 's': r.start.millisecondsSinceEpoch ~/ 60000, 'n': r.name}));
+
+  static RescheduleRequest? decodeReschedule(String code) {
+    final j = _decode(code, reschedulePrefix);
+    if (j == null) return null;
+    try {
+      return RescheduleRequest(
+        title: j['t'] as String,
+        start: DateTime.fromMillisecondsSinceEpoch((j['s'] as int) * 60000),
+        name: j['n'] as String,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Tìm mọi mã có [prefix] trong một đoạn chữ dán vào (nhiều tin Zalo cùng lúc, C6).
+  static List<String> extractCodes(String text, String prefix) {
+    final re = RegExp('${RegExp.escape(prefix)}[A-Za-z0-9_-]+');
+    return re.allMatches(text).map((m) => m.group(0)!).toSet().toList();
+  }
+
   /// Máy của thành viên tự đề xuất: khung nào không chạm giờ bận thì "được".
   static List<bool> autoAnswer(AskInvite a, List<TimeRange> myBusy) =>
       a.slots.map((s) => !myBusy.any((b) => b.overlaps(s))).toList();
@@ -132,7 +164,8 @@ class AskProtocol {
     var best = -1;
     for (var i = 0; i < counts.length; i++) {
       if (counts[i] == 0) continue;
-      if (best < 0 || counts[i] > counts[best] ||
+      if (best < 0 ||
+          counts[i] > counts[best] ||
           (counts[i] == counts[best] && a.slots[i].start.isBefore(a.slots[best].start))) {
         best = i;
       }

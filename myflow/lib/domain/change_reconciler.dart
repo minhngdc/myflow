@@ -5,13 +5,34 @@ import 'vn_datetime_parser.dart';
 enum ChangeAction { cancel, move, extra }
 
 class ChangeNotice {
-  const ChangeNotice({required this.action, required this.text, this.date, this.newStart, this.newEnd, this.newLocation});
+  const ChangeNotice({
+    required this.action,
+    required this.text,
+    this.date,
+    this.newStart,
+    this.newEnd,
+    this.newLocation,
+    this.context,
+  });
   final ChangeAction action;
   final String text;
+
+  /// Cả tin nhắn chứa câu này; dùng để tìm tên môn khi câu không nhắc lại tên.
+  final String? context;
   final DateTime? date; // ngày của buổi bị ảnh hưởng (với học bù: ngày học bù)
   final DateTime? newStart;
   final DateTime? newEnd;
   final String? newLocation;
+}
+
+/// Thành phần điểm khớp, để hiện bảng "Khớp với buổi nào?".
+class MatchScore {
+  const MatchScore(this.occurrence, this.cover, this.sameDate, this.overlap);
+  final Occurrence occurrence;
+  final double cover;
+  final double sameDate;
+  final double overlap;
+  double get total => 0.6 * cover + 0.3 * sameDate + 0.1 * overlap;
 }
 
 class ReconcileResult {
@@ -34,7 +55,38 @@ class ChangeReconciler {
   static final RegExp _move = RegExp(r'doi phong|chuyen phong|doi sang|chuyen sang|doi gio|doi lich|doi ca');
   static final RegExp _cancel = RegExp(r'nghi hoc|nghi day|tam nghi|huy buoi|huy lop|tam hoan|\bnghi\b');
 
-  ChangeNotice? parseNotice(String text, DateTime anchor, VnDateTimeParser parser) {
+  static final RegExp _sentence = RegExp(r'(?<!\bp)\.(?=\s)|[;!\n]+');
+
+  /// Một tin có thể chứa nhiều thay đổi ("dời phòng hôm nay. Tuần sau nghỉ, học bù CN").
+  /// Mỗi câu thành một thông báo; câu vừa nghỉ vừa học bù được tách làm hai.
+  List<ChangeNotice> parseNotices(String text, DateTime anchor, VnDateTimeParser parser) {
+    final parts = <String>[];
+    for (final sentence in text.split(_sentence)) {
+      final t = sentence.trim();
+      if (t.isEmpty) continue;
+      final low = stripDiacritics(t.toLowerCase());
+      final bu = RegExp(r'hoc bu|day bu').firstMatch(low);
+      final before = bu == null ? '' : low.substring(0, bu.start);
+      if (bu != null && low.length == t.length && _cancel.hasMatch(before) && bu.start > 0) {
+        parts.add(t.substring(0, bu.start));
+        parts.add(t.substring(bu.start));
+      } else {
+        parts.add(t);
+      }
+    }
+    final out = <ChangeNotice>[];
+    for (final part in parts) {
+      final n = parseNotice(part, anchor, parser, context: text);
+      if (n != null) out.add(n);
+    }
+    if (out.isEmpty) {
+      final whole = parseNotice(text, anchor, parser);
+      if (whole != null) out.add(whole);
+    }
+    return out;
+  }
+
+  ChangeNotice? parseNotice(String text, DateTime anchor, VnDateTimeParser parser, {String? context}) {
     final n = norm(text);
     ChangeAction? action;
     if (_extra.hasMatch(n)) {
@@ -56,6 +108,7 @@ class ChangeReconciler {
       newStart: (action != ChangeAction.cancel && when.hasTime) ? s : null,
       newEnd: (action != ChangeAction.cancel && when.hasTime) ? when.end : null,
       newLocation: room,
+      context: context,
     );
   }
 
@@ -73,15 +126,26 @@ class ChangeReconciler {
     return sorted.take(limit).toList();
   }
 
-  double _score(ChangeNotice notice, Occurrence o) {
-    final nt = tokens(notice.text).toSet();
+  double _score(ChangeNotice notice, Occurrence o) => scoreParts(notice, o).total;
+
+  MatchScore scoreParts(ChangeNotice notice, Occurrence o) {
+    final own = tokens(notice.text).toSet();
     final tt = tokens(o.event.title).where((x) => x.length > 1).toSet();
-    final cover = coverage(tt, nt);
+    var cover = coverage(tt, own);
+    final ctx = notice.context;
+    if (cover == 0 && ctx != null) cover = coverage(tt, tokens(ctx).toSet()) * 0.9;
     final d = notice.date;
-    final sameDate = (d != null && d.year == o.start.year && d.month == o.start.month && d.day == o.start.day) ? 1.0 : 0.0;
+    final sameDate =
+        (d != null && d.year == o.start.year && d.month == o.start.month && d.day == o.start.day) ? 1.0 : 0.0;
     final ns = notice.newStart;
     final overlap = (ns != null && notice.action != ChangeAction.extra && _sameClock(ns, o.start)) ? 1.0 : 0.0;
-    return 0.6 * cover + 0.3 * sameDate + 0.1 * overlap;
+    return MatchScore(o, cover, sameDate, overlap);
+  }
+
+  /// Bảng điểm của các buổi ứng viên, cao nhất trước.
+  List<MatchScore> table(ChangeNotice notice, List<Occurrence> candidates, {int limit = 3}) {
+    final all = candidates.map((o) => scoreParts(notice, o)).toList()..sort((a, b) => b.total.compareTo(a.total));
+    return all.take(limit).toList();
   }
 
   /// Tạo ngoại lệ tương ứng để lưu (chưa có id, nguồn).
@@ -101,14 +165,26 @@ class ChangeReconciler {
         ne = te != null ? DateTime(day.year, day.month, day.day, te.hour, te.minute) : ns.add(dur);
       }
       return EventException(
-        id: id, eventId: o.event.id, originalDate: day, action: 'move',
-        newStart: ns, newEnd: ne, newLocation: n.newLocation, sourceId: sourceId,
+        id: id,
+        eventId: o.event.id,
+        originalDate: day,
+        action: 'move',
+        newStart: ns,
+        newEnd: ne,
+        newLocation: n.newLocation,
+        sourceId: sourceId,
       );
     }
     final ns = n.newStart ?? n.date ?? o.start;
     return EventException(
-      id: id, eventId: o.event.id, originalDate: day, action: 'extra',
-      newStart: ns, newEnd: n.newEnd ?? ns.add(dur), newLocation: n.newLocation, sourceId: sourceId,
+      id: id,
+      eventId: o.event.id,
+      originalDate: day,
+      action: 'extra',
+      newStart: ns,
+      newEnd: n.newEnd ?? ns.add(dur),
+      newLocation: n.newLocation,
+      sourceId: sourceId,
     );
   }
 

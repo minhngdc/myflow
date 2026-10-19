@@ -25,4 +25,11 @@ void main() {
     final after = clf.classify(text).probabilities[DocType.event]!;
     expect(after, greaterThan(before));
   });
+
+  test('lưu và nạp lại trọng số đã học', () {
+    final first = DocClassifier();
+    first.learn('Workshop kỹ năng, đăng ký tham gia', DocType.event);
+    final restored = DocClassifier(weights: DocClassifier.decodeWeights(first.encodeWeights()));
+    expect(restored.classify('Workshop kỹ năng, đăng ký tham gia').type, DocType.event);
+  });
 }

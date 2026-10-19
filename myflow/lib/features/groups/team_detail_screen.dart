@@ -3,110 +3,230 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
+import '../../core/theme.dart';
 import '../../core/time_utils.dart';
+import '../../data/app_data.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../projects/project_detail_screen.dart';
 import '../widgets/heatmap.dart';
+import '../widgets/ui.dart';
 import 'ask_create_screen.dart';
 import 'ask_result_screen.dart';
+import 'groups_screen.dart';
 import 'my_code_screen.dart';
+import 'quick_ask_screen.dart';
+import 'swap_screen.dart';
 
 const Map<String, String> shareLevelLabels = {
   'answer': 'Chỉ trả lời được/không',
-  'busy': 'Bận/rảnh',
+  'busy': 'Bận/rảnh đầy đủ',
   'blur1': 'Bận/rảnh làm mờ 1 giờ',
   'blur2': 'Bận/rảnh làm mờ 2 giờ',
 };
 
-/// Chi tiết nhóm: thành viên, bản đồ giờ rảnh (C4), lời hỏi (C1–C5).
-class TeamDetailScreen extends ConsumerWidget {
+/// Bản đồ giờ rảnh tuần này của nhóm: mình + các thành viên đã gửi mã lịch tuần này.
+(List<double>, int) teamHeat(AppData data, Team team, DateTime monday) {
+  final mine =
+      AvailabilityCodec.busyBits(data.occurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday);
+  final bitsList = <List<bool>>[mine];
+  for (final m in team.members) {
+    final code = m.availabilityCode;
+    if (code == null) continue;
+    final w = AvailabilityCodec.decode(code);
+    if (w != null && sameDay(w.weekStart, monday)) bitsList.add(w.busy);
+  }
+  return (AvailabilityCodec.heat(bitsList), bitsList.length);
+}
+
+/// Chi tiết nhóm: thành viên, bản đồ giờ rảnh (C4), lời hỏi (C1–C5), dự án (D1).
+class TeamDetailScreen extends ConsumerStatefulWidget {
   const TeamDetailScreen({super.key, required this.teamId});
   final String teamId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeamDetailScreen> createState() => _TeamDetailScreenState();
+}
+
+class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
+  (int, int)? _sel;
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(appDataProvider);
     return async.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('$e'))),
+      loading: () => const Scaffold(body: LoadingView()),
+      error: (e, _) => Scaffold(body: ErrorView(e)),
       data: (data) {
-        final team = data.team(teamId);
-        if (team == null) return const Scaffold(body: Center(child: Text('Nhóm không còn tồn tại')));
-        final monday = startOfWeek(DateTime.now());
-        final mine = AvailabilityCodec.busyBits(
-            data.occurrences(monday, DateTime(monday.year, monday.month, monday.day + 7)).map((o) => o.range).toList(),
-            monday);
-        final bitsList = <List<bool>>[mine];
-        for (final m in team.members) {
-          final code = m.availabilityCode;
-          if (code == null) continue;
-          final w = AvailabilityCodec.decode(code);
-          if (w != null && sameDay(w.weekStart, monday)) bitsList.add(w.busy);
+        final team = data.team(widget.teamId);
+        if (team == null) {
+          return Scaffold(
+              appBar: AppBar(),
+              body: const EmptyState(icon: LucideIcons.userX, title: 'Nhóm không còn tồn tại'));
         }
-        final heat = AvailabilityCodec.heat(bitsList);
-        final theme = Theme.of(context);
-
-        return Scaffold(
-          appBar: AppBar(title: Text(team.name)),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => AskCreateScreen(teamId: team.id, heat: heat, weekStart: monday))),
-                    icon: const Icon(LucideIcons.vote),
-                    label: const Text('Hỏi giờ'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCodeScreen())),
-                    icon: const Icon(LucideIcons.qrCode),
-                    label: const Text('Mã lịch của tôi'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _addMember(context, ref, team.id),
-                    icon: const Icon(LucideIcons.userPlus),
-                    label: const Text('Thêm thành viên'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text('Bản đồ giờ rảnh tuần này', style: theme.textTheme.titleMedium),
-              Text('Gồm bạn và ${bitsList.length - 1} thành viên đã gửi mã lịch. '
-                  'Người chỉ trả lời được/không không xuất hiện ở đây.', style: theme.textTheme.bodySmall),
-              const SizedBox(height: 8),
-              AvailabilityHeatmap(heat: heat),
-              const SizedBox(height: 20),
-              Text('Thành viên', style: theme.textTheme.titleMedium),
-              for (final m in team.members)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(child: Text(m.name.isEmpty ? '?' : m.name.substring(0, 1))),
-                  title: Text(m.name),
-                  subtitle: Text(shareLevelLabels[m.shareLevel] ?? m.shareLevel),
-                  trailing: IconButton(
-                    tooltip: 'Sửa hoặc xoá',
-                    icon: const Icon(LucideIcons.ellipsisVertical),
-                    onPressed: () => _editMember(context, ref, m),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              Text('Lời hỏi', style: theme.textTheme.titleMedium),
-              if (team.asks.isEmpty) const Text('Chưa có lời hỏi nào.'),
-              for (final a in team.asks) _AskTile(ask: a),
-            ],
-          ),
-        );
+        return _body(context, data, team);
       },
     );
   }
 
-  Future<void> _addMember(BuildContext context, WidgetRef ref, String teamId) async {
+  Widget _body(BuildContext context, AppData data, Team team) {
+    final p = context.flow;
+    final monday = startOfWeek(DateTime.now());
+    final (heat, people) = teamHeat(data, team, monday);
+    const n = WeekAvailability.slotsPerDay;
+    var best = (0, 2);
+    var bestV = -1.0;
+    final now = DateTime.now();
+    for (var d = 0; d < 7; d++) {
+      for (var s = 2; s < n - 2; s++) {
+        final st = WeekAvailability.slotStart(monday, d, s);
+        if (st.isBefore(now)) continue;
+        if (heat[d * n + s] > bestV) {
+          bestV = heat[d * n + s];
+          best = (d, s);
+        }
+      }
+    }
+    final sel = _sel ?? best;
+    final selStart = WeekAvailability.slotStart(monday, sel.$1, sel.$2);
+    final selFree = (heat[sel.$1 * n + sel.$2] * people).round();
+    final projects = data.projects.where((pr) => pr.teamId == team.id).toList();
+    final hideMap = team.kind == 'class';
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(team.name),
+          Text('${team.members.length + 1} người · ${teamKindLabels[team.kind] ?? ''}',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.ink2)),
+        ]),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) => v == 'edit' ? _editTeam(context, team) : _deleteTeam(context, team),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Đổi tên, loại nhóm')),
+              PopupMenuItem(value: 'delete', child: Text('Xoá nhóm')),
+            ],
+          ),
+        ],
+      ),
+      body: FlowList(bottom: 32, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          ToneButton(
+            label: 'Hỏi giờ',
+            icon: LucideIcons.vote,
+            tone: Tone.group,
+            onPressed: () => pushScreen(context, AskCreateScreen(teamId: team.id)),
+          ),
+          PillButton(
+              label: 'Hỏi nhanh',
+              icon: LucideIcons.zap,
+              onTap: () => pushScreen(context, QuickAskScreen(teamId: team.id))),
+          if (team.kind == 'work')
+            PillButton(
+                label: 'Nhờ đổi ca',
+                icon: LucideIcons.arrowLeftRight,
+                onTap: () => pushScreen(context, SwapScreen(teamId: team.id))),
+          PillButton(
+              label: 'Mã lịch của tôi',
+              icon: LucideIcons.qrCode,
+              onTap: () => pushScreen(context, MyCodeScreen(teamId: team.id))),
+          PillButton(label: 'Thêm thành viên', icon: LucideIcons.userPlus, onTap: () => _addMember(context, team.id)),
+        ]),
+        SectionHeader('Bản đồ giờ rảnh chung · $people người'),
+        if (hideMap)
+          NoteBox.text('Nhóm cả lớp chỉ dùng Hỏi giờ ẩn danh và chỉ đếm số người, nên bản đồ bị ẩn.',
+              icon: LucideIcons.eyeOff)
+        else ...[
+          FlowCard(
+            child: AvailabilityHeatmap(
+              heat: heat,
+              people: people,
+              selected: sel,
+              onTap: (d, s) => setState(() => _sel = (d, s)),
+            ),
+          ),
+          FlowCard(
+            tone: Tone.group,
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${weekdayName(selStart)} ${dm(selStart)} · ${hm(selStart)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Muted('$selFree/$people người rảnh${_sel == null ? ' · vùng đông nhất' : ''}', size: 12),
+                ]),
+              ),
+              ToneButton(
+                label: 'Hỏi giờ',
+                tone: Tone.group,
+                small: true,
+                onPressed: () => pushScreen(
+                    context,
+                    AskCreateScreen(
+                      teamId: team.id,
+                      prefill: TimeRange(selStart, selStart.add(const Duration(minutes: 90))),
+                    )),
+              ),
+            ]),
+          ),
+          Muted(
+              'Gồm bạn và ${people - 1} thành viên đã gửi mã lịch tuần này. Người chỉ trả lời được/không không xuất hiện ở đây.',
+              size: 12),
+        ],
+        SectionHeader('Thành viên · ${team.members.length}'),
+        ListGroup(children: [
+          ListRow(
+            lead: LetterAvatar(data.myName),
+            title: '${data.myName} (bạn)',
+            subtitle: team.myRole == 'organizer' ? 'Trưởng nhóm' : 'Thành viên',
+          ),
+          for (var i = 0; i < team.members.length; i++)
+            ListRow(
+              lead: LetterAvatar(team.members[i].name, tone: LetterAvatar.toneFor(i + 1)),
+              title: team.members[i].name,
+              subtitle: '${shareLevelLabels[team.members[i].shareLevel] ?? team.members[i].shareLevel}'
+                  '${_codeStatus(team.members[i], monday)}',
+              trailing: IconButton(
+                tooltip: 'Sửa hoặc xoá',
+                icon: const Icon(LucideIcons.ellipsisVertical),
+                onPressed: () => _editMember(context, team.members[i]),
+              ),
+            ),
+        ]),
+        SectionHeader('Lời hỏi · ${team.asks.length}'),
+        if (team.asks.isEmpty)
+          const Muted('Chưa có lời hỏi nào. Bấm Hỏi giờ để tạo mã mời.')
+        else
+          ListGroup(children: [for (final a in team.asks) _AskTile(ask: a, teamName: team.name)]),
+        if (projects.isNotEmpty) ...[
+          const SectionHeader('Dự án nhóm'),
+          ListGroup(children: [
+            for (final pr in projects)
+              ListRow(
+                lead: const LeadIcon(LucideIcons.folderOpen, tone: Tone.shift),
+                title: pr.title,
+                subtitle: 'Hạn chính ${weekdayName(pr.due)} ${dm(pr.due)}',
+                chevron: true,
+                onTap: () => pushScreen(context, ProjectDetailScreen(projectId: pr.id)),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  String _codeStatus(Member m, DateTime monday) {
+    if (m.shareLevel == 'answer' || m.availabilityCode == null) return '';
+    final w = AvailabilityCodec.decode(m.availabilityCode!);
+    if (w == null) return ' · mã hỏng';
+    if (!w.expires.isAfter(DateTime.now())) return ' · mã hết hạn';
+    return sameDay(w.weekStart, monday) ? ' · mã tuần này' : ' · mã tuần ${dm(w.weekStart)}';
+  }
+
+  Future<void> _addMember(BuildContext context, String teamId) async {
     final name = TextEditingController();
     final value = await showDialog<String>(
       context: context,
@@ -125,7 +245,7 @@ class TeamDetailScreen extends ConsumerWidget {
     ref.invalidate(appDataProvider);
   }
 
-  Future<void> _editMember(BuildContext context, WidgetRef ref, Member member) async {
+  Future<void> _editMember(BuildContext context, Member member) async {
     final name = TextEditingController(text: member.name);
     var level = member.shareLevel;
     final action = await showDialog<String>(
@@ -133,20 +253,22 @@ class TeamDetailScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Sửa thành viên'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên')),
-              DropdownButton<String>(
-                value: shareLevelLabels.containsKey(level) ? level : 'answer',
-                isExpanded: true,
-                items: shareLevelLabels.entries
-                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                    .toList(),
-                onChanged: (v) => setState(() => level = v ?? level),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: shareLevelLabels.containsKey(level) ? level : 'answer',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Mức chia sẻ'),
+              items: shareLevelLabels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+              onChanged: (v) => setState(() => level = v ?? level),
+            ),
+            if (level == 'answer')
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Muted('Mức này không giữ mã lịch: mã cũ của người này sẽ bị bỏ.', size: 12),
               ),
-            ],
-          ),
+          ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, 'delete'), child: const Text('Xoá')),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
@@ -171,22 +293,71 @@ class TeamDetailScreen extends ConsumerWidget {
     }
     ref.invalidate(appDataProvider);
   }
+
+  Future<void> _editTeam(BuildContext context, Team team) async {
+    final name = TextEditingController(text: team.name);
+    var kind = team.kind;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Sửa nhóm'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên nhóm')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: kind,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Loại nhóm'),
+              items: [for (final e in teamKindLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => setState(() => kind = v ?? kind),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final repo = await ref.read(repoProvider.future);
+    await repo.updateTeam(team.id, name.text.trim().isEmpty ? team.name : name.text.trim(), kind);
+    ref.invalidate(appDataProvider);
+  }
+
+  Future<void> _deleteTeam(BuildContext context, Team team) async {
+    final nav = Navigator.of(context);
+    if (!await confirmDialog(context, 'Xoá nhóm “${team.name}”?',
+        message: 'Xoá thành viên, mã lịch và lời hỏi của nhóm trên máy này. Buổi hẹn đã chốt vẫn giữ trong lịch.',
+        ok: 'Xoá',
+        danger: true)) {
+      return;
+    }
+    final repo = await ref.read(repoProvider.future);
+    await repo.deleteTeam(team.id);
+    ref.invalidate(appDataProvider);
+    nav.pop();
+  }
 }
 
-class _AskTile extends StatelessWidget {
-  const _AskTile({required this.ask});
+class _AskTile extends ConsumerWidget {
+  const _AskTile({required this.ask, required this.teamName});
   final AskRecord ask;
+  final String teamName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final invite = AskProtocol.decodeInvite(ask.code);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(LucideIcons.vote),
-      title: Text(invite?.title ?? 'Lời hỏi'),
-      subtitle: Text('${invite?.slots.length ?? 0} khung · tạo ${dm(ask.createdAt)}'),
-      trailing: const Icon(LucideIcons.chevronRight),
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AskResultScreen(askId: ask.id))),
+    final replies = ref.watch(repliesProvider(ask.id)).value?.length ?? 0;
+    final expired = invite != null && !invite.expires.isAfter(DateTime.now());
+    final kind = invite?.kind == 'swap' ? 'Nhờ đổi ca' : (invite?.kind == 'quick' ? 'Hỏi nhanh' : 'Hỏi giờ');
+    return ListRow(
+      lead: LeadIcon(invite?.kind == 'swap' ? LucideIcons.arrowLeftRight : LucideIcons.vote, tone: Tone.group),
+      title: invite?.title ?? 'Lời hỏi',
+      subtitle: '$kind · ${invite?.slots.length ?? 0} khung · $replies trả lời · tạo ${dm(ask.createdAt)}',
+      trailing: expired ? const ToneChip('Hết hạn') : ToneChip('$replies', icon: LucideIcons.reply, tone: Tone.group),
+      onTap: () => pushScreen(context, AskResultScreen(askId: ask.id)),
     );
   }
 }

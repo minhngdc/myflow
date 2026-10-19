@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
 import 'features/shell/home_shell.dart';
 import 'features/splash/splash_screen.dart';
+import 'state/providers.dart';
 
-class MyFlowApp extends StatefulWidget {
+class MyFlowApp extends ConsumerStatefulWidget {
   const MyFlowApp({super.key});
 
   @override
-  State<MyFlowApp> createState() => _MyFlowAppState();
+  ConsumerState<MyFlowApp> createState() => _MyFlowAppState();
 }
 
-class _MyFlowAppState extends State<MyFlowApp> {
+class _MyFlowAppState extends ConsumerState<MyFlowApp> {
   bool _splash = true;
 
   @override
@@ -24,16 +26,20 @@ class _MyFlowAppState extends State<MyFlowApp> {
 
   @override
   Widget build(BuildContext context) {
+    final mode = switch (ref.watch(appDataProvider).value?.settings['theme']) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
     return MaterialApp(
       title: 'MyFlow',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
+      themeMode: mode,
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
-        child: _splash
-            ? const SplashScreen(key: ValueKey('splash'))
-            : const HomeShell(key: ValueKey('shell')),
+        child: _splash ? const SplashScreen(key: ValueKey('splash')) : const HomeShell(key: ValueKey('shell')),
       ),
     );
   }

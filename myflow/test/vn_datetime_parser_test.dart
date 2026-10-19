@@ -43,4 +43,15 @@ void main() {
     final r = p.parse('Phòng B1-305', anchor);
     expect(r.found, isFalse);
   });
+
+  test('viết tắt T6 và CN', () {
+    expect(p.parse('T6 14h họp', anchor).start, DateTime(2026, 10, 9, 14));
+    expect(p.parse('CN 9h học bù', anchor).start, DateTime(2026, 10, 11, 9));
+  });
+
+  test('buổi trong ngày và hạn trước giờ', () {
+    expect(p.parse('tối nay', anchor).start, DateTime(2026, 10, 5, 19));
+    expect(p.parse('sáng thứ 3', anchor).start, DateTime(2026, 10, 6, 8));
+    expect(p.parse('trước 17h ngày 15/10', anchor).start, DateTime(2026, 10, 15, 17));
+  });
 }

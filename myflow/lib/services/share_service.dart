@@ -13,9 +13,8 @@ class ShareService {
   // Plugin chỉ hỗ trợ Android/iOS; trên macOS sẽ ném MissingPluginException.
   static final bool _supported = Platform.isAndroid || Platform.isIOS;
 
-  Stream<List<SharedInput>> stream() => _supported
-      ? ReceiveSharingIntent.instance.getMediaStream().map(_convert)
-      : const Stream.empty();
+  Stream<List<SharedInput>> stream() =>
+      _supported ? ReceiveSharingIntent.instance.getMediaStream().map(_convert) : const Stream.empty();
 
   Future<List<SharedInput>> initial() async {
     if (!_supported) return const [];
@@ -29,8 +28,7 @@ class ShareService {
     for (final f in files) {
       if (f.type == SharedMediaType.image) {
         out.add(SharedInput(imagePath: f.path));
-      } else if (f.type == SharedMediaType.text ||
-          f.type == SharedMediaType.url) {
+      } else if (f.type == SharedMediaType.text || f.type == SharedMediaType.url) {
         out.add(SharedInput(text: f.path));
       }
     }

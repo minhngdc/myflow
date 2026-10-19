@@ -1,5 +1,18 @@
 import 'package:flutter/material.dart';
 
+/// Màu mang nghĩa: mỗi màu chỉ dùng cho một loại thông tin (xem mục 13 hồ sơ).
+/// Giá trị nhạt (sáng); bản đầy đủ theo sáng/tối nằm trong [FlowPalette].
+class FlowColors {
+  static const ink = Color(0xFF1C2430);
+  static const paper = Color(0xFFF4F6FA);
+  static const klass = Color(0xFF2F6FEB); // buổi học
+  static const shift = Color(0xFF1F8A99); // ca làm
+  static const deadline = Color(0xFFE8871E); // hạn nộp, lịch thi
+  static const group = Color(0xFF2E9E6A); // nhóm, câu trả lời "được"
+  static const suggest = Color(0xFF7B5CD6); // gợi ý của app
+  static const alert = Color(0xFFD64545); // quá tải, xung đột
+}
+
 /// Bảng màu thương hiệu MyFlow.
 class Brand {
   static const blue = Color(0xFF3298FF); // Primary – Bright Blue
@@ -10,260 +23,265 @@ class Brand {
   static const slate = Color(0xFF8B98AA); // Subtext – Slate Gray
 }
 
-/// Màu mang nghĩa: mỗi màu chỉ dùng cho một loại thông tin (xem mục 13 hồ sơ).
-/// Các màu dùng làm chữ hoặc icon đều đủ tương phản trên nền sáng; nền nhạt lấy bằng `withValues(alpha:)`.
-class FlowColors {
-  static const ink = Brand.navy;
-  static const paper = Brand.ice;
-  static const klass = Brand.blue; // buổi học
-  static const shift = Color(0xFF1FA3B5); // ca làm
-  static const deadline =
-      Color(0xFFE59A0B); // hạn nộp, lịch thi (vàng đậm hơn để đọc được)
-  static const group = Color(0xFF2DB58F); // nhóm, câu trả lời "được"
-  static const suggest = Color(0xFF7B6BE0); // gợi ý của app
-  static const alert = Color(0xFFE05555); // quá tải, xung đột
+/// Sắc thái ngữ nghĩa dùng cho thẻ, chip, ô biểu tượng (giống prototype).
+enum Tone { klass, shift, deadline, group, suggest, alert, neutral }
+
+/// Bộ token màu của prototype (docs/prototype), có bản sáng và tối.
+@immutable
+class FlowPalette extends ThemeExtension<FlowPalette> {
+  const FlowPalette({
+    required this.paper,
+    required this.surface,
+    required this.surface2,
+    required this.surface3,
+    required this.ink,
+    required this.ink2,
+    required this.ink3,
+    required this.line,
+    required this.onAccent,
+    required this.snackAction,
+    required this.tones,
+  });
+
+  final Color paper;
+  final Color surface;
+  final Color surface2;
+  final Color surface3;
+  final Color ink;
+  final Color ink2;
+  final Color ink3;
+  final Color line;
+  final Color onAccent;
+  final Color snackAction;
+
+  /// Mỗi sắc thái: [màu chính, màu chữ đậm, nền nhạt].
+  final Map<Tone, List<Color>> tones;
+
+  Color base(Tone t) => tones[t]![0];
+  Color strong(Tone t) => tones[t]![1];
+  Color soft(Tone t) => tones[t]![2];
+
+  static const light = FlowPalette(
+    paper: Color(0xFFF5F8FF),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFEAF2FF),
+    surface3: Color(0xFFDCE8F8),
+    ink: Color(0xFF243247),
+    ink2: Color(0xFF5B6B82),
+    ink3: Color(0xFF8B98AA),
+    line: Color(0xFFE3EAF6),
+    onAccent: Color(0xFFFFFFFF),
+    snackAction: Color(0xFF9CCBFF),
+    tones: {
+      Tone.klass: [Color(0xFF3298FF), Color(0xFF1B6FCC), Color(0xFFE6F2FF)],
+      Tone.shift: [Color(0xFF1FA3B5), Color(0xFF147C8B), Color(0xFFDDF3F6)],
+      Tone.deadline: [Color(0xFFE59A0B), Color(0xFF9A6500), Color(0xFFFFF3CC)],
+      Tone.group: [Color(0xFF2DB58F), Color(0xFF16795C), Color(0xFFDDF6EE)],
+      Tone.suggest: [Color(0xFF7B6BE0), Color(0xFF5A48C0), Color(0xFFEBE8FB)],
+      Tone.alert: [Color(0xFFE05555), Color(0xFFB83A3A), Color(0xFFFCE6E6)],
+      Tone.neutral: [Color(0xFF8B98AA), Color(0xFF5B6B82), Color(0xFFEDF1F7)],
+    },
+  );
+
+  static const dark = FlowPalette(
+    paper: Color(0xFF0F1B2D),
+    surface: Color(0xFF172840),
+    surface2: Color(0xFF1F3350),
+    surface3: Color(0xFF2A4163),
+    ink: Color(0xFFE8EEF8),
+    ink2: Color(0xFF9FB0C7),
+    ink3: Color(0xFF6F829E),
+    line: Color(0xFF263B59),
+    onAccent: Color(0xFF06213D),
+    snackAction: Color(0xFF1B6FCC),
+    tones: {
+      Tone.klass: [Color(0xFF5AAEFF), Color(0xFFA9D2FF), Color(0xFF173659)],
+      Tone.shift: [Color(0xFF3FC0D2), Color(0xFF8ADCE7), Color(0xFF13383F)],
+      Tone.deadline: [Color(0xFFFFD95A), Color(0xFFFFE594), Color(0xFF3A3217)],
+      Tone.group: [Color(0xFF65D6B3), Color(0xFFA6EBD6), Color(0xFF163A33)],
+      Tone.suggest: [Color(0xFFA899F0), Color(0xFFCBC1F8), Color(0xFF2A2650)],
+      Tone.alert: [Color(0xFFF28080), Color(0xFFF8B0B0), Color(0xFF45202A)],
+      Tone.neutral: [Color(0xFF6F829E), Color(0xFF9FB0C7), Color(0xFF1F3350)],
+    },
+  );
+
+  @override
+  FlowPalette copyWith() => this;
+
+  @override
+  FlowPalette lerp(ThemeExtension<FlowPalette>? other, double t) => (other is FlowPalette && t >= 0.5) ? other : this;
 }
 
-const _display = 'Manrope';
-const _body = 'NunitoSans';
+extension FlowThemeX on BuildContext {
+  FlowPalette get flow => Theme.of(this).extension<FlowPalette>() ?? FlowPalette.light;
+  TextTheme get text => Theme.of(this).textTheme;
+}
+
+/// Manrope cho tiêu đề, nút, nhãn; Nunito Sans cho nội dung mô tả.
+const String flowFont = 'Manrope';
+const String flowBodyFont = 'NunitoSans';
 
 ThemeData buildTheme(Brightness brightness) {
-  final dark = brightness == Brightness.dark;
-  final bg = dark ? const Color(0xFF0F1B2D) : Brand.ice;
-  final surface = dark ? const Color(0xFF172840) : Colors.white;
-  final surfaceHigh = dark ? const Color(0xFF1F3350) : const Color(0xFFEAF2FF);
-  final text = dark ? const Color(0xFFE8EEF8) : Brand.navy;
-  final sub = dark ? const Color(0xFF9FB0C7) : Brand.slate;
-  final line = dark ? const Color(0xFF263B59) : const Color(0xFFE3EAF6);
-  final primary = dark ? const Color(0xFF5AAEFF) : Brand.blue;
-
-  final scheme =
-      ColorScheme.fromSeed(seedColor: Brand.blue, brightness: brightness)
-          .copyWith(
-    primary: primary,
-    onPrimary: dark ? const Color(0xFF06213D) : Colors.white,
-    primaryContainer: surfaceHigh,
-    onPrimaryContainer:
-        dark ? const Color(0xFFBFDDFF) : const Color(0xFF14518F),
-    secondary: Brand.yellow,
-    onSecondary: Brand.navy,
-    secondaryContainer:
-        dark ? const Color(0xFF3A3217) : const Color(0xFFFFF3CC),
-    onSecondaryContainer:
-        dark ? const Color(0xFFFFE9A6) : const Color(0xFF6B5200),
-    tertiary: Brand.mint,
-    onTertiary: Brand.navy,
-    tertiaryContainer: dark ? const Color(0xFF163A33) : const Color(0xFFDDF6EE),
-    onTertiaryContainer:
-        dark ? const Color(0xFFB4EBD9) : const Color(0xFF0F5A45),
-    surface: surface,
-    onSurface: text,
-    onSurfaceVariant: sub,
-    surfaceContainerLowest: bg,
-    surfaceContainerLow: surface,
-    surfaceContainer: surface,
-    surfaceContainerHigh: surfaceHigh,
-    surfaceContainerHighest: surfaceHigh,
-    outline: sub,
-    outlineVariant: line,
-    error: FlowColors.alert,
+  final p = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
+  final klass = p.base(Tone.klass);
+  final scheme = ColorScheme.fromSeed(seedColor: FlowColors.klass, brightness: brightness).copyWith(
+    primary: klass,
+    onPrimary: p.onAccent,
+    primaryContainer: p.soft(Tone.klass),
+    onPrimaryContainer: p.strong(Tone.klass),
+    secondary: p.base(Tone.group),
+    error: p.base(Tone.alert),
+    surface: p.paper,
+    onSurface: p.ink,
+    onSurfaceVariant: p.ink2,
+    surfaceContainerLowest: p.surface,
+    surfaceContainerLow: p.surface,
+    surfaceContainer: p.surface2,
+    surfaceContainerHigh: p.surface2,
+    surfaceContainerHighest: p.surface3,
+    outline: p.ink3,
+    outlineVariant: p.line,
   );
-
-  final base = ThemeData(
-      useMaterial3: true, colorScheme: scheme, brightness: brightness);
-  final t = base.textTheme
-      .apply(fontFamily: _body, bodyColor: text, displayColor: text);
-  TextStyle d(TextStyle? s, FontWeight w) => (s ?? const TextStyle())
-      .copyWith(fontFamily: _display, fontWeight: w, color: text);
-  final textTheme = t.copyWith(
-    displayLarge: d(t.displayLarge, FontWeight.w800),
-    displayMedium: d(t.displayMedium, FontWeight.w800),
-    displaySmall: d(t.displaySmall, FontWeight.w800),
-    headlineLarge: d(t.headlineLarge, FontWeight.w800),
-    headlineMedium: d(t.headlineMedium, FontWeight.w800),
-    headlineSmall: d(t.headlineSmall, FontWeight.w800),
-    titleLarge: d(t.titleLarge, FontWeight.w700),
-    titleMedium: d(t.titleMedium, FontWeight.w700),
-    titleSmall: d(t.titleSmall, FontWeight.w600),
-    labelLarge: d(t.labelLarge, FontWeight.w600),
-    labelMedium: d(t.labelMedium, FontWeight.w600),
-    labelSmall: d(t.labelSmall, FontWeight.w600),
-    bodyMedium: t.bodyMedium?.copyWith(fontWeight: FontWeight.w400),
-    bodySmall: t.bodySmall?.copyWith(color: sub),
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: flowFont, brightness: brightness);
+  final tt = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink, fontFamily: flowFont);
+  final textTheme = tt.copyWith(
+    headlineSmall: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
+    titleLarge: tt.titleLarge?.copyWith(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.25),
+    titleMedium: tt.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3),
+    titleSmall: tt.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.3),
+    bodyLarge: tt.bodyLarge?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400),
+    bodyMedium: tt.bodyMedium?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400, fontSize: 14, height: 1.45),
+    bodySmall: tt.bodySmall?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400, fontSize: 12.5, color: p.ink2, height: 1.4),
+    labelSmall: tt.labelSmall?.copyWith(fontSize: 11.5, color: p.ink2),
   );
-
-  const pill = StadiumBorder();
-  final cardShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(20),
-    side: BorderSide(color: line),
-  );
-
+  final rounded20 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
   return base.copyWith(
-    scaffoldBackgroundColor: bg,
     textTheme: textTheme,
-    primaryTextTheme: textTheme,
-    dividerTheme: DividerThemeData(color: line, space: 1),
+    scaffoldBackgroundColor: p.paper,
+    canvasColor: p.paper,
+    dividerColor: p.line,
+    extensions: [p],
+    dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: bg,
+      backgroundColor: p.paper,
+      foregroundColor: p.ink,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       elevation: 0,
       centerTitle: false,
-      iconTheme: IconThemeData(color: text),
-      titleTextStyle: textTheme.titleLarge
-          ?.copyWith(fontSize: 22, fontWeight: FontWeight.w800),
+      titleTextStyle: TextStyle(fontFamily: flowFont, fontSize: 19, fontWeight: FontWeight.w600, color: p.ink),
     ),
     cardTheme: CardThemeData(
-      color: surface,
+      color: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: cardShape,
-    ),
-    listTileTheme: ListTileThemeData(
-      iconColor: sub,
-      titleTextStyle:
-          textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-      subtitleTextStyle: textTheme.bodySmall,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.line)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      shadowColor: Colors.black26,
+      indicatorColor: p.soft(Tone.klass),
       height: 72,
-      indicatorColor: surfaceHigh,
-      indicatorShape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? primary : sub, size: 24)),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) =>
-          textTheme.labelSmall!.copyWith(
-              fontSize: 12,
-              color: s.contains(WidgetState.selected) ? primary : sub,
-              fontWeight: s.contains(WidgetState.selected)
-                  ? FontWeight.w700
-                  : FontWeight.w600)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontFamily: flowFont,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? p.ink : p.ink2,
+          )),
+      iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.strong(Tone.klass) : p.ink2)),
+    ),
+    navigationDrawerTheme: NavigationDrawerThemeData(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: p.soft(Tone.klass),
+    ),
+    drawerTheme: DrawerThemeData(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(24))),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: primary,
-      foregroundColor: scheme.onPrimary,
+      backgroundColor: klass,
+      foregroundColor: p.onAccent,
       elevation: 3,
-      extendedTextStyle: textTheme.labelLarge
-          ?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.w700),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      extendedTextStyle: const TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: 14.5),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: primary,
-        foregroundColor: scheme.onPrimary,
-        minimumSize: const Size(64, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        shape: pill,
-        textStyle: textTheme.labelLarge
-            ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-      ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: primary,
-        foregroundColor: scheme.onPrimary,
-        elevation: 0,
-        minimumSize: const Size(64, 48),
-        shape: pill,
-        textStyle: textTheme.labelLarge
-            ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: primary,
-        minimumSize: const Size(64, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        side: BorderSide(
-            color: dark ? line : const Color(0xFFCFE3FB), width: 1.5),
-        shape: pill,
-        textStyle: textTheme.labelLarge
-            ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        shape: const StadiumBorder(),
+        foregroundColor: p.strong(Tone.klass),
+        side: BorderSide(color: p.line),
+        textStyle: const TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: primary,
-        shape: pill,
-        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        minimumSize: const Size(48, 44),
+        foregroundColor: p.strong(Tone.klass),
+        textStyle: const TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        backgroundColor: surface,
-        foregroundColor: sub,
-        selectedBackgroundColor: surfaceHigh,
-        selectedForegroundColor: primary,
-        side: BorderSide(color: line),
-        textStyle: textTheme.labelLarge,
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: surface,
-      selectedColor: surfaceHigh,
-      side: BorderSide(color: line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: textTheme.labelMedium,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: line)),
-      enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: line)),
-      focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: primary, width: 2)),
-      labelStyle: textTheme.bodyMedium?.copyWith(color: sub),
-      hintStyle: textTheme.bodyMedium?.copyWith(color: sub),
+      fillColor: p.surface,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      labelStyle: TextStyle(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.line)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.line)),
+      focusedBorder:
+          OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: klass, width: 2)),
+    ),
+    switchTheme: SwitchThemeData(
+      trackColor:
+          WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.base(Tone.group) : p.surface3),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onAccent : p.ink3),
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.base(Tone.group) : null),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: p.ink,
+      contentTextStyle: TextStyle(fontFamily: flowFont, color: p.paper, fontSize: 13.5),
+      actionTextColor: p.snackAction,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      dragHandleColor: p.ink3,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFF2A4163) : Brand.navy,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    listTileTheme: ListTileThemeData(iconColor: p.ink2, minVerticalPadding: 10),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: klass, linearTrackColor: p.surface3),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: p.surface,
+      selectedColor: p.soft(Tone.klass),
+      side: BorderSide(color: p.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      labelStyle: TextStyle(fontFamily: flowFont, color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : sub),
-      trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Brand.mint : surfaceHigh),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-    ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: primary,
-      linearTrackColor: surfaceHigh,
-      linearMinHeight: 8,
-      borderRadius: const BorderRadius.all(Radius.circular(4)),
-    ),
-    drawerTheme: DrawerThemeData(
-      backgroundColor: surface,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.horizontal(right: Radius.circular(28))),
-    ),
+    popupMenuTheme: PopupMenuThemeData(color: p.surface, surfaceTintColor: Colors.transparent, shape: rounded20),
+    expansionTileTheme: ExpansionTileThemeData(shape: rounded20, collapsedShape: rounded20),
   );
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="myflow_widget_surface">#FFFFFFFF</color>
+    <color name="myflow_widget_ink">#FF1C2430</color>
+    <color name="myflow_widget_ink2">#FF556074</color>
+    <color name="myflow_widget_ink3">#FF8590A3</color>
+    <color name="myflow_widget_klass">#FF2F6FEB</color>
+    <color name="myflow_widget_deadline">#FFA65A0B</color>
+    <color name="myflow_widget_alert">#FFB23232</color>
+    <string name="myflow_widget_description">Lớp hoặc ca kế tiếp, phòng mới nếu vừa đổi</string>
+</resources>

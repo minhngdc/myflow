@@ -4,6 +4,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/models.dart';
 
+/// Sắc thái theo loại: xanh dương buổi học, xanh ngọc ca làm, cam thi, xanh lá nhóm, tím sự kiện.
+Tone kindTone(EventKind k) {
+  switch (k) {
+    case EventKind.klass:
+      return Tone.klass;
+    case EventKind.shift:
+      return Tone.shift;
+    case EventKind.exam:
+      return Tone.deadline;
+    case EventKind.meeting:
+      return Tone.group;
+    case EventKind.event:
+      return Tone.suggest;
+  }
+}
+
 Color kindColor(EventKind k) {
   switch (k) {
     case EventKind.klass:
@@ -24,7 +40,7 @@ IconData kindIcon(EventKind k) {
     case EventKind.klass:
       return LucideIcons.graduationCap;
     case EventKind.shift:
-      return LucideIcons.briefcase;
+      return LucideIcons.coffee;
     case EventKind.exam:
       return LucideIcons.squarePen;
     case EventKind.meeting:

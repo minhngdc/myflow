@@ -6,7 +6,7 @@ class AppDb {
   AppDb._(this.db);
   final Database db;
 
-  static const int version = 2;
+  static const int version = 3;
 
   static Future<AppDb> open() async {
     final dir = await getDatabasesPath();
@@ -20,10 +20,18 @@ class AppDb {
         for (final s in schemaV2) {
           await db.execute(s);
         }
+        for (final s in schemaV3) {
+          await db.execute(s);
+        }
       },
       onUpgrade: (db, from, to) async {
         if (from < 2) {
           for (final s in schemaV2) {
+            await db.execute(s);
+          }
+        }
+        if (from < 3) {
+          for (final s in schemaV3) {
             await db.execute(s);
           }
         }
@@ -81,8 +89,34 @@ class AppDb {
     'CREATE INDEX idx_external_busy_time ON external_busy(start_at, end_at)',
   ];
 
+  /// Bản 3: dự án nhóm (D1, D2), loại nhóm (C6, C9), lời nhờ đổi ca gắn lời hỏi.
+  static const List<String> schemaV3 = [
+    '''CREATE TABLE projects(
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, team_id TEXT, due_at INTEGER NOT NULL,
+      course TEXT, source_id TEXT, created_at INTEGER NOT NULL)''',
+    'ALTER TABLE tasks ADD COLUMN project_id TEXT',
+    'ALTER TABLE tasks ADD COLUMN assignee TEXT',
+    'ALTER TABLE tasks ADD COLUMN offset_days INTEGER',
+    'CREATE INDEX idx_tasks_project ON tasks(project_id)',
+    "ALTER TABLE teams ADD COLUMN kind TEXT NOT NULL DEFAULT 'group'",
+    'ALTER TABLE swap_requests ADD COLUMN ask_id TEXT',
+  ];
+
   static const List<String> tables = [
-    'sources', 'extractions', 'events', 'event_exceptions', 'tasks', 'teams', 'members', 'asks', 'replies', 'settings',
-    'issued_codes', 'ask_options', 'swap_requests', 'external_busy',
+    'sources',
+    'extractions',
+    'events',
+    'event_exceptions',
+    'tasks',
+    'teams',
+    'members',
+    'asks',
+    'replies',
+    'settings',
+    'issued_codes',
+    'ask_options',
+    'swap_requests',
+    'external_busy',
+    'projects',
   ];
 }

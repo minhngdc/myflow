@@ -4,7 +4,7 @@ class Conflict {
   const Conflict(this.a, this.b, this.reason, {this.needMin});
   final Occurrence a;
   final Occurrence b;
-  final String reason; // overlap | travel
+  final String reason; // overlap | travel | meeting
   final int? needMin;
 }
 
@@ -38,6 +38,20 @@ class ConflictDetector {
             out.add(Conflict(a, b, 'travel', needMin: need));
           }
         }
+      }
+    }
+    return out;
+  }
+
+  /// C8: buổi hẹn nhóm đã chốt bị lịch mới của mình đè lên (ca mới, học bù…).
+  /// Trả về cặp (buổi hẹn, việc đè).
+  static List<Conflict> meetingClashes(List<Occurrence> occ) {
+    final meetings = occ.where((o) => o.event.kind == EventKind.meeting && o.event.teamId != null).toList();
+    final out = <Conflict>[];
+    for (final m in meetings) {
+      for (final o in occ) {
+        if (identical(o, m) || o.event.id == m.event.id) continue;
+        if (o.start.isBefore(m.end) && m.start.isBefore(o.end)) out.add(Conflict(m, o, 'meeting'));
       }
     }
     return out;

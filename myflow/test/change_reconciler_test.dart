@@ -67,4 +67,24 @@ void main() {
     expect(choices, hasLength(2));
     expect(choices.first.event.id, 'ktl');
   });
+
+  test('một tin có dời phòng, nghỉ và học bù → ba thay đổi đúng buổi', () {
+    final anchor = DateTime(2026, 10, 5, 8, 12);
+    const text = 'Kinh tế lượng: buổi thứ 2 hôm nay (5/10) chuyển sang phòng B2-402. '
+        'Thứ 2 tuần sau (12/10) lớp nghỉ, học bù sáng CN 18/10, tiết 1-3, phòng N2-201.';
+    final ns = r.parseNotices(text, anchor, parser);
+    expect(ns.map((n) => n.action), [ChangeAction.move, ChangeAction.cancel, ChangeAction.extra]);
+    expect(ns[0].newLocation, 'B2-402');
+    expect(ns[1].date, DateTime(2026, 10, 12));
+    expect(ns[2].date, DateTime(2026, 10, 18));
+    expect(ns[2].newLocation, 'N2-201');
+
+    final occ = expandOccurrences([ktl, vm], const [], DateTime(2026, 9, 28), DateTime(2026, 10, 26));
+    final cancel = r.reconcile(ns[1], occ);
+    expect(cancel.accepted, isTrue);
+    expect(cancel.match!.start, DateTime(2026, 10, 12, 7));
+    final scores = r.table(ns[1], occ);
+    expect(scores.first.sameDate, 1.0);
+    expect(scores.first.total, greaterThan(scores[1].total));
+  });
 }

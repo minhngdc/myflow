@@ -1,8 +1,12 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'text_normalize.dart';
 
 enum DocType { timetable, exam, deadline, change, shift, event, other }
+
+DocType docTypeFromName(String? name) =>
+    DocType.values.firstWhere((type) => type.name == name, orElse: () => DocType.other);
 
 String docTypeLabel(DocType t) {
   switch (t) {
@@ -37,7 +41,20 @@ class DocClassifier {
   final Map<DocType, Map<String, double>> w;
 
   static const Map<DocType, List<String>> keywords = {
-    DocType.timetable: ['thu 2', 'thu 3', 'thu 4', 'thu 5', 'thu 6', 'thu 7', 'chu nhat', 'tiet', 'phong', 'hoc phan', 'ma lop', 'thoi khoa bieu'],
+    DocType.timetable: [
+      'thu 2',
+      'thu 3',
+      'thu 4',
+      'thu 5',
+      'thu 6',
+      'thu 7',
+      'chu nhat',
+      'tiet',
+      'phong',
+      'hoc phan',
+      'ma lop',
+      'thoi khoa bieu'
+    ],
     DocType.exam: ['lich thi', 'ca thi', 'sbd', 'so bao danh', 'phong thi', 'hinh thuc thi'],
     DocType.deadline: ['han nop', 'deadline', 'nop bai', '23h59', 'bai tap', 'tieu luan', 'quiz'],
     DocType.change: ['nghi hoc', 'doi phong', 'doi lich', 'hoc bu', 'doi sang', 'chuyen sang', 'tam hoan', 'huy buoi'],
@@ -55,6 +72,34 @@ class DocClassifier {
     m[DocType.deadline]!['f_time'] = 0.3;
     m[DocType.event]!['f_date'] = 0.3;
     return m;
+  }
+
+  /// Serialises learned weights for the local `clf_weights` setting.
+  String encodeWeights() => jsonEncode({
+        for (final entry in w.entries) entry.key.name: entry.value,
+      });
+
+  /// Restores learned weights while retaining defaults for missing/corrupt values.
+  static Map<DocType, Map<String, double>> decodeWeights(String? raw) {
+    final result = defaultWeights();
+    if (raw == null || raw.isEmpty) return result;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return result;
+      for (final entry in decoded.entries) {
+        final type = docTypeFromName(entry.key.toString());
+        if (type == DocType.other || entry.value is! Map) continue;
+        final learned = <String, double>{};
+        for (final weight in (entry.value as Map).entries) {
+          final value = weight.value;
+          if (value is num) learned[weight.key.toString()] = value.toDouble();
+        }
+        if (learned.isNotEmpty) result[type] = learned;
+      }
+    } catch (_) {
+      // A malformed setting must never prevent image capture.
+    }
+    return result;
   }
 
   Map<String, double> features(String text) {
