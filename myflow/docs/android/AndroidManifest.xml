@@ -48,6 +48,18 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <!-- MyFlow: widget màn hình chính (F5). Kèm MyFlowWidgetProvider.kt, res/layout/myflow_widget.xml,
+             res/xml/myflow_widget_info.xml -->
+        <receiver
+            android:name=".MyFlowWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/myflow_widget_info" />
+        </receiver>
         <meta-data android:name="flutterEmbedding" android:value="2" />
     </application>
 </manifest>

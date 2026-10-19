@@ -1,45 +1,165 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme.dart';
+import '../../core/time_utils.dart';
+import '../../domain/period_table.dart';
+import '../../domain/quick_parser.dart';
+import '../../domain/vn_datetime_parser.dart';
 import '../../state/providers.dart';
+import '../review/review_screen.dart';
+import '../widgets/ui.dart';
 
-/// Gõ nhanh (A5): một câu tự nhiên thành một việc có hạn.
-Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref) async {
-  final text = TextEditingController();
-  final est = TextEditingController(text: '60');
+const _examples = [
+  'mai 7h tối họp nhóm ở thư viện',
+  'CN tuần sau tiết 1-3 học bù KTL',
+  'thứ 6 này 23h59 nộp tiểu luận'
+];
+
+Tone _toneOf(QuickKind k) => switch (k) {
+      QuickKind.task || QuickKind.exam => Tone.deadline,
+      QuickKind.meeting => Tone.group,
+      QuickKind.klass => Tone.klass,
+      QuickKind.event => Tone.suggest,
+    };
+
+IconData _iconOf(QuickKind k) => switch (k) {
+      QuickKind.task => Icons.assignment_outlined,
+      QuickKind.exam => Icons.edit_note,
+      QuickKind.meeting => Icons.groups_outlined,
+      QuickKind.klass => Icons.school_outlined,
+      QuickKind.event => Icons.event_outlined,
+    };
+
+/// Gõ nhanh (A5): gõ như nhắn tin, app hiểu ngày giờ tiếng Việt ngay trên máy rồi đưa vào hộp duyệt.
+Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? initial}) async {
   final messenger = ScaffoldMessenger.of(context);
-  await showModalBottomSheet<void>(
+  final navigator = Navigator.of(context);
+  final data = await ref.read(appDataProvider.future);
+  if (!context.mounted) return;
+  final added = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Gõ nhanh', style: Theme.of(ctx).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          TextField(
-            controller: text,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'Ví dụ: Nộp tiểu luận thứ 6 23h59'),
-          ),
-          TextField(
-            controller: est,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Ước lượng thời gian làm (phút)'),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () async {
-              final ok = await ref.read(captureProvider).quickAddTask(text.text, int.tryParse(est.text) ?? 60);
-              if (ctx.mounted) Navigator.pop(ctx);
-              messenger.showSnackBar(SnackBar(content: Text(ok ? 'Đã thêm vào Việc' : 'Bạn chưa nhập nội dung')));
-            },
-            child: const Text('Thêm vào Việc'),
-          ),
-        ],
-      ),
-    ),
+    builder: (ctx) =>
+        _QuickAdd(periods: data.periods, initial: initial, onSave: (t) => ref.read(captureProvider).fromQuick(t)),
   );
+  if (added == true) {
+    messenger.showSnackBar(SnackBar(
+      content: const Text('Đã thêm vào hộp duyệt'),
+      action: SnackBarAction(
+        label: 'Mở',
+        onPressed: () => navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen())),
+      ),
+    ));
+  }
+}
+
+class _QuickAdd extends StatefulWidget {
+  const _QuickAdd({required this.periods, required this.onSave, this.initial});
+  final PeriodTable periods;
+  final Future<Object?> Function(String) onSave;
+  final String? initial;
+
+  @override
+  State<_QuickAdd> createState() => _QuickAddState();
+}
+
+class _QuickAddState extends State<_QuickAdd> {
+  late final TextEditingController _text = TextEditingController(text: widget.initial ?? '');
+  late final QuickParser _parser = QuickParser(VnDateTimeParser(periods: widget.periods));
+  final DateTime _anchor = DateTime.now();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final txt = _text.text.trim();
+    final r = txt.isEmpty ? null : _parser.parse(txt, _anchor);
+    final s = r?.start;
+    return Padding(
+      padding: EdgeInsets.only(left: 20, right: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Gõ nhanh', style: context.text.titleLarge),
+            Muted('Neo theo: ${weekdayName(_anchor)} ${dmy(_anchor)}, ${hm(_anchor)}'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _text,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(hintText: 'Ví dụ: thứ 6 này 14h nộp báo cáo Marketing'),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final e in _examples)
+                PillButton(
+                  label: e,
+                  onTap: () => setState(() {
+                    _text.text = e;
+                    _text.selection = TextSelection.collapsed(offset: e.length);
+                  }),
+                ),
+            ]),
+            const SectionHeader('App hiểu được'),
+            FlowCard(
+              margin: EdgeInsets.zero,
+              child: r == null
+                  ? const Muted('Gõ một câu, app sẽ đoán loại mục, tên, ngày và giờ.')
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          ToneChip(quickKindLabel(r.kind), icon: _iconOf(r.kind), tone: _toneOf(r.kind)),
+                          const Spacer(),
+                          Text('tin cậy ${r.confidence.toStringAsFixed(2).replaceAll('.', ',')}',
+                              style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: p.ink2)),
+                        ]),
+                        const SizedBox(height: 8),
+                        Text(r.title, style: context.text.titleMedium),
+                        const SizedBox(height: 6),
+                        KvList([
+                          (
+                            r.isTask ? 'Hạn' : 'Ngày',
+                            s == null ? 'Chưa rõ, app sẽ hỏi lại' : '${weekdayName(s)}, ${dmy(s)}',
+                          ),
+                          (
+                            'Giờ',
+                            s == null || !r.hasTime
+                                ? (r.isTask && s != null ? '23:59 (cuối ngày)' : '—')
+                                : '${hm(s)}${r.end != null ? '–${hm(r.end!)}' : ''}'
+                          ),
+                          if (r.location != null) ('Ở đâu', r.location!),
+                        ]),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 12),
+            ToneButton(
+              label: 'Thêm vào hộp duyệt',
+              icon: Icons.add_task,
+              expand: true,
+              onPressed: txt.isEmpty || _saving
+                  ? null
+                  : () async {
+                      setState(() => _saving = true);
+                      await widget.onSave(txt);
+                      if (context.mounted) Navigator.pop(context, true);
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

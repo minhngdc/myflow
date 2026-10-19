@@ -3,24 +3,45 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../domain/availability_codec.dart';
 
-/// Bản đồ giờ rảnh chung (C4): ô càng đậm càng nhiều người rảnh.
+/// Bản đồ giờ rảnh chung (C4): ô càng đậm càng nhiều người rảnh. Chạm vào ô để Hỏi giờ đúng vùng đó.
 class AvailabilityHeatmap extends StatelessWidget {
-  const AvailabilityHeatmap({super.key, required this.heat, this.cellHeight = 9});
+  const AvailabilityHeatmap({
+    super.key,
+    required this.heat,
+    this.cellHeight = 9,
+    this.onTap,
+    this.selected,
+    this.people,
+    this.busyMode = false,
+  });
   final List<double> heat; // 210 giá trị 0..1
   final double cellHeight;
+  final void Function(int day, int slot)? onTap;
+  final (int, int)? selected;
+
+  /// Tổng số người để đọc ra "3/5 rảnh" cho trình đọc màn hình.
+  final int? people;
+
+  /// Xem trước mã lịch của chính mình: ô xám là bận.
+  final bool busyMode;
 
   static const _days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   @override
   Widget build(BuildContext context) {
     const n = WeekAvailability.slotsPerDay;
-    final theme = Theme.of(context);
+    final p = context.flow;
     return Column(
       children: [
         Row(
           children: [
-            const SizedBox(width: 32),
-            for (final d in _days) Expanded(child: Center(child: Text(d, style: theme.textTheme.labelSmall))),
+            const SizedBox(width: 30),
+            for (final d in _days)
+              Expanded(
+                child: Center(
+                  child: Text(d, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.ink2)),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 4),
@@ -28,24 +49,49 @@ class AvailabilityHeatmap extends StatelessWidget {
           Row(
             children: [
               SizedBox(
-                width: 32,
-                height: cellHeight,
+                width: 30,
+                height: cellHeight + 2,
                 child: s % 4 == 0
-                    ? Text('${7 + s ~/ 2}h', style: theme.textTheme.labelSmall?.copyWith(fontSize: 8))
+                    ? Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 3),
+                          child: Text('${7 + s ~/ 2}h', style: TextStyle(fontSize: 9, height: 1, color: p.ink3)),
+                        ),
+                      )
                     : null,
               ),
               for (var d = 0; d < 7; d++)
                 Expanded(
-                  child: Container(
-                    height: cellHeight,
-                    margin: const EdgeInsets.all(0.5),
-                    color: FlowColors.group.withValues(alpha: 0.08 + 0.85 * heat[d * n + s]),
+                  child: Semantics(
+                    button: onTap != null,
+                    label: '${_days[d]} ${7 + s ~/ 2}:${s.isOdd ? '30' : '00'}: '
+                        '${people == null ? '${(heat[d * n + s] * 100).round()}%' : '${(heat[d * n + s] * people!).round()}/$people'} rảnh',
+                    child: GestureDetector(
+                      onTap: onTap == null ? null : () => onTap!(d, s),
+                      child: Container(
+                        height: cellHeight,
+                        margin: const EdgeInsets.all(1),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(2),
+                          color: busyMode
+                              ? (heat[d * n + s] < 0.5 ? p.ink3 : p.soft(Tone.group))
+                              : Color.lerp(p.surface2, p.base(Tone.group), heat[d * n + s]),
+                          border: selected != null && selected!.$1 == d && selected!.$2 == s
+                              ? Border.all(color: p.ink, width: 2)
+                              : null,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
             ],
           ),
         const SizedBox(height: 6),
-        Text('Ô đậm: nhiều người rảnh. Ô nhạt: ít người rảnh.', style: theme.textTheme.bodySmall),
+        Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+          Text(busyMode ? 'Xám: bận' : 'Nhạt: ít người rảnh', style: TextStyle(fontSize: 11, color: p.ink2)),
+          Text(busyMode ? 'Xanh nhạt: rảnh' : 'Đậm: cả nhóm rảnh', style: TextStyle(fontSize: 11, color: p.ink2)),
+        ]),
       ],
     );
   }

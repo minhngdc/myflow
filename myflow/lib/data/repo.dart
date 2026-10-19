@@ -22,10 +22,13 @@ class Repo {
   Future<AppData> loadAll() async {
     final events = (await _db.query('events')).map((m) => CalEvent.fromMap(m)).toList();
     final exceptions = (await _db.query('event_exceptions')).map((m) => EventException.fromMap(m)).toList();
-    final tasks = (await _db.query('tasks', orderBy: 'due_at IS NULL, due_at')).map((m) => TaskItem.fromMap(m)).toList();
-    final pending = (await _db.query('extractions', where: 'state = ?', whereArgs: ['pending'], orderBy: 'confidence ASC'))
-        .map((m) => Extraction.fromMap(m))
-        .toList();
+    final tasks =
+        (await _db.query('tasks', orderBy: 'due_at IS NULL, due_at')).map((m) => TaskItem.fromMap(m)).toList();
+    final pending =
+        (await _db.query('extractions', where: 'state = ?', whereArgs: ['pending'], orderBy: 'confidence ASC'))
+            .map((m) => Extraction.fromMap(m))
+            .toList();
+    final projects = (await _db.query('projects', orderBy: 'due_at')).map((m) => Project.fromMap(m)).toList();
     return AppData(
       events: events,
       exceptions: exceptions,
@@ -33,6 +36,7 @@ class Repo {
       pending: pending,
       teams: await loadTeams(),
       settings: await settings(),
+      projects: projects,
     );
   }
 
@@ -46,6 +50,7 @@ class Repo {
         id: id,
         name: t['name'] as String,
         myRole: t['my_role'] as String? ?? 'member',
+        kind: t['kind'] as String? ?? 'group',
         members: memberRows.where((m) => m['team_id'] == id).map((m) => Member.fromMap(m)).toList(),
         asks: askRows.where((a) => a['team_id'] == id).map((a) => AskRecord.fromMap(a)).toList(),
       );
@@ -68,12 +73,21 @@ class Repo {
   Future<void> deleteTask(String id) => _db.delete('tasks', where: 'id = ?', whereArgs: [id]);
 
   // ---- Nguồn và mục trích được ----
-  Future<void> insertSource(SourceDoc s) => _db.insert('sources', s.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> insertSource(SourceDoc s) =>
+      _db.insert('sources', s.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<SourceDoc?> getSource(String id) async {
     final rows = await _db.query('sources', where: 'id = ?', whereArgs: [id], limit: 1);
     return rows.isEmpty ? null : SourceDoc.fromMap(rows.first);
   }
+
+  Future<List<SourceDoc>> sources({int limit = 50}) async =>
+      (await _db.query('sources', orderBy: 'anchor_at DESC', limit: limit)).map((m) => SourceDoc.fromMap(m)).toList();
+
+  Future<List<Extraction>> extractionsOf(String sourceId) async =>
+      (await _db.query('extractions', where: 'source_id = ?', whereArgs: [sourceId], orderBy: 'created_at'))
+          .map((m) => Extraction.fromMap(m))
+          .toList();
 
   Future<void> insertExtraction(Extraction x) =>
       _db.insert('extractions', x.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -83,19 +97,71 @@ class Repo {
       _db.update('extractions', {'state': state}, where: 'id = ?', whereArgs: [id]);
 
   // ---- Nhóm ----
-  Future<void> insertTeam(String id, String name, {String role = 'organizer'}) => _db.insert(
+  Future<void> insertTeam(String id, String name, {String role = 'organizer', String kind = 'group'}) => _db.insert(
         'teams',
-        {'id': id, 'name': name, 'my_role': role, 'created_at': DateTime.now().millisecondsSinceEpoch},
+        {'id': id, 'name': name, 'my_role': role, 'kind': kind, 'created_at': DateTime.now().millisecondsSinceEpoch},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+
+  Future<void> updateTeam(String id, String name, String kind) =>
+      _db.update('teams', {'name': name, 'kind': kind}, where: 'id = ?', whereArgs: [id]);
+
+  Future<void> deleteTeam(String id) async {
+    await _db.delete('members', where: 'team_id = ?', whereArgs: [id]);
+    final asks = await _db.query('asks', columns: ['id'], where: 'team_id = ?', whereArgs: [id]);
+    for (final a in asks) {
+      await _db.delete('replies', where: 'ask_id = ?', whereArgs: [a['id']]);
+    }
+    await _db.delete('asks', where: 'team_id = ?', whereArgs: [id]);
+    await _db.delete('teams', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ---- Dự án nhóm ----
+  Future<void> upsertProject(Project p) =>
+      _db.insert('projects', p.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<void> deleteProject(String id) async {
+    await _db.delete('tasks', where: 'project_id = ?', whereArgs: [id]);
+    await _db.delete('projects', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ---- Nhờ đổi ca ----
+  Future<void> insertSwapRequest({
+    required String id,
+    required String teamId,
+    required String title,
+    required DateTime start,
+    required DateTime end,
+    required String askId,
+  }) =>
+      _db.insert(
+          'swap_requests',
+          {
+            'id': id,
+            'team_id': teamId,
+            'title': title,
+            'ask_id': askId,
+            'start_at': start.millisecondsSinceEpoch,
+            'end_at': end.millisecondsSinceEpoch,
+            'created_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<List<IssuedCode>> issuedCodes() async =>
+      (await _db.query('issued_codes', orderBy: 'created_at DESC')).map((m) => IssuedCode.fromMap(m)).toList();
   Future<void> upsertMember(Member m) => _db.insert('members', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   Future<void> deleteMember(String id) => _db.delete('members', where: 'id = ?', whereArgs: [id]);
 
-  Future<void> issueCode(String code, {String? teamId, required String level, required DateTime expires}) =>
-      _db.insert('issued_codes', {
-        'code': code, 'team_id': teamId, 'share_level': level,
-        'expires_at': expires.millisecondsSinceEpoch, 'created_at': DateTime.now().millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> issueCode(String code, {String? teamId, required String level, required DateTime expires}) => _db.insert(
+      'issued_codes',
+      {
+        'code': code,
+        'team_id': teamId,
+        'share_level': level,
+        'expires_at': expires.millisecondsSinceEpoch,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<Map<String, Object?>?> issuedCode(String code) async {
     final rows = await _db.query('issued_codes', where: 'code = ?', whereArgs: [code], limit: 1);
@@ -149,6 +215,8 @@ class Repo {
     }
     return const JsonEncoder.withIndent('  ').convert(out);
   }
+
+  Future<void> deleteExtraction(String id) => _db.delete('extractions', where: 'id = ?', whereArgs: [id]);
 
   Future<void> clearAll({bool keepSettings = true}) async {
     for (final t in AppDb.tables) {

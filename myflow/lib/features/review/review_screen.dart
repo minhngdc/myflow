@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../widgets/ui.dart';
 import 'edit_extraction_dialog.dart';
 import 'review_card.dart';
 
-/// Hộp Duyệt nhanh (A4): vuốt phải nhận, trái bỏ, lên để sửa.
+/// Hộp Duyệt nhanh (A4): vuốt phải nhận, trái bỏ, lên để sửa. Mục kém chắc chắn hiện trước,
+/// mục dưới ngưỡng tin cậy không bao giờ tự ghi. Mọi thao tác hoàn tác được.
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
@@ -19,18 +21,16 @@ class ReviewScreen extends ConsumerStatefulWidget {
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   final CardSwiperController _controller = CardSwiperController();
   List<Extraction>? _items; // giữ cố định danh sách trong lúc vuốt
-  List<CalEvent> _events = const [];
+  int _index = 0;
+  int _accepted = 0;
   bool _finished = false;
+  int _swiperKey = 0;
+  final List<(Extraction, bool)> _log = [];
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  void _snack(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<bool> _onSwipe(int previousIndex, int? currentIndex, CardSwiperDirection direction) async {
@@ -39,126 +39,236 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final x = items[previousIndex];
     final capture = ref.read(captureProvider);
     final repo = await ref.read(repoProvider.future);
+    final data = await ref.read(appDataProvider.future);
 
     if (direction == CardSwiperDirection.left) {
-      await repo.setExtractionState(x.id, 'rejected');
+      await capture.reject(x);
+      _done(x, false, currentIndex);
+      _snack('Đã bỏ “${_title(x)}”', x);
       return true;
     }
     if (direction == CardSwiperDirection.top) {
       if (!mounted) return false;
-      final edited = await showEditExtractionDialog(context, x, _events);
+      final edited = await showEditExtractionDialog(context, x, data.events, periods: data.periods);
       if (edited == null) return false;
       await repo.updateExtraction(edited);
       final err = await capture.apply(edited);
       if (err != null) {
-        _snack(err);
+        if (mounted) showFlowSnack(context, err);
         return false;
       }
+      items[previousIndex] = edited;
+      _done(edited, true, currentIndex);
+      _snack('Đã nhận “${_title(edited)}” (đã sửa)', edited);
       return true;
     }
     if (direction == CardSwiperDirection.right) {
       final err = await capture.apply(x);
       if (err != null) {
-        _snack(err);
+        if (mounted) showFlowSnack(context, err);
         return false;
       }
+      _done(x, true, currentIndex);
+      _snack('Đã nhận “${_title(x)}”', x);
       return true;
     }
     return false;
   }
 
+  void _done(Extraction x, bool accepted, int? next) {
+    _log.add((x, accepted));
+    if (accepted) _accepted++;
+    _index = next ?? (_items?.length ?? 0);
+  }
+
+  String _title(Extraction x) => (x.payload['title'] ?? x.payload['event_title'] ?? 'mục') as String;
+
+  void _snack(String msg, Extraction x) {
+    if (!mounted) return;
+    showFlowSnack(context, msg, action: 'Hoàn tác', onAction: () => _undo(x));
+  }
+
+  Future<void> _undo(Extraction x) async {
+    if (_log.isEmpty || _log.last.$1.id != x.id) return;
+    final (_, accepted) = _log.removeLast();
+    await ref.read(captureProvider).undo(x.id);
+    if (!mounted) return;
+    setState(() {
+      if (accepted) _accepted--;
+      if (_finished) {
+        _finished = false;
+        _index = (_items?.length ?? 1) - 1;
+        _swiperKey++;
+      } else {
+        _controller.undo();
+        _index = (_index - 1).clamp(0, 1 << 20);
+      }
+    });
+  }
+
+  Future<void> _acceptAll() async {
+    final items = _items;
+    if (items == null) return;
+    final sure = items.skip(_index).where((x) => x.confidence >= 0.85).toList();
+    if (sure.isEmpty) {
+      showFlowSnack(context, 'Không có mục nào đạt 0,85. Mục còn lại cần bạn xem.');
+      return;
+    }
+    final capture = ref.read(captureProvider);
+    var n = 0;
+    for (final x in sure) {
+      if (await capture.apply(x) == null) n++;
+    }
+    if (!mounted) return;
+    setState(() {
+      _accepted += n;
+      _items = null;
+      _index = 0;
+      _swiperKey++;
+      _log.clear();
+    });
+    showFlowSnack(context, 'Đã nhận $n mục chắc chắn. Mục còn lại cần bạn xem.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(appDataProvider);
+    final p = context.flow;
     return Scaffold(
-      appBar: AppBar(title: const Text('Duyệt nhanh')),
+      appBar: AppBar(title: const Text('Hộp duyệt nhanh')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(e),
         data: (data) {
           _items ??= List<Extraction>.from(data.pending);
-          _events = data.events;
           final items = _items!;
-          if (items.isEmpty || _finished) return const _Done();
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text('Vuốt phải để nhận, trái để bỏ, lên để sửa. Mục độ tin cậy thấp hiện trước.',
-                    style: Theme.of(context).textTheme.bodySmall),
-              ),
-              Expanded(
-                child: CardSwiper(
-                  controller: _controller,
-                  cardsCount: items.length,
-                  numberOfCardsDisplayed: items.length < 3 ? items.length : 3,
-                  isLoop: false,
-                  onSwipe: _onSwipe,
-                  onEnd: () {
-                    ref.invalidate(appDataProvider);
-                    if (mounted) setState(() => _finished = true);
-                  },
-                  cardBuilder: (context, index, h, v) => ReviewCard(item: items[index]),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _RoundAction(icon: Icons.close, label: 'Bỏ', color: FlowColors.alert,
-                        onTap: () => _controller.swipe(CardSwiperDirection.left)),
-                    _RoundAction(icon: Icons.edit_outlined, label: 'Sửa', color: FlowColors.ink,
-                        onTap: () => _controller.swipe(CardSwiperDirection.top)),
-                    _RoundAction(icon: Icons.check, label: 'Nhận', color: FlowColors.group,
-                        onTap: () => _controller.swipe(CardSwiperDirection.right)),
+          final left = items.length - _index;
+          if (items.isEmpty || _finished || left <= 0) {
+            return Center(
+              child: SingleChildScrollView(
+                child: EmptyState(
+                  icon: Icons.done_all,
+                  title: 'Đã xếp xong',
+                  message: _accepted == 0
+                      ? 'Không còn mục nào chờ duyệt. Chia sẻ ảnh hoặc gõ nhanh để thêm.'
+                      : 'Bạn đã duyệt $_accepted mục vào lịch.',
+                  actions: [
+                    ToneButton(
+                      label: 'Xem lịch tuần',
+                      onPressed: () {
+                        ref.read(homeTabProvider.notifier).go(1);
+                        Navigator.popUntil(context, (r) => r.isFirst);
+                      },
+                    ),
+                    OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
                   ],
                 ),
               ),
-            ],
-          );
+            );
+          }
+          final sources = items.map((x) => x.sourceId).toSet().length;
+          return Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 10, 4),
+              child: Row(children: [
+                Expanded(
+                  child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: p.ink2), children: [
+                    const TextSpan(text: 'Còn '),
+                    TextSpan(text: '$left', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
+                    TextSpan(text: ' mục · từ $sources nguồn'),
+                  ])),
+                ),
+                TextButton(onPressed: _acceptAll, child: const Text('Nhận tất cả ≥ 0,85')),
+              ]),
+            ),
+            Expanded(
+              child: CardSwiper(
+                key: ValueKey(_swiperKey),
+                controller: _controller,
+                cardsCount: items.length,
+                initialIndex: _index.clamp(0, items.length - 1),
+                numberOfCardsDisplayed: left < 3 ? left.clamp(1, 3) : 3,
+                isLoop: false,
+                allowedSwipeDirection: const AllowedSwipeDirection.only(left: true, right: true, up: true),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                backCardOffset: const Offset(0, 14),
+                onSwipe: _onSwipe,
+                onEnd: () {
+                  if (mounted) setState(() => _finished = true);
+                },
+                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], k: data.kFactor, dx: h, dy: v),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _Round(
+                    icon: Icons.close,
+                    tone: Tone.alert,
+                    size: 62,
+                    label: 'Bỏ',
+                    onTap: () => _controller.swipe(CardSwiperDirection.left)),
+                const SizedBox(width: 26),
+                _Round(
+                    icon: Icons.edit_outlined,
+                    tone: Tone.suggest,
+                    size: 50,
+                    label: 'Sửa',
+                    onTap: () => _controller.swipe(CardSwiperDirection.top)),
+                const SizedBox(width: 26),
+                _Round(
+                    icon: Icons.check,
+                    tone: Tone.group,
+                    size: 62,
+                    label: 'Nhận',
+                    onTap: () => _controller.swipe(CardSwiperDirection.right)),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('← Bỏ', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                const SizedBox(width: 40),
+                Text('↑ Sửa', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                const SizedBox(width: 40),
+                Text('Nhận →', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+              ]),
+            ),
+          ]);
         },
       ),
     );
   }
 }
 
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.color, required this.onTap});
+class _Round extends StatelessWidget {
+  const _Round({required this.icon, required this.tone, required this.size, required this.label, required this.onTap});
   final IconData icon;
+  final Tone tone;
+  final double size;
   final String label;
-  final Color color;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton.outlined(
-            onPressed: onTap,
-            icon: Icon(icon, color: color),
-            style: IconButton.styleFrom(side: BorderSide(color: color, width: 1.5), padding: const EdgeInsets.all(14)),
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final border = tone == Tone.suggest ? p.line : p.base(tone);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: p.surface,
+        shape: CircleBorder(side: BorderSide(color: border, width: 2)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(icon, size: size * 0.48, color: p.strong(tone)),
           ),
-          const SizedBox(height: 4),
-          Text(label),
-        ],
-      );
-}
-
-class _Done extends StatelessWidget {
-  const _Done();
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.task_alt, size: 48, color: FlowColors.group),
-            const SizedBox(height: 12),
-            const Text('Đã xếp xong'),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Về lịch')),
-          ],
         ),
-      );
+      ),
+    );
+  }
 }
