@@ -23,6 +23,8 @@ dependencies:
   flutter_card_swiper: ^7.0.0
   table_calendar: ^3.3.0
   flutter_local_notifications: ^18.0.1
+  fl_chart: ^1.2.0
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:
