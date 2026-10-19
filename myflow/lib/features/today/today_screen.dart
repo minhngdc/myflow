@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -99,10 +100,10 @@ class TodayScreen extends ConsumerWidget {
             Card(
               color: FlowColors.suggest.withValues(alpha: 0.10),
               child: ListTile(
-                leading: const Icon(Icons.bolt, color: FlowColors.suggest),
+                leading: const Icon(LucideIcons.zap, color: FlowColors.suggest),
                 title: const Text('Bây giờ làm gì?'),
                 subtitle: const Text('Việc vừa khoảng trống kế tiếp'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const NowScreen())),
               ),
@@ -111,12 +112,12 @@ class TodayScreen extends ConsumerWidget {
               Card(
                 color: FlowColors.alert.withValues(alpha: 0.08),
                 child: ListTile(
-                  leading: const Icon(Icons.warning_amber_rounded,
+                  leading: const Icon(LucideIcons.triangleAlert,
                       color: FlowColors.alert),
                   title: Text(
                       'Thiếu ${minutesText(overloaded.first.deficitMin)} trước hạn'),
                   subtitle: Text(overloaded.first.task.title),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const PlanScreen())),
                 ),
@@ -126,7 +127,7 @@ class TodayScreen extends ConsumerWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading:
-                    const Icon(Icons.flag_outlined, color: FlowColors.deadline),
+                    const Icon(LucideIcons.flag, color: FlowColors.deadline),
                 title: Text(t.title),
                 subtitle: Text(
                     '${weekdayName(t.due!)} ${dm(t.due!)} · ${hm(t.due!)}'),
@@ -159,7 +160,7 @@ class _ConflictCard extends StatelessWidget {
       color: FlowColors.alert.withValues(alpha: 0.08),
       child: ListTile(
         leading:
-            const Icon(Icons.warning_amber_rounded, color: FlowColors.alert),
+            const Icon(LucideIcons.triangleAlert, color: FlowColors.alert),
         title: Text('${c.a.event.title} và ${c.b.event.title}'),
         subtitle: Text(
             '${weekdayName(c.a.start)} ${dm(c.a.start)} · ${hm(c.a.start)}–${hm(c.a.end)} / '
@@ -228,13 +229,13 @@ class _EmptyToday extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: onPickImage,
-                icon: const Icon(Icons.school_outlined),
+                icon: const Icon(LucideIcons.graduationCap),
                 label: const Text('Chọn ảnh thời khoá biểu'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: onPickImage,
-                icon: const Icon(Icons.work_outline),
+                icon: const Icon(LucideIcons.briefcase),
                 label: const Text('Chọn ảnh bảng ca'),
               ),
             ],
@@ -252,18 +253,18 @@ class _EmptyToday extends StatelessWidget {
         message =
             'Chưa có ca nào. Chọn ảnh bảng ca để MyFlow xếp lịch cho bạn.';
         label = 'Chọn ảnh bảng ca';
-        icon = Icons.work_outline;
+        icon = LucideIcons.briefcase;
         action = onPickImage;
       case 'office':
         message =
             'Chưa có lịch. Bật đọc lịch điện thoại để MyFlow biết khi nào bạn bận.';
         label = 'Bật đọc lịch điện thoại';
-        icon = Icons.event_available_outlined;
+        icon = LucideIcons.calendarCheck;
         action = onEnableDeviceCalendar;
       default:
         message = 'Lịch đang trống. Chọn ảnh thời khoá biểu để bắt đầu.';
         label = 'Chọn ảnh thời khoá biểu';
-        icon = Icons.add_photo_alternate_outlined;
+        icon = LucideIcons.imagePlus;
         action = onPickImage;
     }
     return Center(

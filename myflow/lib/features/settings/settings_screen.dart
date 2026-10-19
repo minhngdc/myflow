@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/seed.dart';
 import '../../services/device_calendar_service.dart';
@@ -143,7 +144,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 decoration: InputDecoration(
                   labelText: 'Tên hiện khi trả lời nhóm',
                   suffixIcon: IconButton(
-                      icon: const Icon(Icons.save_outlined),
+                      icon: const Icon(LucideIcons.save),
                       onPressed: () => _save('my_name', _name.text.trim())),
                 ),
               ),
@@ -158,7 +159,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 decoration: InputDecoration(
                   labelText: 'Bảng giờ tiết',
                   suffixIcon: IconButton(
-                      icon: const Icon(Icons.save_outlined),
+                      icon: const Icon(LucideIcons.save),
                       onPressed: () => _save('periods', _periods.text.trim())),
                 ),
               ),
@@ -177,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 decoration: InputDecoration(
                   labelText: 'Cơ sở theo tiền tố mã phòng, ví dụ B1:B,N:N',
                   suffixIcon: IconButton(
-                      icon: const Icon(Icons.save_outlined),
+                      icon: const Icon(LucideIcons.save),
                       onPressed: () =>
                           _save('campuses', _campuses.text.trim())),
                 ),
@@ -187,7 +188,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 decoration: InputDecoration(
                   labelText: 'Phút di chuyển giữa cơ sở, ví dụ B|N:45',
                   suffixIcon: IconButton(
-                      icon: const Icon(Icons.save_outlined),
+                      icon: const Icon(LucideIcons.save),
                       onPressed: () => _save('travel', _travel.text.trim())),
                 ),
               ),
@@ -199,7 +200,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: Text(data.deviceCalendarIds.isEmpty
                     ? 'Chưa bật. Dùng khi bạn đã có lịch trong Google Calendar hoặc Outlook.'
                     : 'Đang đọc ${data.deviceCalendarIds.length} lịch'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => _chooseCalendars(data.deviceCalendarIds),
               ),
               const SizedBox(height: 24),

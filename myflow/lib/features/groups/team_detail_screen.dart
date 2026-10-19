@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/time_utils.dart';
@@ -59,17 +60,17 @@ class TeamDetailScreen extends ConsumerWidget {
                   FilledButton.icon(
                     onPressed: () => Navigator.push(context,
                         MaterialPageRoute(builder: (_) => AskCreateScreen(teamId: team.id, heat: heat, weekStart: monday))),
-                    icon: const Icon(Icons.how_to_vote_outlined),
+                    icon: const Icon(LucideIcons.vote),
                     label: const Text('Hỏi giờ'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCodeScreen())),
-                    icon: const Icon(Icons.qr_code_2),
+                    icon: const Icon(LucideIcons.qrCode),
                     label: const Text('Mã lịch của tôi'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _addMember(context, ref, team.id),
-                    icon: const Icon(Icons.person_add_alt),
+                    icon: const Icon(LucideIcons.userPlus),
                     label: const Text('Thêm thành viên'),
                   ),
                 ],
@@ -90,7 +91,7 @@ class TeamDetailScreen extends ConsumerWidget {
                   subtitle: Text(shareLevelLabels[m.shareLevel] ?? m.shareLevel),
                   trailing: IconButton(
                     tooltip: 'Sửa hoặc xoá',
-                    icon: const Icon(Icons.more_vert),
+                    icon: const Icon(LucideIcons.ellipsisVertical),
                     onPressed: () => _editMember(context, ref, m),
                   ),
                 ),
@@ -181,10 +182,10 @@ class _AskTile extends StatelessWidget {
     final invite = AskProtocol.decodeInvite(ask.code);
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.how_to_vote_outlined),
+      leading: const Icon(LucideIcons.vote),
       title: Text(invite?.title ?? 'Lời hỏi'),
       subtitle: Text('${invite?.slots.length ?? 0} khung · tạo ${dm(ask.createdAt)}'),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(LucideIcons.chevronRight),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AskResultScreen(askId: ask.id))),
     );
   }

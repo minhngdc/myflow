@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/time_utils.dart';
@@ -133,14 +134,14 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${weekdayName(_slots[i].start)} ${dm(_slots[i].start)} · ${hm(_slots[i].start)}–${hm(_slots[i].end)}'),
-              trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _slots.removeAt(i))),
+              trailing: IconButton(icon: const Icon(LucideIcons.x), onPressed: () => setState(() => _slots.removeAt(i))),
             ),
           Wrap(
             spacing: 8,
             children: [
-              OutlinedButton.icon(onPressed: _addSlot, icon: const Icon(Icons.add), label: const Text('Thêm khung')),
+              OutlinedButton.icon(onPressed: _addSlot, icon: const Icon(LucideIcons.plus), label: const Text('Thêm khung')),
               OutlinedButton.icon(
-                  onPressed: _suggest, icon: const Icon(Icons.auto_awesome), label: const Text('Gợi ý từ bản đồ giờ rảnh')),
+                  onPressed: _suggest, icon: const Icon(LucideIcons.sparkles), label: const Text('Gợi ý từ bản đồ giờ rảnh')),
             ],
           ),
           const SizedBox(height: 12),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -93,7 +94,7 @@ class ReviewCard extends StatelessWidget {
             TextButton.icon(
               onPressed: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: item.sourceId))),
-              icon: const Icon(Icons.image_search),
+              icon: const Icon(LucideIcons.imageUp),
               label: const Text('Xem nguồn'),
             ),
           ],

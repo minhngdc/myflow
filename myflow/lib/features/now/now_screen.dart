@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -209,7 +210,7 @@ class _NowScreenState extends ConsumerState<NowScreen> {
               const SizedBox(height: 12),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.speed_outlined),
+                  leading: const Icon(LucideIcons.gauge),
                   title: Text(
                       'Hệ số ước lượng k = ${data.kFactor.toStringAsFixed(2)}'),
                   subtitle: Text(data.kFactor > 1.05

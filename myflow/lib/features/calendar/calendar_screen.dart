@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -63,7 +64,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   IconButton(
                     tooltip: 'Tuần trước',
                     onPressed: () => _moveWeek(-1),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(LucideIcons.chevronLeft),
                   ),
                   Expanded(
                     child: Center(
@@ -75,7 +76,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   IconButton(
                     tooltip: 'Tuần sau',
                     onPressed: () => _moveWeek(1),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(LucideIcons.chevronRight),
                   ),
                 ],
               ),
@@ -140,11 +141,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ButtonSegment(
                       value: _CalView.day,
                       label: Text('Ngày'),
-                      icon: Icon(Icons.today_outlined)),
+                      icon: Icon(LucideIcons.calendarDays)),
                   ButtonSegment(
                       value: _CalView.week,
                       label: Text('Tuần'),
-                      icon: Icon(Icons.view_week_outlined)),
+                      icon: Icon(LucideIcons.calendarRange)),
                 ],
                 selected: {_view},
                 onSelectionChanged: (v) => setState(() => _view = v.first),
@@ -239,7 +240,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 builder: (_) => SourceViewerScreen(
                                     sourceId: o.event.sourceId!)));
                       },
-                      icon: const Icon(Icons.image_outlined),
+                      icon: const Icon(LucideIcons.image),
                       label: const Text('Xem ảnh gốc'),
                     ),
                   OutlinedButton.icon(
@@ -253,7 +254,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               ? 'Đã ghi vào lịch điện thoại'
                               : 'Chưa ghi được. Kiểm tra quyền Lịch.')));
                     },
-                    icon: const Icon(Icons.event_available_outlined),
+                    icon: const Icon(LucideIcons.calendarCheck),
                     label: const Text('Ghi vào lịch điện thoại'),
                   ),
                 ],

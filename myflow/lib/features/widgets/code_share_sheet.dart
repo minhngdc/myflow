@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hiện mã dạng QR và chữ; nút chép để dán vào Zalo.
 Future<void> showCodeShareSheet(BuildContext context, {required String title, required String code, String? message}) {
@@ -30,7 +31,7 @@ Future<void> showCodeShareSheet(BuildContext context, {required String title, re
                 if (ctx.mounted) Navigator.pop(ctx);
                 messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
               },
-              icon: const Icon(Icons.copy),
+              icon: const Icon(LucideIcons.copy),
               label: const Text('Chép để gửi qua Zalo'),
             ),
           ],

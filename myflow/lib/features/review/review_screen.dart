@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -106,11 +107,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _RoundAction(icon: Icons.close, label: 'Bỏ', color: FlowColors.alert,
+                    _RoundAction(icon: LucideIcons.x, label: 'Bỏ', color: FlowColors.alert,
                         onTap: () => _controller.swipe(CardSwiperDirection.left)),
-                    _RoundAction(icon: Icons.edit_outlined, label: 'Sửa', color: FlowColors.ink,
+                    _RoundAction(icon: LucideIcons.pencil, label: 'Sửa', color: FlowColors.ink,
                         onTap: () => _controller.swipe(CardSwiperDirection.top)),
-                    _RoundAction(icon: Icons.check, label: 'Nhận', color: FlowColors.group,
+                    _RoundAction(icon: LucideIcons.check, label: 'Nhận', color: FlowColors.group,
                         onTap: () => _controller.swipe(CardSwiperDirection.right)),
                   ],
                 ),
@@ -153,7 +154,7 @@ class _Done extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.task_alt, size: 48, color: FlowColors.group),
+            const Icon(LucideIcons.circleCheck, size: 48, color: FlowColors.group),
             const SizedBox(height: 12),
             const Text('Đã xếp xong'),
             const SizedBox(height: 12),

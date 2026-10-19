@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -47,7 +48,7 @@ class SourceViewerScreen extends ConsumerWidget {
                     );
                   }
                 },
-                icon: const Icon(Icons.copy_all_outlined),
+                icon: const Icon(LucideIcons.copy),
                 label: const Text('Chép dữ liệu OCR'),
               ),
               const SizedBox(height: 4),

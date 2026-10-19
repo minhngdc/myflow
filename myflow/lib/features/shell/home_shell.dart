@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../data/app_data.dart';
@@ -129,11 +130,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             },
             onPlan: () {
               Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PlanScreen()));
             },
             onSettings: () {
               Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()));
             },
           ),
           appBar: AppBar(
@@ -141,17 +144,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             actions: [
               IconButton(
                 tooltip: 'Thêm ảnh',
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                icon: const Icon(LucideIcons.imagePlus),
                 onPressed: () => pickAndCapture(context, ref),
               ),
               IconButton(
                 tooltip: 'Gõ nhanh',
-                icon: const Icon(Icons.edit_note),
+                icon: const Icon(LucideIcons.squarePen),
                 onPressed: () => showQuickAddSheet(context, ref),
               ),
               IconButton(
                 tooltip: 'Cài đặt',
-                icon: const Icon(Icons.settings_outlined),
+                icon: const Icon(LucideIcons.settings),
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
@@ -171,7 +174,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               : FloatingActionButton.extended(
                   onPressed: _openReview,
                   icon: Badge(
-                      label: Text('$pending'), child: const Icon(Icons.swipe)),
+                      label: Text('$pending'),
+                      child: const Icon(LucideIcons.layers)),
                   label: const Text('Duyệt nhanh'),
                 ),
           bottomNavigationBar: NavigationBar(
@@ -179,20 +183,20 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
               NavigationDestination(
-                  icon: Icon(Icons.today_outlined),
-                  selectedIcon: Icon(Icons.today),
+                  icon: Icon(LucideIcons.calendarDays),
+                  selectedIcon: Icon(LucideIcons.calendarDays),
                   label: 'Hôm nay'),
               NavigationDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  selectedIcon: Icon(Icons.calendar_month),
+                  icon: Icon(LucideIcons.calendarRange),
+                  selectedIcon: Icon(LucideIcons.calendarRange),
                   label: 'Lịch'),
               NavigationDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
+                  icon: Icon(LucideIcons.users),
+                  selectedIcon: Icon(LucideIcons.users),
                   label: 'Nhóm'),
               NavigationDestination(
-                  icon: Icon(Icons.checklist),
-                  selectedIcon: Icon(Icons.checklist_rtl),
+                  icon: Icon(LucideIcons.listChecks),
+                  selectedIcon: Icon(LucideIcons.listChecks),
                   label: 'Việc'),
             ],
           ),
@@ -222,7 +226,10 @@ class _MenuDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget item(IconData icon, String label, {bool selected = false, int count = 0, required VoidCallback onTap}) =>
+    Widget item(IconData icon, String label,
+            {bool selected = false,
+            int count = 0,
+            required VoidCallback onTap}) =>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           child: ListTile(
@@ -232,7 +239,9 @@ class _MenuDrawer extends StatelessWidget {
             leading: Icon(icon),
             title: Text(label),
             trailing: count > 0
-                ? Text('$count', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant))
+                ? Text('$count',
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant))
                 : null,
             onTap: onTap,
           ),
@@ -244,21 +253,29 @@ class _MenuDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
               child: Row(children: [
-                Image.asset('assets/images/logo.png', height: 56, semanticLabel: 'MyFlow'),
+                Image.asset('assets/images/logo.png',
+                    height: 56, semanticLabel: 'MyFlow'),
               ]),
             ),
-            item(Icons.today_outlined, 'Hôm nay', selected: tab == 0, onTap: () => onTab(0)),
-            item(Icons.calendar_month_outlined, 'Lịch', selected: tab == 1, onTap: () => onTab(1)),
-            item(Icons.groups_outlined, 'Nhóm', selected: tab == 2, onTap: () => onTab(2)),
-            item(Icons.checklist, 'Việc', selected: tab == 3, onTap: () => onTab(3)),
+            item(LucideIcons.calendarDays, 'Hôm nay',
+                selected: tab == 0, onTap: () => onTab(0)),
+            item(LucideIcons.calendarRange, 'Lịch',
+                selected: tab == 1, onTap: () => onTab(1)),
+            item(LucideIcons.users, 'Nhóm',
+                selected: tab == 2, onTap: () => onTab(2)),
+            item(LucideIcons.listChecks, 'Việc',
+                selected: tab == 3, onTap: () => onTab(3)),
             const Divider(height: 24, indent: 20, endIndent: 20),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-              child: Text('Công cụ', style: theme.textTheme.labelMedium?.copyWith(color: Brand.slate)),
+              child: Text('Công cụ',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: Brand.slate)),
             ),
-            item(Icons.swipe, 'Duyệt nhanh', count: pending, onTap: onReview),
-            item(Icons.bar_chart, 'Kế hoạch tuần', onTap: onPlan),
-            item(Icons.settings_outlined, 'Cài đặt', onTap: onSettings),
+            item(LucideIcons.layers, 'Duyệt nhanh',
+                count: pending, onTap: onReview),
+            item(LucideIcons.chartColumn, 'Kế hoạch tuần', onTap: onPlan),
+            item(LucideIcons.settings, 'Cài đặt', onTap: onSettings),
           ],
         ),
       ),

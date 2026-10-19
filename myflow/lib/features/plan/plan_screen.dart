@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -50,7 +51,7 @@ class PlanScreen extends ConsumerWidget {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 FilledButton.icon(
                   onPressed: () => _arrange(context, ref, data),
-                  icon: const Icon(Icons.auto_awesome),
+                  icon: const Icon(LucideIcons.sparkles),
                   label: const Text('Xếp khối học'),
                 ),
                 _ExamButton(onPressed: () => _pickExam(context, ref, data)),
@@ -176,7 +177,7 @@ class _ExamButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
         onPressed: onPressed,
-        icon: const Icon(Icons.school_outlined),
+        icon: const Icon(LucideIcons.graduationCap),
         label: const Text('Ôn thi'),
       );
 }

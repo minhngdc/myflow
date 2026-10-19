@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../domain/ask_protocol.dart';
@@ -27,7 +28,7 @@ class GroupsScreen extends ConsumerWidget {
             children: [
               FilledButton.tonalIcon(
                 onPressed: () => _createTeam(context, ref),
-                icon: const Icon(Icons.group_add_outlined),
+                icon: const Icon(LucideIcons.userPlus),
                 label: const Text('Tạo nhóm'),
               ),
               const SizedBox(width: 8),
@@ -37,7 +38,7 @@ class GroupsScreen extends ConsumerWidget {
                       context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
                   if (code != null && context.mounted) await handleScannedCode(context, ref, code);
                 },
-                icon: const Icon(Icons.qr_code_scanner),
+                icon: const Icon(LucideIcons.scanLine),
                 label: const Text('Quét mã'),
               ),
             ],
@@ -51,10 +52,10 @@ class GroupsScreen extends ConsumerWidget {
           for (final t in data.teams)
             Card(
               child: ListTile(
-                leading: const Icon(Icons.groups_outlined),
+                leading: const Icon(LucideIcons.users),
                 title: Text(t.name),
                 subtitle: Text('${t.members.length} thành viên · ${t.asks.length} lời hỏi'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TeamDetailScreen(teamId: t.id))),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/time_utils.dart';
 import '../../domain/availability_codec.dart';
@@ -101,7 +102,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
                             message: 'Mã lịch MyFlow của mình tuần này:\n$code',
                           );
                         },
-                  icon: const Icon(Icons.qr_code_2),
+                  icon: const Icon(LucideIcons.qrCode),
                   label: const Text('Tạo mã'),
                 ),
                 if (_issuedCode != null)
@@ -119,7 +120,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
                             content: Text('Đã thu hồi mã lịch vừa phát.')),
                       );
                     },
-                    icon: const Icon(Icons.block_outlined),
+                    icon: const Icon(LucideIcons.ban),
                     label: const Text('Thu hồi mã vừa phát'),
                   ),
               ],

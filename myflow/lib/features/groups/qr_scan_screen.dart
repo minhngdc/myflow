@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../services/picker_service.dart';
 
@@ -83,7 +84,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _fromImage,
-                    icon: const Icon(Icons.image_outlined),
+                    icon: const Icon(LucideIcons.image),
                     label: const Text('Mã từ ảnh'),
                   ),
                 ),
@@ -91,7 +92,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _paste,
-                    icon: const Icon(Icons.content_paste),
+                    icon: const Icon(LucideIcons.clipboardPaste),
                     label: const Text('Dán mã'),
                   ),
                 ),

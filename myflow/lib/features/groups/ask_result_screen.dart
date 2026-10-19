@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -101,17 +102,17 @@ class AskResultScreen extends ConsumerWidget {
                           context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
                       if (code != null && context.mounted) await handleScannedCode(context, ref, code);
                     },
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(LucideIcons.scanLine),
                     label: const Text('Thêm câu trả lời'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _sampleReplies(ref, teamRecord, invite),
-                    icon: const Icon(Icons.science_outlined),
+                    icon: const Icon(LucideIcons.flaskConical),
                     label: const Text('Thành viên mẫu trả lời'),
                   ),
                   FilledButton.icon(
                     onPressed: tally.best < 0 ? null : () => _lock(context, ref, teamRecord, invite, tally.best),
-                    icon: const Icon(Icons.event_available),
+                    icon: const Icon(LucideIcons.calendarCheck),
                     label: const Text('Chốt khung đông nhất'),
                   ),
                 ],

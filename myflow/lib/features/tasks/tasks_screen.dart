@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -27,7 +28,7 @@ class TasksScreen extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: FilledButton.tonalIcon(
                 onPressed: () => showQuickAddSheet(context, ref),
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('Thêm việc'),
               ),
             ),
@@ -44,7 +45,7 @@ class TasksScreen extends ConsumerWidget {
                   'ước lượng ${minutesText(t.estimateMin)}',
                 ].join(' · ')),
                 secondary: (!t.done && t.due != null && t.due!.isBefore(now))
-                    ? const Icon(Icons.error_outline, color: FlowColors.alert)
+                    ? const Icon(LucideIcons.circleAlert, color: FlowColors.alert)
                     : null,
                 onChanged: (v) async {
                   final repo = await ref.read(repoProvider.future);

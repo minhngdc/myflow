@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/time_utils.dart';
 import '../../domain/models.dart';
@@ -46,7 +47,7 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
                         contentPadding: EdgeInsets.zero,
                         title: Text(p['action'] == 'extra' ? 'Ngày giờ học bù' : 'Ngày giờ mới'),
                         subtitle: Text(newStart == null ? 'Chưa có — chạm để chọn' : '${weekdayName(newStart!)} ${dm(newStart!)} · ${hm(newStart!)}'),
-                        trailing: const Icon(Icons.edit_calendar_outlined),
+                        trailing: const Icon(LucideIcons.calendarPlus),
                         onTap: () async {
                           final base = newStart ?? DateTime.now();
                           final date = await showDatePicker(
