@@ -25,6 +25,8 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   home_widget: ^0.10.0
   lucide_icons_flutter: ^4.0.0
+  # Băm mã PIN khoá app (chỉ lưu bản băm trên máy).
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +38,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
+    - assets/images/logo_mark.png
+    - assets/images/logo_word.png
   # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
   fonts:
     - family: Manrope

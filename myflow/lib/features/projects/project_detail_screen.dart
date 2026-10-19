@@ -89,8 +89,7 @@ class _Body extends ConsumerWidget {
             if (pr.sourceId != null)
               InkWell(
                 onTap: () => pushScreen(context, SourceViewerScreen(sourceId: pr.sourceId!)),
-                child:
-                    Eyebrow('Từ ảnh đề bài · chụp ${dm(pr.createdAt)}', icon: LucideIcons.image, tone: Tone.shift),
+                child: Eyebrow('Từ ảnh đề bài · chụp ${dm(pr.createdAt)}', icon: LucideIcons.image, tone: Tone.shift),
               )
             else
               Eyebrow('Tạo ${dm(pr.createdAt)}', icon: LucideIcons.folderOpen, tone: Tone.shift),

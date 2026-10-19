@@ -42,13 +42,13 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
               const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
               ListGroup(children: [
-                item(LucideIcons.images, Tone.klass, 'Chọn ảnh',
-                    'Photo Picker · không cần quyền đọc thư viện', () => pickAndCapture(context, ref)),
+                item(LucideIcons.images, Tone.klass, 'Chọn ảnh', 'Photo Picker · không cần quyền đọc thư viện',
+                    () => pickAndCapture(context, ref)),
                 item(LucideIcons.keyboard, Tone.suggest, 'Gõ nhanh', '“thứ 6 này 14h nộp báo cáo”',
                     () => showQuickAddSheet(context, ref)),
                 item(LucideIcons.clipboardPaste, Tone.alert, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
-                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã lịch',
+                item(LucideIcons.scanLine, Tone.group, 'Quét mã', 'Lời hẹn, câu trả lời hoặc mã giờ rảnh',
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -57,6 +57,19 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
       );
     },
   );
+}
+
+/// Chụp ảnh bằng camera rồi đưa vào luồng đọc.
+Future<void> takePhotoAndCapture(BuildContext context, WidgetRef ref) async {
+  String? path;
+  try {
+    path = await PickerService().takePhoto();
+  } catch (_) {
+    if (context.mounted) showFlowSnack(context, 'Chưa mở được camera. Kiểm tra quyền Camera trong cài đặt máy.');
+    return;
+  }
+  if (path == null || !context.mounted) return;
+  await runCapture(context, ref, images: [path]);
 }
 
 /// Chọn nhiều ảnh qua Photo Picker rồi đưa vào luồng đọc.

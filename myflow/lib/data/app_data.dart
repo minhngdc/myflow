@@ -1,3 +1,4 @@
+import '../domain/availability_codec.dart';
 import '../domain/models.dart';
 import '../domain/occurrence.dart';
 import '../domain/period_table.dart';
@@ -39,6 +40,10 @@ class AppData {
   bool get onboarded => settings['onboarded'] == '1';
 
   ShiftCodeTable get shiftCodes => ShiftCodeTable.decode(settings['shift_codes']);
+
+  /// Giờ nhận hẹn của mình (phút từ 0h): app chỉ gợi ý và tự trả lời "được" trong khung này.
+  int get meetFrom => int.tryParse(settings['meet_from'] ?? '') ?? WeekAvailability.defaultWindowStart;
+  int get meetTo => int.tryParse(settings['meet_to'] ?? '') ?? WeekAvailability.defaultWindowEnd;
 
   /// Lịch điện thoại dùng để ghi (F2); null thì hỏi khi ghi.
   String? get writeCalendarId {

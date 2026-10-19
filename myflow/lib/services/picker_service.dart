@@ -8,6 +8,12 @@ class PickerService {
     return files.map((f) => f.path).toList();
   }
 
+  /// Chụp ảnh giấy (thời khoá biểu in, bảng ca dán tường) bằng camera của máy.
+  Future<String?> takePhoto() async {
+    final f = await _picker.pickImage(source: ImageSource.camera, imageQuality: 92);
+    return f?.path;
+  }
+
   Future<String?> pickOne() async {
     final f = await _picker.pickImage(source: ImageSource.gallery);
     return f?.path;

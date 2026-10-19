@@ -53,3 +53,13 @@ class PendingCapture extends Notifier<bool> {
 }
 
 final pendingCaptureProvider = NotifierProvider<PendingCapture, bool>(PendingCapture.new);
+
+/// Phiên này đã mở khoá PIN chưa (đặt PIN mới cũng tính là đã mở). Về nền lâu thì khoá lại.
+class AppUnlocked extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool v) => state = v;
+}
+
+final appUnlockedProvider = NotifierProvider<AppUnlocked, bool>(AppUnlocked.new);

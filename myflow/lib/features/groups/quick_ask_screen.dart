@@ -141,7 +141,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
             ),
             const SizedBox(height: 6),
             Muted(
-                '${team.members.length + 1} người · $withCode có mã lịch · ${team.members.length - withCode} trả lời tay',
+                '${team.members.length + 1} người · $withCode đã chia sẻ giờ rảnh · ${team.members.length - withCode} sẽ trả lời tay',
                 size: 12),
             const SectionHeader('Mẫu câu'),
             for (var i = 0; i < _templates.length; i++)
@@ -218,7 +218,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: ToneButton(
-                    label: 'Lập kèo',
+                    label: 'Hẹn chính thức',
                     icon: LucideIcons.vote,
                     tone: Tone.group,
                     onPressed: () => pushScreen(context,
@@ -227,7 +227,8 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                 ),
               ]),
             ] else
-              ToneButton(label: 'Hỏi “${t.question}”', icon: LucideIcons.send, expand: true, onPressed: () => _send(team)),
+              ToneButton(
+                  label: 'Hỏi “${t.question}”', icon: LucideIcons.send, expand: true, onPressed: () => _send(team)),
           ]);
         },
       ),

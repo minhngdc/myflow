@@ -44,7 +44,7 @@ IconData extractionIcon(Extraction x) {
 }
 
 String confidenceLabel(double c) =>
-    c >= 0.8 ? 'Độ tin cậy cao' : (c >= 0.5 ? 'Độ tin cậy vừa' : 'Độ tin cậy thấp, nên kiểm');
+    c >= 0.8 ? 'App khá chắc' : (c >= 0.5 ? 'App chưa chắc lắm, xem lại giúp' : 'App không chắc, nên kiểm kỹ');
 
 String sourceLabel(String? docType) => switch (docType) {
       'timetable' => 'Ảnh TKB',
@@ -97,12 +97,9 @@ class ReviewCard extends StatelessWidget {
       rows.add(('Hạn', d == null ? 'Chưa rõ' : '${weekdayName(d)} ${dm(d)}, ${hm(d)}'));
       if (pl['quote'] != null) rows.add(('Từ chữ', '“${pl['quote']}”'));
       final est = (pl['estimate'] as int?) ?? 60;
-      rows.add((
-        'Ước lượng',
-        '${minutesText(est)} × k ${k.toStringAsFixed(1).replaceAll('.', ',')} = ${minutesText((est * k).round())}'
-      ));
+      rows.add(('Cần khoảng', minutesText(((est * k) / 5).round() * 5)));
     } else if (item.kind == 'change') {
-      rows.add(('Buổi', (pl['event_title'] as String?) ?? 'Chưa khớp được buổi nào'));
+      rows.add(('Buổi', (pl['event_title'] as String?) ?? 'Chưa biết buổi nào, vuốt lên để chọn'));
       final old = _ms(pl['old_start']);
       if (old != null) {
         rows.add((
@@ -156,9 +153,9 @@ class ReviewCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: p.line),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: p.shadow, blurRadius: 24, offset: const Offset(0, 8))],
       ),
       padding: const EdgeInsets.all(14),
       child: Stack(children: [
@@ -241,21 +238,21 @@ class ReviewCard extends StatelessWidget {
                         icon: LucideIcons.triangleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 4)),
                   if (ask != null)
                     NoteBox.text(ask,
-                        icon: LucideIcons.circleQuestionMark, tone: Tone.deadline, margin: const EdgeInsets.only(top: 8)),
+                        icon: LucideIcons.circleQuestionMark,
+                        tone: Tone.deadline,
+                        margin: const EdgeInsets.only(top: 8)),
                 ]),
               ),
             ),
           ),
           const SizedBox(height: 8),
           Row(children: [
-            Text('Độ tin cậy', style: TextStyle(fontSize: 12, color: p.ink2)),
-            const SizedBox(width: 8),
+            Icon(c >= 0.8 ? LucideIcons.badgeCheck : LucideIcons.circleHelp, size: 16, color: cc),
+            const SizedBox(width: 6),
+            Text(confidenceLabel(c), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+            const SizedBox(width: 10),
             Expanded(child: FlowBar(value: c, color: cc, height: 6)),
-            const SizedBox(width: 8),
-            Text(c.toStringAsFixed(2).replaceAll('.', ','),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink)),
           ]),
-          Text(confidenceLabel(c), style: TextStyle(fontSize: 11, color: p.ink3)),
         ]),
         IgnorePointer(child: stamp('NHẬN', p.strong(Tone.group), dx / 60, Alignment.topLeft, -0.2)),
         IgnorePointer(child: stamp('BỎ', p.strong(Tone.alert), -dx / 60, Alignment.topRight, 0.2)),
