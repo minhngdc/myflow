@@ -161,6 +161,8 @@ ThemeData buildTheme(Brightness brightness) {
     canvasColor: p.paper,
     dividerColor: p.line,
     extensions: [p],
+    // Lucide là icon nét mảnh: cỡ 22 mặc định, các chỗ cần nhỏ/lớn hơn tự đặt size.
+    iconTheme: IconThemeData(size: 22, color: p.ink),
     dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: p.paper,

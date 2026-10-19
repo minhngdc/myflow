@@ -48,7 +48,7 @@ class PrivacyScreen extends StatelessWidget {
         ]),
         const SectionHeader('Giới hạn để không ai suy ngược lịch'),
         ListGroup(children: [
-          item(LucideIcons.layers, Tone.suggest, 'Tối đa 5 khung mỗi lời hỏi', 'Hỏi ít khung để lộ ít thông tin.'),
+          item(LucideIcons.listOrdered, Tone.suggest, 'Tối đa 5 khung mỗi lời hỏi', 'Hỏi ít khung để lộ ít thông tin.'),
           item(LucideIcons.calendarSync, Tone.suggest, 'Tối đa 3 lời hỏi mỗi nhóm mỗi ngày',
               'Hỏi dồn nhiều lần có thể đoán ra lịch.'),
           item(LucideIcons.eyeOff, Tone.suggest, 'Ẩn danh bắt buộc với cả lớp',
