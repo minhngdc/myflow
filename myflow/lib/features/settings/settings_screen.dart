@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/app_lock.dart';
-import '../../core/profile.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
@@ -14,27 +12,31 @@ import '../../domain/period_table.dart';
 import '../../domain/shift_parser.dart';
 import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
-import '../auth/pin_setup.dart';
 import '../groups/team_detail_screen.dart';
+import '../memory/memory_actions.dart';
+import '../memory/streak_sheet.dart';
+import '../onboarding/onboarding_screen.dart';
 import '../phonecal/phone_calendar_screen.dart';
 import '../widgets/ui.dart';
+import 'ocr_check_screen.dart';
 import 'privacy_screen.dart';
 import 'widget_preview_screen.dart';
 
 /// Các trang con của Cài đặt.
-enum SettingsSection { profile, periods, campus, shift, codes, permissions, data }
+enum SettingsSection { periods, shift, memory, codes, permissions, data }
 
 const _sectionTitles = {
-  SettingsSection.profile: 'Hồ sơ',
   SettingsSection.periods: 'Bảng giờ tiết',
-  SettingsSection.campus: 'Cơ sở và giờ di chuyển',
   SettingsSection.shift: 'Bảng mã ca',
-  SettingsSection.codes: 'Mã giờ rảnh đã gửi',
+  SettingsSection.memory: 'Lịch nhớ',
+  SettingsSection.codes: 'Mã đã phát',
   SettingsSection.permissions: 'Quyền của app',
   SettingsSection.data: 'Dữ liệu trên máy',
 };
 
-/// Cài đặt (F3, F4, B3, B4, C3): trang chính gom theo nhóm (kiểu TickTick), bảng chi tiết nằm ở trang con.
+/// Cài đặt và quyền riêng tư (màn 13): giờ tiết hoặc giờ ca (tuỳ chọn), nhắc (D3), lịch nhớ, mã đã phát (H2),
+/// đọc lịch điện thoại (V5), xoá dữ liệu. Mỗi lần chia sẻ là một lần đồng ý rõ, có hạn dùng và thu hồi được.
+/// Không có hồ sơ người dùng.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.focusShiftCodes = false, this.section});
   final bool focusShiftCodes;
@@ -99,10 +101,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           }
           final children = switch (section) {
             null => _main(context, data),
-            SettingsSection.profile => _profile(context, data),
             SettingsSection.periods => _periods(context, data),
-            SettingsSection.campus => _campus(context, data),
             SettingsSection.shift => _shiftCodes(context, data),
+            SettingsSection.memory => _memory(context, data),
             SettingsSection.codes => _codes(context, data),
             SettingsSection.permissions => _permissions(context),
             SettingsSection.data => _dataSection(context, data),
@@ -115,11 +116,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ---- Trang chính ----
   List<Widget> _main(BuildContext context, AppData data) {
-    final p = context.flow;
-    final profile = Profile.of(data.profile);
-    final pin = AppLock.enabled(data.settings);
     final mode = data.settings['theme'] ?? 'system';
-    final usesPeriods = profile.id == 'student' || profile.id == 'learner_worker';
     Widget row(IconData icon, Tone tone, String title, {String? sub, Widget? trailing, VoidCallback? onTap}) => ListRow(
           lead: LeadIcon(icon, tone: tone, size: 34),
           title: title,
@@ -133,60 +130,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         sub: sub, trailing: Switch(value: data.flag(key), onChanged: (v) => _save(key, v ? '1' : '0')));
     return [
       FlowCard(
-        onTap: () => _open(SettingsSection.profile),
         child: Row(children: [
-          LetterAvatar(data.myName, size: 52, solid: true),
+          LetterAvatar(data.myName, size: 48, solid: true),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(data.myName, style: context.text.titleLarge),
-              Muted('${profile.label} · ${profile.blurb}', size: 13),
-            ]),
+            child: TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'Tên hiện với nhóm',
+                helperText: 'Chỉ dùng khi bạn trả lời Hỏi giờ có tên',
+                suffixIcon: IconButton(
+                  tooltip: 'Lưu tên',
+                  icon: const Icon(LucideIcons.check),
+                  onPressed: () => _save('my_name', _name.text.trim(), toast: true),
+                ),
+              ),
+              onSubmitted: (v) => _save('my_name', v.trim(), toast: true),
+            ),
           ),
-          Icon(LucideIcons.chevronRight, color: p.ink3),
         ]),
       ),
-      const SectionHeader('Bảo mật', first: true),
+      const SectionHeader('Giờ tiết hoặc giờ ca · tuỳ chọn', first: true),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.lock, Tone.klass, 'Khoá app bằng mã PIN',
-            sub: pin ? 'Đang bật · hỏi mã khi mở app' : 'Đang tắt',
-            trailing: Switch(
-              value: pin,
-              onChanged: (v) async {
-                if (v) {
-                  if (await setupPin(context, ref) && context.mounted) showFlowSnack(context, 'Đã bật khoá PIN');
-                } else if (await confirmDialog(context, 'Tắt khoá PIN?',
-                    message: 'Ai cầm máy cũng mở được MyFlow.', ok: 'Tắt')) {
-                  await removePin(ref);
-                }
-              },
-            )),
-        if (pin)
-          row(LucideIcons.keyRound, Tone.klass, 'Đổi mã PIN', onTap: () async {
-            if (await setupPin(context, ref) && context.mounted) showFlowSnack(context, 'Đã đổi mã PIN');
-          }),
-      ]),
-      const SectionHeader('Giờ giấc'),
-      ListGroup(inset: 60, children: [
+        row(LucideIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
+            sub: '${data.periods.periods.length} tiết · nhập tay, sửa được', onTap: () => _open(SettingsSection.periods)),
+        row(LucideIcons.table, Tone.shift, 'Bảng mã ca',
+            sub: '${data.shiftCodes.codes.keys.join(', ')} · đổi mã ca trong ảnh sang giờ',
+            onTap: () => _open(SettingsSection.shift)),
         row(LucideIcons.handshake, Tone.group, 'Giờ nhận hẹn',
             sub: '${hmMin(data.meetFrom)}–${hmMin(data.meetTo)} · app chỉ gợi ý và tự trả lời “được” trong giờ này',
             onTap: () => _editMeetWindow(data)),
-        if (usesPeriods)
-          row(LucideIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
-              sub: '${data.periods.periods.length} tiết', onTap: () => _open(SettingsSection.periods)),
-        if (profile.usesShifts)
-          row(LucideIcons.table, Tone.shift, 'Bảng mã ca',
-              sub: data.shiftCodes.codes.keys.join(', '), onTap: () => _open(SettingsSection.shift)),
-        row(LucideIcons.footprints, Tone.deadline, 'Cơ sở và giờ di chuyển',
-            sub: '${data.travelTimes.length} cặp cơ sở', onTap: () => _open(SettingsSection.campus)),
       ]),
-      const SectionHeader('Nhắc nhở'),
+      const SectionHeader('Nhắc'),
       ListGroup(inset: 60, children: [
         tog('rem_class', 'Trước giờ học', '30 phút trước'),
         tog('rem_exam', 'Trước giờ thi', '1 ngày và 60 phút trước'),
         tog('rem_shift', 'Trước ca làm', '45 phút trước'),
-        tog('rem_room', 'Khi đổi phòng', 'Báo ngay và nhắc lại 30 phút trước'),
-        tog('rem_task', 'Trước hạn nộp', '1 ngày và 3 giờ trước'),
+        tog('rem_meet', 'Trước buổi hẹn, sự kiện', '45 phút trước'),
+        tog('rem_deadline', 'Trước hạn nộp', '1 ngày và 3 giờ trước'),
+        tog('rem_room', 'Khi đổi phòng', 'Báo ngay khi có thay đổi'),
+      ]),
+      const SectionHeader('Lịch nhớ'),
+      ListGroup(inset: 60, children: [
+        row(LucideIcons.heartHandshake, Tone.group, 'Nhắc rủ, streak, khoảnh khắc, Ghim',
+            sub: data.flag('nudges') ? 'Tối đa 1 nhắc mỗi nhóm mỗi tuần' : 'Đang tắt nhắc rủ',
+            onTap: () => _open(SettingsSection.memory)),
+      ]),
+      const SectionHeader('Vào lịch'),
+      ListGroup(inset: 60, children: [
+        row(LucideIcons.smartphone, Tone.klass, 'Lịch điện thoại',
+            sub: data.deviceCalendarIds.isEmpty
+                ? 'Chưa bật · chỉ đọc giờ bận'
+                : '${data.deviceCalendarIds.length} lịch · chỉ đọc giờ bận',
+            onTap: () => pushScreen(context, const PhoneCalendarScreen())),
+        row(LucideIcons.checkCheck, Tone.suggest, 'Tự ghi mục rất chắc',
+            sub: 'Chỉ mục từ 0,90 và không trùng lịch. Mục khác vẫn vào hộp duyệt',
+            trailing: Switch(
+                value: data.settings['auto_accept'] == '1', onChanged: (v) => _save('auto_accept', v ? '1' : '0'))),
+        row(LucideIcons.layoutPanelTop, Tone.deadline, 'Widget màn hình chính',
+            sub: 'Lớp hoặc ca kế tiếp, đếm ngược', onTap: () => pushScreen(context, const WidgetPreviewScreen())),
       ]),
       const SectionHeader('Giao diện'),
       FlowSegmented<String>(
@@ -195,35 +198,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         selected: mode,
         onChanged: (v) => _save('theme', v),
       ),
-      const SectionHeader('Kết nối'),
-      ListGroup(inset: 60, children: [
-        row(LucideIcons.smartphone, Tone.klass, 'Lịch điện thoại',
-            sub: data.deviceCalendarIds.isEmpty
-                ? 'Chưa bật · chỉ đọc giờ bận'
-                : '${data.deviceCalendarIds.length} lịch · chỉ đọc giờ bận',
-            onTap: () => pushScreen(context, const PhoneCalendarScreen())),
-        row(LucideIcons.layoutPanelTop, Tone.suggest, 'Widget màn hình chính',
-            sub: 'Buổi tiếp theo và phòng', onTap: () => pushScreen(context, const WidgetPreviewScreen())),
-        row(LucideIcons.checkCheck, Tone.group, 'Tự thêm mục app chắc chắn',
-            sub: 'Mục chưa chắc vẫn vào hộp duyệt',
-            trailing: Switch(
-                value: data.settings['auto_accept_80'] == '1',
-                onChanged: (v) => _save('auto_accept_80', v ? '1' : '0'))),
-      ]),
       const SectionHeader('Riêng tư và dữ liệu'),
       ListGroup(inset: 60, children: [
         row(LucideIcons.shieldCheck, Tone.suggest, 'Quyền riêng tư',
             sub: 'Dữ liệu nào ở đâu, gửi gì đi', onTap: () => pushScreen(context, const PrivacyScreen())),
-        row(LucideIcons.qrCode, Tone.group, 'Mã giờ rảnh đã gửi',
+        row(LucideIcons.qrCode, Tone.group, 'Mã đã phát',
             sub: 'Xem hạn dùng, thu hồi', onTap: () => _open(SettingsSection.codes)),
         row(LucideIcons.keySquare, Tone.neutral, 'Quyền của app', onTap: () => _open(SettingsSection.permissions)),
         row(LucideIcons.database, Tone.neutral, 'Dữ liệu trên máy',
-            sub: 'Dữ liệu mẫu, sao lưu, xoá', onTap: () => _open(SettingsSection.data)),
+            sub: 'Dữ liệu mẫu, kiểm tra OCR, xoá', onTap: () => _open(SettingsSection.data)),
+        row(LucideIcons.flag, Tone.neutral, 'Xem lại phần giới thiệu',
+            onTap: () => pushScreen(context, const OnboardingScreen(replay: true))),
       ]),
       const SizedBox(height: 22),
       Center(child: Image.asset('assets/images/logo_word.png', height: 22, excludeFromSemantics: true)),
       const SizedBox(height: 6),
-      const Center(child: Muted('Phiên bản 0.1 · chạy trên máy, không cần mạng', size: 12)),
+      const Center(child: Muted('Chụp là xếp · chạy trên máy, không cần mạng', size: 12)),
     ];
   }
 
@@ -242,65 +232,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       showFlowSnack(context, 'Giờ nhận hẹn: ${hmMin(from)}–${hmMin(to)}. Mã giờ rảnh mới sẽ mang theo giờ này.');
     }
-  }
-
-  // ---- Hồ sơ ----
-  List<Widget> _profile(BuildContext context, AppData data) {
-    final p = context.flow;
-    final cur = Profile.of(data.profile);
-    return [
-      const SectionHeader('Bạn là', first: true),
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 2.9,
-        children: [
-          for (final pr in Profile.all)
-            Material(
-              color: pr.id == cur.id ? p.soft(Tone.klass) : p.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: pr.id == cur.id ? p.base(Tone.klass) : p.line, width: pr.id == cur.id ? 2 : 1),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _save('profile', pr.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(children: [
-                    Icon(pr.icon, color: pr.id == cur.id ? p.strong(Tone.klass) : p.ink3),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(pr.label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-                  ]),
-                ),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      FlowCard(
-        child: KvList([
-          ('Nguồn mặc định', cur.defaultSource),
-          ('Từ ngữ', cur.terms),
-          ('Hiện trước', cur.pillars),
-        ]),
-      ),
-      TextField(
-        controller: _name,
-        decoration: InputDecoration(
-          labelText: 'Tên hiện với nhóm',
-          suffixIcon: IconButton(
-            tooltip: 'Lưu tên',
-            icon: const Icon(LucideIcons.check),
-            onPressed: () => _save('my_name', _name.text.trim(), toast: true),
-          ),
-        ),
-        onSubmitted: (v) => _save('my_name', v.trim(), toast: true),
-      ),
-    ];
   }
 
   // ---- Bảng giờ tiết ----
@@ -362,92 +293,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ];
   }
 
-  // ---- Cơ sở và giờ di chuyển ----
-  List<Widget> _campus(BuildContext context, AppData data) {
-    final prefixes = data.campusPrefixes.entries.toList();
-    final travel = data.travelTimes.entries.toList();
-    final p = context.flow;
-    Future<void> savePrefixes(List<MapEntry<String, String>> l) => _save(
-        'campuses', l.where((e) => e.key.isNotEmpty && e.value.isNotEmpty).map((e) => '${e.key}:${e.value}').join(','));
-    Future<void> saveTravel(List<MapEntry<String, int>> l) =>
-        _save('travel', l.where((e) => e.key.contains('|')).map((e) => '${e.key}:${e.value}').join(','));
+  // ---- Lịch nhớ ----
+  List<Widget> _memory(BuildContext context, AppData data) {
+    final off = (data.settings['nudge_off'] ?? '').split(',').toSet();
+    Widget sw(String key, IconData icon, Tone tone, String title, String sub) => SwitchListTile(
+          value: data.flag(key),
+          secondary: LeadIcon(icon, tone: tone, size: 34),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(sub),
+          onChanged: (v) => _save(key, v ? '1' : '0'),
+        );
     return [
       const SizedBox(height: 4),
-      const Muted(
-          'Hai buổi liền nhau ở hai cơ sở khác nhau: MyFlow báo khi khoảng cách ngắn hơn phút đi lại bạn nhập cộng 10 phút đệm. '
-          'Không dùng bản đồ, bạn tự nhập.',
-          size: 13),
+      const Muted('Lớp cảm xúc để lịch đáng mở mỗi ngày. Giọng rủ, không trách; mọi nhắc đều tắt được.', size: 13),
       const SizedBox(height: 8),
-      Container(
-        decoration:
-            BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line)),
-        child: Column(children: [
-          _tableHead(context, const ['Mã phòng bắt đầu bằng', 'Thuộc cơ sở', '']),
-          for (var i = 0; i < prefixes.length; i++)
-            _tableRow(context, [
-              Text(prefixes[i].key, style: const TextStyle(fontFamily: 'monospace')),
-              Text(prefixes[i].value, style: const TextStyle(fontWeight: FontWeight.w600)),
-              IconButton(
-                icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
-                onPressed: () => savePrefixes([...prefixes]..removeAt(i)),
-              ),
-            ], flex: const [
-              3,
-              2,
-              1
-            ]),
+      ListGroup(children: [
+        sw('nudges', LucideIcons.bellRing, Tone.group, 'Nhắc “Hội mình lâu chưa gặp”',
+            'Theo buổi hẹn cuối của nhóm, tối đa 1 nhắc mỗi nhóm mỗi tuần'),
+        sw('streaks', LucideIcons.flame, Tone.group, 'Streak', 'Hộp duyệt sạch (tuần) và Hội gặp đều (tháng)'),
+        sw('moments', LucideIcons.images, Tone.suggest, 'Hỏi “Hôm đó thế nào?”', 'Sau buổi hẹn, gắn một tấm ảnh hoặc emoji'),
+        sw('mascot', LucideIcons.stickyNote, Tone.deadline, 'Ghim (mascot)', 'Tắt thì chỉ còn chữ'),
+      ]),
+      if (data.teams.isNotEmpty) ...[
+        const SectionHeader('Nhắc rủ từng nhóm'),
+        ListGroup(children: [
+          for (final t in data.teams)
+            SwitchListTile(
+              value: !off.contains(t.id),
+              title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Gặp đều ${data.meetStreak(t, DateTime.now()).current} tháng · kỷ lục ${data.meetStreak(t, DateTime.now()).best}'),
+              onChanged: (v) => v ? turnOnNudge(ref, t.id) : turnOffNudge(ref, t.id),
+            ),
         ]),
-      ),
-      TextButton.icon(
-        onPressed: () async {
-          final r = await _twoFields(context, 'Thêm tiền tố phòng', 'Tiền tố (ví dụ B1)', 'Cơ sở (ví dụ B)');
-          if (r != null) await savePrefixes([...prefixes, MapEntry(r.$1.toUpperCase(), r.$2.toUpperCase())]);
-        },
-        icon: const Icon(LucideIcons.plus),
-        label: const Text('Thêm tiền tố'),
-      ),
-      Container(
-        decoration:
-            BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line)),
-        child: Column(children: [
-          _tableHead(context, const ['Từ ↔ đến', 'Phút', '']),
-          for (var i = 0; i < travel.length; i++)
-            _tableRow(context, [
-              Text(travel[i].key.replaceAll('|', ' ↔ '), style: const TextStyle(fontWeight: FontWeight.w600)),
-              InkWell(
-                onTap: () async {
-                  final r = await _number(context, 'Phút đi ${travel[i].key.replaceAll('|', ' ↔ ')}', travel[i].value);
-                  if (r != null) {
-                    final l = [...travel];
-                    l[i] = MapEntry(travel[i].key, r);
-                    await saveTravel(l);
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('${travel[i].value} phút',
-                      style: TextStyle(color: p.strong(Tone.klass), fontWeight: FontWeight.w600)),
-                ),
-              ),
-              IconButton(
-                  icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
-                  onPressed: () => saveTravel([...travel]..removeAt(i))),
-            ], flex: const [
-              3,
-              2,
-              1
-            ]),
-        ]),
-      ),
-      TextButton.icon(
-        onPressed: () async {
-          final r = await _twoFields(context, 'Thêm cặp cơ sở', 'Cơ sở 1 (ví dụ B)', 'Cơ sở 2 (ví dụ N)');
-          if (r == null || !context.mounted) return;
-          final m = await _number(context, 'Phút đi lại giữa ${r.$1.toUpperCase()} và ${r.$2.toUpperCase()}', 30);
-          if (m != null) await saveTravel([...travel, MapEntry('${r.$1.toUpperCase()}|${r.$2.toUpperCase()}', m)]);
-        },
-        icon: const Icon(LucideIcons.plus),
-        label: const Text('Thêm cặp cơ sở'),
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => showStreakSheet(context),
+        icon: const Icon(LucideIcons.flame, size: 18),
+        label: const Text('Xem streak và đánh dấu kỳ nghỉ'),
       ),
     ];
   }
@@ -513,13 +396,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return [
       const SizedBox(height: 4),
       if (codes.isEmpty)
-        const Muted('Chưa gửi mã giờ rảnh nào. Câu trả lời lời hẹn chỉ là được/không nên không cần thu hồi.', size: 13)
+        const Muted('Chưa gửi mã giờ rảnh nào. Câu trả lời Hỏi giờ chỉ là được/không nên không cần thu hồi.', size: 13)
       else
         ListGroup(children: [
           for (final c in codes.take(8))
             ListRow(
               lead: LeadIcon(LucideIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
-              title: '${shareLevelLabels[c.level] ?? c.level} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
+              title: '${shareLevelLabel(c.level)} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
               subtitle: 'Hết hạn ${dm(c.expires)}',
               trailing: c.revoked
                   ? const ToneChip('Đã thu hồi', tone: Tone.alert)
@@ -549,13 +432,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const ListRow(
             lead: LeadIcon(LucideIcons.bell),
             title: 'Gửi thông báo',
-            subtitle: 'Để nhắc giờ học, thi, ca, đổi phòng',
+            subtitle: 'Để nhắc giờ học, thi, ca làm, khi đổi phòng',
             trailing: ToneChip('Hỏi khi mở app'),
           ),
           ListRow(
             lead: const LeadIcon(LucideIcons.calendarRange),
             title: 'Lịch',
-            subtitle: 'Đọc giờ bận, ghi buổi học',
+            subtitle: 'Đọc giờ bận (không đọc tiêu đề), ghi buổi hẹn',
             trailing: _calPermission == true
                 ? const ToneChip('Đã cho', tone: Tone.group)
                 : ToneChip(_calPermission == null ? '…' : 'Chưa cho'),
@@ -564,7 +447,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const ListRow(
             lead: LeadIcon(LucideIcons.camera),
             title: 'Camera',
-            subtitle: 'Chỉ khi quét QR',
+            subtitle: 'Chỉ khi chụp ảnh hoặc quét QR',
             trailing: ToneChip('Hỏi khi cần'),
           ),
         ]),
@@ -606,6 +489,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           },
         ),
         ListRow(
+          lead: const LeadIcon(LucideIcons.scanText),
+          title: 'Kiểm tra OCR bằng bộ ảnh mẫu',
+          subtitle: 'Gate G1: đọc ảnh mẫu trên máy, so với nhãn, xem đúng bao nhiêu',
+          chevron: true,
+          onTap: () => pushScreen(context, const OcrCheckScreen()),
+        ),
+        ListRow(
           lead: const LeadIcon(LucideIcons.braces),
           title: 'Chép dữ liệu để gửi chẩn đoán',
           subtitle: 'Chép dạng JSON vào bộ nhớ tạm; dữ liệu vẫn nằm trên máy',
@@ -631,8 +521,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           tone: Tone.alert,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-                'Xoá $classes môn lặp, ${data.events.length - classes} buổi khác, ${data.tasks.length} việc, ${data.teams.length} nhóm '
-                'và mọi ảnh nguồn?',
+                'Xoá $classes môn lặp, ${data.events.length - classes} mục khác, ${data.teams.length} nhóm, '
+                '${data.moments.length} khoảnh khắc và mọi ảnh nguồn?',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const Muted('Không hoàn tác được.'),
             const SizedBox(height: 10),
@@ -650,7 +540,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     await repo.setSetting('seeded', '1');
                     setState(() => _wipe = false);
                     ref.invalidate(appDataProvider);
-                    if (context.mounted) showFlowSnack(context, 'Đã xoá dữ liệu. Cài đặt và hồ sơ vẫn giữ.');
+                    if (context.mounted) showFlowSnack(context, 'Đã xoá dữ liệu. Cài đặt vẫn giữ.');
                   },
                 ),
               ),
@@ -722,27 +612,5 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (ok != true || x.text.trim().isEmpty || y.text.trim().isEmpty) return null;
     return (x.text.trim(), y.text.trim());
-  }
-
-  Future<int?> _number(BuildContext context, String title, int initial) async {
-    final c = TextEditingController(text: '$initial');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-            controller: c,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(suffixText: 'phút')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
-        ],
-      ),
-    );
-    if (ok != true) return null;
-    final v = int.tryParse(c.text.trim());
-    return (v == null || v < 0) ? null : v;
   }
 }

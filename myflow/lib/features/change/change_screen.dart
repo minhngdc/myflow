@@ -213,8 +213,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
           if (it.notice.newStart != null) dateOnly(it.notice.newStart!)
         ]
     };
-    final detector = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes);
-    final dayConflicts = detector.find(after.where((o) => affectedDays.contains(dateOnly(o.start))).toList());
+    final dayConflicts = ConflictDetector().find(after.where((o) => affectedDays.contains(dateOnly(o.start))).toList());
     final applied = _appliedIds != null;
 
     return [
@@ -241,21 +240,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
           ),
         ),
       ],
-      for (final c in dayConflicts.where((c) => c.reason == 'travel'))
-        FlowCard(
-          tone: Tone.deadline,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Có kịp di chuyển không', icon: LucideIcons.footprints, tone: Tone.deadline),
-            const SizedBox(height: 6),
-            Text(
-                '${c.a.event.title} kết thúc ${hm(c.a.end)} ở ${c.a.location}. ${c.b.event.title} bắt đầu ${hm(c.b.start)} ở ${c.b.location}.',
-                style: const TextStyle(fontSize: 13)),
-            const SizedBox(height: 8),
-            CodeBox('${hm(c.b.start)} − ${hm(c.a.end)} = ${c.b.start.difference(c.a.end).inMinutes} phút  <  '
-                'T ${c.needMin} + đệm 10 = ${(c.needMin ?? 0) + 10} phút'),
-          ]),
-        ),
-      for (final c in dayConflicts.where((c) => c.reason == 'overlap'))
+      for (final c in dayConflicts)
         NoteBox.text(
           'Sau khi đổi: ${c.a.event.title} ${hm(c.a.start)} trùng ${c.b.event.title} ${hm(c.b.start)}–${hm(c.b.end)}.',
           icon: LucideIcons.triangleAlert,

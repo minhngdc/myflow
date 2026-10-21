@@ -7,7 +7,7 @@ import '../data/app_data.dart';
 import '../domain/conflict_detector.dart';
 import '../domain/models.dart';
 
-/// Nội dung widget màn hình chính (F5): lớp hoặc ca kế tiếp kèm phòng mới nếu vừa đổi.
+/// Nội dung widget màn hình chính (N4): lớp hoặc ca kế tiếp kèm phòng mới nếu vừa đổi, hạn gần nhất, đếm ngược.
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.label,
@@ -17,6 +17,7 @@ class WidgetSnapshot {
     this.oldRoom,
     this.deadline,
     this.alert,
+    this.countdown,
   });
   final String label;
   final String title;
@@ -26,10 +27,15 @@ class WidgetSnapshot {
   final String? deadline;
   final String? alert;
 
+  /// "Còn 3 ngày · Sinh nhật Hằng".
+  final String? countdown;
+
   static WidgetSnapshot build(AppData data, DateTime now) {
     final today = dateOnly(now);
-    final occ =
-        data.occurrences(now, addDays(today, 7)).where((o) => o.end.isAfter(now) && !o.event.isPrivate).toList();
+    final occ = data
+        .occurrences(now, addDays(today, 7))
+        .where((o) => o.end.isAfter(now) && !o.event.isPrivate && o.event.blocksTime)
+        .toList();
     Occurrence? next;
     for (final o in occ) {
       if (o.event.kind == EventKind.klass || o.event.kind == EventKind.shift || o.event.kind == EventKind.exam) {
@@ -38,19 +44,19 @@ class WidgetSnapshot {
       }
     }
     next ??= occ.isEmpty ? null : occ.first;
-    TaskItem? due;
-    for (final t in data.myTasks) {
-      if (!t.done && t.due != null && t.due!.isAfter(now) && (due == null || t.due!.isBefore(due.due!))) due = t;
-    }
-    final clashes =
-        ConflictDetector().find(data.occurrences(now, addDays(today, 7))).where((c) => c.reason == 'overlap');
+    final dues = data.deadlines(now, addDays(today, 14)).where((o) => o.start.isAfter(now)).toList();
+    final due = dues.isEmpty ? null : dues.first;
+    final clashes = ConflictDetector().find(data.occurrences(now, addDays(today, 7)));
+    final cd = data.nextCountdown(now);
+    final countdown = cd == null ? null : '${untilText(cd.start.difference(now).inMinutes)} · ${cd.event.title}';
     final c = clashes.isEmpty ? null : clashes.first;
     String when(DateTime d) => sameDay(d, now) ? hm(d) : '${weekdayName(d).replaceFirst('Thứ ', 'T')} ${hm(d)}';
     if (next == null) {
       return WidgetSnapshot(
         label: 'MyFlow',
-        title: due?.title ?? 'Không có lịch sắp tới',
-        time: due == null ? '' : 'Hạn ${when(due.due!)}',
+        title: due?.event.title ?? 'Không có lịch sắp tới',
+        time: due == null ? '' : 'Hạn ${when(due.start)}',
+        countdown: countdown,
       );
     }
     final kindLabel = switch (next.event.kind) {
@@ -66,8 +72,9 @@ class WidgetSnapshot {
       time: when(next.start),
       room: next.location,
       oldRoom: moved ? next.event.location : null,
-      deadline: due == null ? null : '${due.title} · ${when(due.due!)}',
+      deadline: due == null ? null : '${due.event.title} · ${when(due.start)}',
       alert: c == null ? null : '${weekdayName(c.a.start)}: ${c.a.event.title} trùng ${c.b.event.title}',
+      countdown: countdown,
     );
   }
 }
@@ -87,9 +94,10 @@ class HomeWidgetService {
       await HomeWidget.saveWidgetData<String>('mf_old_room', s.oldRoom ?? '');
       await HomeWidget.saveWidgetData<String>('mf_deadline', s.deadline ?? '');
       await HomeWidget.saveWidgetData<String>('mf_alert', s.alert ?? '');
+      await HomeWidget.saveWidgetData<String>('mf_countdown', s.countdown ?? '');
       await HomeWidget.updateWidget(qualifiedAndroidName: androidProvider);
     } catch (_) {
-      // Widget là phần nên làm; lỗi ở đây không được làm hỏng app.
+      // Widget thuộc phần nên làm; lỗi ở đây không được làm hỏng app.
     }
   }
 }

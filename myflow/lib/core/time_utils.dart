@@ -86,3 +86,9 @@ String slotDayLabel(DateTime d, DateTime now) {
 
 /// Phút từ 0h → "07:00" (1440 → "24:00").
 String hmMin(int m) => '${two(m ~/ 60)}:${two(m % 60)}';
+
+/// [whenLabel] để đặt giữa câu: "hôm nay 14:00", "mai 09:45", nhưng giữ "T6 24/10 · 14:00".
+String whenInline(DateTime d, DateTime now) {
+  final s = whenLabel(d, now);
+  return s.startsWith('T') || s.startsWith('C') ? s : s[0].toLowerCase() + s.substring(1);
+}

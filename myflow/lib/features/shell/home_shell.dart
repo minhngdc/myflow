@@ -13,19 +13,18 @@ import '../../services/notification_service.dart';
 import '../../services/share_service.dart';
 import '../../state/providers.dart';
 import '../calendar/calendar_screen.dart';
+import '../calendar/week_card_screen.dart';
 import '../capture/capture_actions.dart';
-import '../capture/quick_add_sheet.dart';
 import '../groups/groups_screen.dart';
-import '../phonecal/phone_calendar_screen.dart';
+import '../memory/memory_actions.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
-import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
 import '../widgets/ui.dart';
 import 'app_drawer.dart';
 
-/// Khung chính: 4 tab (Hôm nay · Lịch · Nhóm · Việc), nút "+" tròn để thêm nhanh,
-/// hộp duyệt có số đếm ở thanh trên của mọi tab.
+/// Khung chính (mục 6): 3 tab Hôm nay · Lịch · Nhóm, nút Chụp ở giữa thanh dưới,
+/// Hộp duyệt luôn có số đếm ở thanh dưới trên mọi tab, cài đặt nằm ở ảnh đại diện.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -33,18 +32,26 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
   final ShareService _share = ShareService();
   StreamSubscription<List<SharedInput>>? _sub;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sub = _share.stream().listen((inputs) {
       _handleShared(inputs);
     }, onError: (Object e) {});
     _initShare();
     _initReminders();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(appDataProvider.future).then(_onData, onError: (_) {});
+    }
   }
 
   Future<void> _initReminders() async {
@@ -54,17 +61,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     } catch (_) {}
   }
 
-  /// Lên lịch lại nhắc nhở và widget mỗi khi dữ liệu đổi.
+  /// Mỗi khi dữ liệu đổi hoặc mở lại app: lên lịch lại nhắc, cập nhật widget, ghi ngày cho streak.
   Future<void> _onData(AppData data) async {
     try {
       final repo = await ref.read(repoProvider.future);
       await ReminderSync(ref.read(notificationServiceProvider)).sync(data, repo.setSetting);
+      if (await syncStreaks(repo, data)) ref.invalidate(appDataProvider);
     } catch (_) {}
     await HomeWidgetService.update(data);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     super.dispose();
   }
@@ -76,7 +85,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     } catch (_) {}
   }
 
-  /// Ảnh hoặc chữ chia sẻ từ app khác (Zalo, Ảnh…) vào MyFlow.
+  /// Ảnh hoặc chữ chia sẻ từ app khác (Zalo, Ảnh…) mở thẳng bảng Đang đọc; mã MyFlow mở thẳng màn trả lời.
   Future<void> _handleShared(List<SharedInput> inputs) async {
     if (inputs.isEmpty || !mounted) return;
     await ref.read(appDataProvider.future);
@@ -87,7 +96,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (i.imagePath != null) images.add(i.imagePath!);
       if (i.text != null && i.text!.trim().isNotEmpty) texts.add(i.text!);
     }
-    // Mã MyFlow dán qua Chia sẻ → xử lý như quét mã.
     final codes = texts.where((t) => RegExp(r'MF[ARWD][12]\.').hasMatch(t)).toList();
     for (final c in codes) {
       await handleScannedCode(context, ref, c);
@@ -97,18 +105,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     await runCapture(context, ref, images: images, texts: texts);
   }
 
-  static const _titles = ['Hôm nay', 'Lịch', 'Nhóm', 'Việc'];
+  static const _titles = ['Hôm nay', 'Lịch', 'Nhóm'];
 
   String? _subtitle(int tab, AppData data) {
     final now = DateTime.now();
     switch (tab) {
       case 0:
         return '${weekdayName(now)}, ${dm(now)}';
+      case 1:
+        final m = startOfWeek(now);
+        return 'Tuần ${isoWeek(now)} · ${m.day}/${m.month}–${dm(addDays(m, 6))}';
       case 2:
         return data.teams.isEmpty ? null : '${data.teams.length} nhóm';
-      case 3:
-        final open = data.myTasks.where((t) => !t.done).length;
-        return open == 0 ? 'Đã xong hết' : '$open việc chưa xong';
     }
     return null;
   }
@@ -126,27 +134,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !ref.read(pendingCaptureProvider)) return;
             ref.read(pendingCaptureProvider.notifier).set(false);
-            if (data.profile == 'office') {
-              pushScreen(context, const PhoneCalendarScreen());
-            } else {
-              pickAndCapture(context, ref);
-            }
+            pickAndCapture(context, ref);
           });
         }
         final p = context.flow;
-        final pending = data.pending.length;
         final now = DateTime.now();
         final week = data.occurrences(startOfWeek(now), addDays(startOfWeek(now), 7));
-        final clashes =
-            ConflictDetector().find(week).where((c) => c.reason == 'overlap' && c.b.end.isAfter(now)).length;
+        final clashes = ConflictDetector().find(week).where((c) => c.b.end.isAfter(now)).length;
         final groupBadge = data.inboxInvites.length +
             ConflictDetector.meetingClashes(data.occurrences(now, addDays(dateOnly(now), 14))).length;
-        final overdue = data.myTasks.where((t) => !t.done && t.due != null && t.due!.isBefore(now)).length;
         final sub = _subtitle(tab, data);
-        Widget nav(IconData icon, String label, int badge) => NavigationDestination(
-              icon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon)),
-              label: label,
-            );
         return Scaffold(
           drawer: AppDrawer(data: data),
           appBar: AppBar(
@@ -170,15 +167,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ],
             ),
             actions: [
-              IconButton(
-                tooltip: pending == 0 ? 'Hộp duyệt' : 'Hộp duyệt: $pending mục chờ',
-                icon: Badge(
-                  isLabelVisible: pending > 0,
-                  label: Text('$pending'),
-                  child: const Icon(LucideIcons.inbox),
+              if (tab == 1)
+                IconButton(
+                  tooltip: 'Chia sẻ thẻ lịch tuần',
+                  icon: const Icon(LucideIcons.share2),
+                  onPressed: () => pushScreen(context, const WeekCardScreen()),
                 ),
-                onPressed: () => pushScreen(context, const ReviewScreen()),
-              ),
+              if (tab == 2)
+                IconButton(
+                  tooltip: 'Quét mã của bạn',
+                  icon: const Icon(LucideIcons.scanLine),
+                  onPressed: () => scanAndHandle(context, ref),
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 10, left: 2),
                 child: InkResponse(
@@ -186,7 +186,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   onTap: () => pushScreen(context, const SettingsScreen()),
                   child: Semantics(
                     button: true,
-                    label: 'Cài đặt',
+                    label: 'Cài đặt và quyền riêng tư',
                     child: LetterAvatar(data.myName, size: 34, solid: true),
                   ),
                 ),
@@ -195,29 +195,174 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
           body: IndexedStack(
             index: tab,
-            children: const [TodayScreen(), CalendarScreen(), GroupsScreen(), TasksScreen()],
+            children: const [TodayScreen(), CalendarScreen(), GroupsScreen()],
           ),
-          floatingActionButton: FloatingActionButton(
-            heroTag: 'add-fab',
-            tooltip: tab == 2 ? 'Hẹn nhóm' : 'Thêm nhanh',
-            onPressed: () => tab == 2 ? showGroupActions(context, ref) : showQuickAddSheet(context, ref),
-            child: Icon(tab == 2 ? LucideIcons.calendarPlus : LucideIcons.plus, size: 28),
-          ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
-            child: NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (i) => ref.read(homeTabProvider.notifier).go(i),
-              destinations: [
-                nav(LucideIcons.sun, 'Hôm nay', 0),
-                nav(LucideIcons.calendarDays, 'Lịch', clashes),
-                nav(LucideIcons.usersRound, 'Nhóm', groupBadge),
-                nav(LucideIcons.squareCheckBig, 'Việc', overdue),
-              ],
-            ),
+          bottomNavigationBar: _BottomBar(
+            tab: tab,
+            onTab: (i) => ref.read(homeTabProvider.notifier).go(i),
+            clashes: clashes,
+            groupBadge: groupBadge,
+            pending: data.pending.length,
+            onCapture: () => showCaptureSheet(context, ref),
+            onCaptureLong: () => takePhotoAndCapture(context, ref),
+            onReview: () => pushScreen(context, const ReviewScreen()),
           ),
         );
       },
+    );
+  }
+}
+
+/// Thanh dưới: Hôm nay · Lịch · [Chụp] · Nhóm · Hộp duyệt.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.tab,
+    required this.onTab,
+    required this.clashes,
+    required this.groupBadge,
+    required this.pending,
+    required this.onCapture,
+    required this.onCaptureLong,
+    required this.onReview,
+  });
+  final int tab;
+  final ValueChanged<int> onTab;
+  final int clashes;
+  final int groupBadge;
+  final int pending;
+  final VoidCallback onCapture;
+  final VoidCallback onCaptureLong;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 70,
+          child: Row(children: [
+            _NavItem(
+                key: const ValueKey('nav-0'),
+                icon: LucideIcons.sun,
+                label: 'Hôm nay',
+                selected: tab == 0,
+                onTap: () => onTab(0)),
+            _NavItem(
+                key: const ValueKey('nav-1'),
+                icon: LucideIcons.calendarDays,
+                label: 'Lịch',
+                selected: tab == 1,
+                badge: clashes,
+                onTap: () => onTab(1)),
+            Expanded(
+              child: Center(
+                child: Semantics(
+                  button: true,
+                  label: 'Chụp hoặc thêm vào lịch',
+                  child: Tooltip(
+                    message: 'Chụp là xếp',
+                    child: GestureDetector(
+                      onLongPress: onCaptureLong,
+                      child: Material(
+                        color: p.base(Tone.klass),
+                        elevation: 3,
+                        shadowColor: p.base(Tone.klass).withValues(alpha: 0.45),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: const ValueKey('nav-capture'),
+                          customBorder: const CircleBorder(),
+                          onTap: onCapture,
+                          child: SizedBox(
+                            width: 58,
+                            height: 58,
+                            child: Icon(LucideIcons.camera, size: 26, color: p.onAccent),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _NavItem(
+                key: const ValueKey('nav-2'),
+                icon: LucideIcons.usersRound,
+                label: 'Nhóm',
+                selected: tab == 2,
+                badge: groupBadge,
+                onTap: () => onTab(2)),
+            _NavItem(
+                key: const ValueKey('nav-review'),
+                icon: LucideIcons.inbox,
+                label: 'Hộp duyệt',
+                selected: false,
+                badge: pending,
+                badgeTone: Tone.klass,
+                onTap: onReview),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge = 0,
+    this.badgeTone = Tone.alert,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final int badge;
+  final Tone badgeTone;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final fg = selected ? p.strong(Tone.klass) : p.ink3;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: badge > 0 ? '$label, $badge' : label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 36,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 56,
+              height: 30,
+              decoration: BoxDecoration(
+                color: selected ? p.soft(Tone.klass) : Colors.transparent,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              alignment: Alignment.center,
+              child: Badge(
+                isLabelVisible: badge > 0,
+                backgroundColor: p.base(badgeTone),
+                label: Text('$badge'),
+                child: Icon(icon, size: 22, color: fg),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: fg)),
+          ]),
+        ),
+      ),
     );
   }
 }

@@ -2,9 +2,9 @@ import '../data/app_data.dart';
 import '../domain/models.dart';
 import '../services/device_calendar_service.dart';
 
-/// Giờ bận của chính mình: lịch trong app + lịch điện thoại đã chọn (A7). Không rời máy.
+/// Giờ bận của chính mình: lịch trong app + khung bận từ lịch điện thoại đã chọn (V5). Không rời máy.
 Future<List<TimeRange>> myBusy(AppData data, DateTime from, DateTime to) async {
-  final busy = data.occurrences(from, to).map((o) => o.range).toList();
+  final busy = data.busyOccurrences(from, to).map((o) => o.range).toList();
   final ids = data.deviceCalendarIds;
   if (ids.isNotEmpty) {
     try {

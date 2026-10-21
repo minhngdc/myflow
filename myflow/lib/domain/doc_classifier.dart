@@ -55,9 +55,36 @@ class DocClassifier {
       'ma lop',
       'thoi khoa bieu'
     ],
-    DocType.exam: ['lich thi', 'ca thi', 'sbd', 'so bao danh', 'phong thi', 'hinh thuc thi'],
+    DocType.exam: [
+      'lich thi',
+      'ca thi',
+      'sbd',
+      'so bao danh',
+      'phong thi',
+      'hinh thuc thi',
+      'mon thi',
+      'ngay thi',
+      'gio thi',
+      'thi giua ky',
+      'thi cuoi ky'
+    ],
     DocType.deadline: ['han nop', 'deadline', 'nop bai', '23h59', 'bai tap', 'tieu luan', 'quiz'],
-    DocType.change: ['nghi hoc', 'doi phong', 'doi lich', 'hoc bu', 'doi sang', 'chuyen sang', 'tam hoan', 'huy buoi'],
+    DocType.change: [
+      'nghi hoc',
+      'doi phong',
+      'doi lich',
+      'hoc bu',
+      'doi sang',
+      'chuyen sang',
+      'chuyen tu',
+      'doi ngay',
+      'doi gio',
+      'giu nguyen',
+      'cap nhat lai lich',
+      'tam hoan',
+      'huy buoi',
+      'gia han'
+    ],
     DocType.shift: ['ca sang', 'ca chieu', 'ca toi', 'lich lam', 'phan ca', 'nhan vien', 'ca lam'],
     DocType.event: ['su kien', 'workshop', 'hoi thao', 'dang ky', 'dia diem'],
   };

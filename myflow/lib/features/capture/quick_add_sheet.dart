@@ -16,27 +16,27 @@ import '../widgets/ui.dart';
 import 'capture_actions.dart';
 
 const _examples = [
-  'thứ 6 này 23h59 nộp tiểu luận',
   'mai 7h tối họp nhóm ở thư viện',
-  'CN tuần sau tiết 1-3 học bù KTL'
+  'thứ 6 này 23h59 nộp tiểu luận',
+  '20/11 9h30 khám răng ở Nha khoa Việt',
 ];
 
 Tone _toneOf(QuickKind k) => switch (k) {
-      QuickKind.task || QuickKind.exam => Tone.deadline,
+      QuickKind.deadline || QuickKind.exam => Tone.deadline,
       QuickKind.meeting => Tone.group,
       QuickKind.klass => Tone.klass,
-      QuickKind.event => Tone.suggest,
+      QuickKind.event => Tone.event,
     };
 
 IconData _iconOf(QuickKind k) => switch (k) {
-      QuickKind.task => LucideIcons.circleCheck,
+      QuickKind.deadline => LucideIcons.hourglass,
       QuickKind.exam => LucideIcons.squarePen,
       QuickKind.meeting => LucideIcons.users,
       QuickKind.klass => LucideIcons.graduationCap,
       QuickKind.event => LucideIcons.calendarClock,
     };
 
-/// Thêm nhanh (A5) kiểu TickTick: gõ như nhắn tin, app hiểu ngày giờ tiếng Việt ngay khi gõ.
+/// Gõ nhanh (V3): gõ như nhắn tin, app hiểu ngày giờ tiếng Việt ngay khi gõ, neo theo lúc bạn gõ.
 /// Chắc chắn (có ngày, tin cậy cao, không trùng lịch) thì ghi thẳng, kèm Hoàn tác; chưa chắc thì đưa vào hộp duyệt.
 /// Hàng nút dưới mở các cửa vào khác: chụp ảnh, chọn ảnh, dán tin đổi lịch, quét mã.
 Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? initial}) async {
@@ -69,15 +69,14 @@ Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? ini
       break;
   }
   final capture = ref.read(captureProvider);
-  final x = await capture.fromQuick(result.text, at: result.at, priority: result.priority);
+  final x = await capture.fromQuick(result.text, at: result.at);
   if (x == null) return;
   final sure = x.confidence >= 0.8 && x.payload['ask'] == null && x.payload['warn'] == null;
   if (sure && await capture.apply(x) == null) {
-    final what = x.kind == 'task' ? 'Việc' : 'Lịch';
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
       duration: const Duration(seconds: 4),
-      content: Text('Đã thêm vào $what: ${x.payload['title'] ?? ''}'),
+      content: Text('Đã thêm vào lịch: ${x.payload['title'] ?? ''}'),
       action: SnackBarAction(
         label: 'Hoàn tác',
         onPressed: () async {
@@ -102,11 +101,10 @@ Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? ini
 enum _QuickAction { save, camera, gallery, paste, scan }
 
 class _QuickResult {
-  const _QuickResult(this.action, {this.text = '', this.at, this.priority});
+  const _QuickResult(this.action, {this.text = '', this.at});
   final _QuickAction action;
   final String text;
   final DateTime? at;
-  final int? priority;
 }
 
 class _QuickAdd extends StatefulWidget {
@@ -123,7 +121,6 @@ class _QuickAddState extends State<_QuickAdd> {
   late final QuickParser _parser = QuickParser(VnDateTimeParser(periods: widget.periods));
   final DateTime _anchor = DateTime.now();
   DateTime? _at;
-  int? _priority;
 
   @override
   void dispose() {
@@ -157,13 +154,12 @@ class _QuickAddState extends State<_QuickAdd> {
     final txt = _text.text.trim();
     final r = txt.isEmpty ? null : _parser.parse(txt, _anchor);
     final s = _at ?? r?.start;
-    final isTask = r == null || r.isTask;
-    final flag = _priority == null ? p.ink3 : TaskCheck.colorFor(context, _priority!);
+    final isDeadline = r == null || r.isDeadline;
     String whenText() {
       if (s == null) return 'Chưa có ngày';
       final hasTime = _at != null || (r?.hasTime ?? false);
       final day = dayLabel(s, _anchor);
-      if (!hasTime) return isTask ? '$day · 23:59' : day;
+      if (!hasTime) return isDeadline ? '$day · 23:59' : day;
       final end = _at == null ? r?.end : null;
       return '$day · ${hm(s)}${end != null ? '–${hm(end)}' : ''}';
     }
@@ -194,7 +190,7 @@ class _QuickAddState extends State<_QuickAdd> {
                 onChanged: (_) => setState(() {}),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: p.ink),
                 decoration: InputDecoration(
-                  hintText: 'Thêm việc hoặc lịch…',
+                  hintText: 'Gõ như nhắn tin: “mai 7h ở quán X”',
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -233,16 +229,6 @@ class _QuickAddState extends State<_QuickAdd> {
               Row(children: [
                 tool(LucideIcons.calendarDays, 'Chọn ngày giờ', _pickDate,
                     color: _at != null ? p.strong(Tone.klass) : null),
-                tool(
-                    LucideIcons.flag,
-                    'Mức ưu tiên',
-                    () => setState(() => _priority = switch (_priority) {
-                          null => 3,
-                          3 => 2,
-                          2 => 1,
-                          _ => null,
-                        }),
-                    color: flag),
                 Container(width: 1, height: 22, color: p.line, margin: const EdgeInsets.symmetric(horizontal: 4)),
                 tool(LucideIcons.camera, 'Chụp ảnh', () => _close(_QuickAction.camera)),
                 tool(LucideIcons.image, 'Chọn ảnh', () => _close(_QuickAction.gallery)),
@@ -259,8 +245,7 @@ class _QuickAddState extends State<_QuickAdd> {
                       customBorder: const CircleBorder(),
                       onTap: txt.isEmpty
                           ? null
-                          : () => Navigator.pop(
-                              context, _QuickResult(_QuickAction.save, text: txt, at: _at, priority: _priority)),
+                          : () => Navigator.pop(context, _QuickResult(_QuickAction.save, text: txt, at: _at)),
                       child: SizedBox(
                         width: 44,
                         height: 44,

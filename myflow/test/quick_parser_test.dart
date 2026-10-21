@@ -7,9 +7,9 @@ void main() {
   final anchor = DateTime(2026, 10, 15, 10, 20);
   final q = QuickParser(VnDateTimeParser());
 
-  test('việc có hạn: "thứ 6 này 14h nộp báo cáo Marketing"', () {
+  test('hạn nộp: "thứ 6 này 14h nộp báo cáo Marketing"', () {
     final r = q.parse('thứ 6 này 14h nộp báo cáo Marketing', anchor);
-    expect(r.kind, QuickKind.task);
+    expect(r.kind, QuickKind.deadline);
     expect(r.start, DateTime(2026, 10, 16, 14));
     expect(r.title, 'Nộp báo cáo Marketing');
     expect(r.confidence, greaterThan(0.8));

@@ -11,10 +11,7 @@ void main() {
     return Occurrence(e, e.start, e.end, room);
   }
 
-  final detector = ConflictDetector(
-    campusByPrefix: {'B': 'B', 'N': 'N', 'B1': 'B'},
-    travelMin: {'B|N': 45},
-  );
+  final detector = ConflictDetector();
 
   test('không trùng thì không báo', () {
     expect(detector.find([occ('a', 8, 9), occ('b', 9, 10), occ('c', 13, 14)]), isEmpty);
@@ -35,38 +32,13 @@ void main() {
     expect(detector.find([occ('a', 8, 9), occ('b', 9, 10)]), isEmpty);
   });
 
-  test('hai cơ sở, nghỉ ngắn hơn thời gian di chuyển thì báo travel', () {
-    final r = detector.find([occ('a', 8, 9, room: 'B101'), occ('b', 9, 10, sm: 30, em: 30, room: 'N201')]);
-    expect(r.length, 1);
-    expect(r.single.reason, 'travel');
-    expect(r.single.needMin, 45);
+  test('hạn nộp là một mốc, không tính trùng giờ', () {
+    final due = CalEvent(id: 'h', kind: EventKind.deadline, title: 'Nộp bài', start: at(9), end: at(9));
+    expect(detector.find([occ('a', 8, 10), Occurrence(due, due.start, due.end, null)]), isEmpty);
   });
 
-  test('hai cơ sở, nghỉ đủ dài thì không báo', () {
-    final r = detector.find([occ('a', 8, 9, room: 'B101'), occ('b', 10, 11, sm: 30, em: 30, room: 'N201')]);
-    expect(r, isEmpty);
-  });
-
-  test('cùng cơ sở thì không cần di chuyển', () {
-    expect(detector.find([occ('a', 8, 9, room: 'B101'), occ('b', 9, 10, sm: 5, em: 5, room: 'B205')]), isEmpty);
-  });
-
-  test('thiếu phút di chuyển hoặc phòng thì không báo', () {
-    expect(detector.find([occ('a', 8, 9, room: 'B101'), occ('b', 9, 10, sm: 5, em: 5)]), isEmpty);
-    expect(
-        ConflictDetector(campusByPrefix: {'B': 'B', 'N': 'N'})
-            .find([occ('a', 8, 9, room: 'B1'), occ('b', 9, 10, sm: 5, em: 5, room: 'N1')]),
-        isEmpty);
-  });
-
-  test('tra cơ sở theo tiền tố dài nhất, không phân biệt hoa thường', () {
-    expect(detector.campusOf('b101'), 'B');
-    expect(detector.campusOf('X9'), isNull);
-    expect(detector.campusOf(null), isNull);
-  });
-
-  test('travelMin tra được cả hai chiều', () {
-    final r = detector.find([occ('a', 8, 9, room: 'N1'), occ('b', 9, 10, sm: 20, em: 20, room: 'B1')]);
-    expect(r.single.reason, 'travel');
+  test('thi đè lịch hẹn nha khoa thì báo', () {
+    final r = detector.find([occ('kham', 7, 9, sm: 30, kind: EventKind.event), occ('thi', 8, 9, em: 30, kind: EventKind.exam)]);
+    expect(r.single.reason, 'overlap');
   });
 }

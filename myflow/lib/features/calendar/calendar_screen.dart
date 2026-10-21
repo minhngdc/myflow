@@ -16,17 +16,18 @@ import '../groups/swap_screen.dart';
 import '../widgets/kind_style.dart';
 import '../widgets/occurrence_tile.dart';
 import '../widgets/phone_calendar_write.dart';
-import '../widgets/task_tile.dart';
+import '../memory/memory_actions.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'event_detail_screen.dart';
 
-enum CalView { month, week, threeDay, day }
+enum CalView { week, day, month }
 
-const _viewLabels = ['Tháng', 'Tuần', '3 ngày', 'Ngày'];
+const _viewLabels = ['Tuần', 'Ngày', 'Tháng'];
 
-/// Lịch (màn 7): tháng kèm danh sách ngày, hoặc dòng thời gian tuần / 3 ngày / ngày.
+/// Lịch (màn 7): dòng thời gian tuần hoặc ngày, và tháng dạng tường ảnh (khoảnh khắc sau buổi hẹn).
 /// Lịch lưu đủ 24 giờ: dòng thời gian hiện 6h–24h, khoảng 0h–6h thu gọn thành một dải bấm để mở.
-/// Màu theo loại, ngày có xung đột viền đỏ, sọc xám là giờ bận đọc từ lịch điện thoại.
+/// Màu theo loại, ngày có xung đột tô đỏ, sọc xám là giờ bận đọc từ lịch điện thoại, hạn nộp là một mốc cam.
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
@@ -35,7 +36,7 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  CalView _view = CalView.month;
+  CalView _view = CalView.week;
   DateTime _selected = dateOnly(DateTime.now());
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   bool _night = false;
@@ -61,7 +62,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _ => _selected,
       };
 
-  int get _rangeDays => switch (_view) { CalView.week => 7, CalView.threeDay => 3, _ => 1 };
+  int get _rangeDays => switch (_view) { CalView.week => 7, _ => 1 };
 
   void _move(int dir) => setState(() {
         switch (_view) {
@@ -73,8 +74,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             }
           case CalView.week:
             _selected = addDays(_selected, 7 * dir);
-          case CalView.threeDay:
-            _selected = addDays(_selected, 3 * dir);
           case CalView.day:
             _selected = addDays(_selected, dir);
         }
@@ -96,6 +95,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(calendarViewRequest, (_, v) {
+      if (v == null) return;
+      setState(() => _view = CalView.values.firstWhere((x) => x.name == v, orElse: () => _view));
+      ref.read(calendarViewRequest.notifier).set(null);
+    });
     final async = ref.watch(appDataProvider);
     return async.when(
       loading: () => const LoadingView(),
@@ -130,7 +134,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         data.events
                             .where((e) =>
                                 !e.isPrivate &&
-                                e.kind != EventKind.event &&
+                                !e.isDeadline &&
+                                !e.lunar &&
                                 (e.weekly || e.end.isAfter(DateTime.now())))
                             .toList(),
                       );
@@ -165,7 +170,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
-  // ---------------- Tháng ----------------
+  // ---------------- Tháng: tường ảnh ----------------
 
   Widget _monthBody(AppData data) {
     final now = DateTime.now();
@@ -178,21 +183,32 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     for (final o in occ) {
       (byDay[dateOnly(o.start)] ??= []).add(o);
     }
-    final clashDays = {
-      for (final c in ConflictDetector().find(occ).where((c) => c.reason == 'overlap')) dateOnly(c.a.start)
-    };
+    final clashDays = {for (final c in ConflictDetector().find(occ)) dateOnly(c.a.start)};
     final dueDays = <DateTime, int>{};
-    for (final t in data.myTasks) {
-      if (!t.done && t.due != null) dueDays[dateOnly(t.due!)] = (dueDays[dateOnly(t.due!)] ?? 0) + 1;
+    for (final o in occ.where((o) => o.event.isDeadline)) {
+      dueDays[dateOnly(o.start)] = (dueDays[dateOnly(o.start)] ?? 0) + 1;
     }
     final dayOcc = (byDay[_selected] ?? const <Occurrence>[]).toList()..sort((a, b) => a.start.compareTo(b.start));
-    final detector = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes);
     final flagged = {
-      for (final c in detector.find(dayOcc)) ...[c.a, c.b]
+      for (final c in ConflictDetector().find(dayOcc)) ...[c.a, c.b]
     };
-    final dayTasks = data.myTasks.where((t) => t.due != null && sameDay(t.due!, _selected)).toList()
-      ..sort((a, b) => a.due!.compareTo(b.due!));
+    final dayMoments = data.momentsOn(_selected);
     final p = context.flow;
+
+    // Recap tháng (N3): khoảnh khắc, buổi hẹn đã qua, số nhóm đã gặp.
+    final monthEnd = DateTime(_month.year, _month.month + 1);
+    final monthMoments = data.moments.where((m) => !m.day.isBefore(first) && m.day.isBefore(monthEnd)).toList();
+    final monthMeets = occ
+        .where((o) =>
+            o.event.kind == EventKind.meeting && !o.start.isBefore(first) && o.start.isBefore(monthEnd) && o.end.isBefore(now))
+        .toList();
+    final teamsMet = {for (final o in monthMeets) o.event.teamId}..remove(null);
+    final momentByDay = <DateTime, Moment>{};
+    for (final m in monthMoments) {
+      final k = dateOnly(m.day);
+      final cur = momentByDay[k];
+      if (cur == null || (cur.photoPath == null && m.photoPath != null)) momentByDay[k] = m;
+    }
 
     return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 120), children: [
       Container(
@@ -220,8 +236,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     inMonth: addDays(gridStart, w * 7 + i).month == _month.month,
                     selected: sameDay(addDays(gridStart, w * 7 + i), _selected),
                     today: sameDay(addDays(gridStart, w * 7 + i), now),
-                    occ: byDay[addDays(gridStart, w * 7 + i)] ?? const [],
+                    occ: (byDay[addDays(gridStart, w * 7 + i)] ?? const <Occurrence>[])
+                        .where((o) => !o.event.isDeadline)
+                        .toList(),
                     dues: dueDays[addDays(gridStart, w * 7 + i)] ?? 0,
+                    moment: momentByDay[addDays(gridStart, w * 7 + i)],
                     clash: clashDays.contains(addDays(gridStart, w * 7 + i)),
                     onTap: () => setState(() => _selected = addDays(gridStart, w * 7 + i)),
                   ),
@@ -229,40 +248,65 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ]),
         ]),
       ),
+      const SizedBox(height: 12),
+      FlowCard(
+        child: GhimSays(
+          mood: GhimMood.happy,
+          size: 42,
+          text: monthMoments.isEmpty
+              ? 'Tháng ${_month.month} chưa có khoảnh khắc nào'
+              : 'Tháng ${_month.month}: ${monthMoments.length} khoảnh khắc',
+          sub: monthMeets.isEmpty
+              ? 'Sau mỗi buổi hẹn, app hỏi “Hôm đó thế nào?”. Một tấm ảnh hoặc emoji là đủ.'
+              : '${monthMeets.length} buổi hẹn đã qua, gặp ${teamsMet.length} nhóm. Ảnh nằm trong máy, không gửi đi đâu.',
+        ),
+      ),
       SectionHeader(dayLabel(_selected, now),
-          count: dayOcc.length + dayTasks.length == 0 ? null : dayOcc.length + dayTasks.length,
+          count: dayOcc.isEmpty ? null : dayOcc.length,
           action: 'Xem theo giờ',
           onAction: () => setState(() => _view = CalView.day)),
-      if (dayOcc.isEmpty && dayTasks.isEmpty)
-        EmptyState(
-          icon: LucideIcons.calendarCheck,
-          tone: Tone.group,
-          title: 'Ngày trống',
-          message: 'Chưa có lịch hay việc nào.',
-          actions: [
-            ToneButton(
-              label: 'Thêm nhanh',
-              icon: LucideIcons.plus,
-              soft: true,
-              onPressed: () => showQuickAddSheet(context, ref),
-            ),
-          ],
-        )
-      else ...[
-        if (dayOcc.isNotEmpty)
-          ListGroup(inset: 72, children: [
-            for (final o in dayOcc)
-              OccurrenceTile(
-                o: o,
-                conflict: flagged.contains(o),
-                onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+      if (dayMoments.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final m in dayMoments)
+              GestureDetector(
+                onLongPress: () async {
+                  if (await confirmDialog(context, 'Xoá khoảnh khắc này?', ok: 'Xoá', danger: true)) {
+                    await deleteMoment(ref, m);
+                  }
+                },
+                child: MomentThumb(m, size: 72, radius: 16),
               ),
           ]),
-        if (dayTasks.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          ListGroup(inset: 48, children: [for (final t in dayTasks) TaskTile(t: t, data: data, now: now)]),
-        ],
-      ],
+        ),
+      if (dayOcc.isEmpty)
+        FlowCard(
+          child: Row(children: [
+            const LeadIcon(LucideIcons.calendarCheck, tone: Tone.group),
+            const SizedBox(width: 12),
+            const Expanded(child: Muted('Ngày trống. Chưa có lịch nào.')),
+            TextButton(onPressed: () => showQuickAddSheet(context, ref), child: const Text('Gõ nhanh')),
+          ]),
+        )
+      else
+        ListGroup(inset: 72, children: [
+          for (final o in dayOcc)
+            OccurrenceTile(
+              o: o,
+              conflict: flagged.contains(o),
+              onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+            ),
+        ]),
+      if (!_selected.isAfter(now))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => showMomentSheet(context, ref, day: _selected),
+            icon: const Icon(LucideIcons.imagePlus, size: 18),
+            label: Text('Thêm khoảnh khắc ${dayLabel(_selected, now).toLowerCase()}'),
+          ),
+        ),
       ..._conflictNotes(data, occ),
     ]);
   }
@@ -273,7 +317,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final start = _rangeStart;
     final days = [for (var d = 0; d < _rangeDays; d++) addDays(start, d)];
     final occ = data.occurrences(start, addDays(start, _rangeDays));
-    final conflicts = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes).find(occ);
+    final conflicts = ConflictDetector().find(occ);
     final flagged = <Occurrence>{
       for (final c in conflicts) ...[c.a, c.b]
     };
@@ -293,20 +337,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         }),
       ),
       const SizedBox(height: 10),
-      Wrap(spacing: 6, runSpacing: 6, children: const [
-        ToneChip('Buổi học', tone: Tone.klass),
-        ToneChip('Ca làm', tone: Tone.shift),
-        ToneChip('Thi', tone: Tone.deadline),
-        ToneChip('Hẹn nhóm', tone: Tone.group),
-        ToneChip('Sự kiện', tone: Tone.suggest),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        const ToneChip('Buổi học', tone: Tone.klass),
+        const ToneChip('Ca làm', tone: Tone.shift),
+        const ToneChip('Sự kiện', tone: Tone.event),
+        const ToneChip('Thi, hạn', tone: Tone.deadline),
+        const ToneChip('Buổi hẹn', tone: Tone.group),
+        if (data.deviceCalendarIds.isNotEmpty) const ToneChip('Bận từ điện thoại', icon: LucideIcons.smartphone),
       ]),
       ..._conflictNotes(data, occ),
     ]);
   }
 
   List<Widget> _conflictNotes(AppData data, List<Occurrence> occ) {
-    final conflicts = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes).find(occ);
-    final overlaps = conflicts.where((c) => c.reason == 'overlap' && c.b.end.isAfter(DateTime.now())).toList();
+    final overlaps = ConflictDetector().find(occ).where((c) => c.b.end.isAfter(DateTime.now())).toList();
     if (overlaps.isEmpty) return const [];
     final c = overlaps.first;
     final shift = c.a.event.kind == EventKind.shift ? c.a : (c.b.event.kind == EventKind.shift ? c.b : null);
@@ -326,7 +370,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
               Muted(
                   '${dayLabel(c.a.start, DateTime.now())}: ${c.a.event.title} (${hm(c.a.start)}) và ${c.b.event.title} '
-                  '(${hm(c.b.start)}).${shift != null ? ' Bấm để nhờ đồng nghiệp trực thay.' : ''}',
+                  '(${hm(c.b.start)}). Chỉ cảnh báo, bạn quyết định dời bên nào.${shift != null ? ' Bấm để nhờ người thay ca.' : ''}',
                   size: 13),
             ]),
           ),
@@ -346,6 +390,7 @@ class _MonthCell extends StatelessWidget {
     required this.dues,
     required this.clash,
     required this.onTap,
+    this.moment,
   });
   final DateTime day;
   final bool inMonth;
@@ -355,6 +400,7 @@ class _MonthCell extends StatelessWidget {
   final int dues;
   final bool clash;
   final VoidCallback onTap;
+  final Moment? moment;
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +408,55 @@ class _MonthCell extends StatelessWidget {
     final sorted = [...occ]..sort((a, b) => a.start.compareTo(b.start));
     final shown = sorted.take(2).toList();
     final extra = sorted.length - shown.length + (dues > 0 ? 1 : 0);
+    final m = moment;
+    if (m != null && inMonth) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: '${weekdayName(day)} ${dm(day)}: có khoảnh khắc, ${occ.length} lịch',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            height: 80,
+            margin: const EdgeInsets.all(1.5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: selected
+                  ? Border.all(color: p.base(Tone.klass), width: 2)
+                  : (today ? Border.all(color: p.base(Tone.klass), width: 1.5) : null),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(fit: StackFit.expand, children: [
+              LayoutBuilder(builder: (_, c) => MomentThumb(m, size: c.maxWidth, radius: 10)),
+              Positioned(
+                top: 3,
+                left: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(8)),
+                  child: Text('${day.day}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                ),
+              ),
+              if (occ.isNotEmpty || dues > 0)
+                Positioned(
+                  bottom: 4,
+                  right: 4,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                        color: dues > 0 ? p.base(Tone.deadline) : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black26)),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       selected: selected,
@@ -463,8 +558,8 @@ class _Timeline extends StatelessWidget {
     final hourH = days.length == 1 ? 64.0 : 56.0;
     final conflictDays = {for (final o in flagged) dateOnly(o.start)};
     final dueDays = {
-      for (final t in data.myTasks)
-        if (!t.done && t.due != null) dateOnly(t.due!)
+      for (final o in occ)
+        if (o.event.isDeadline) dateOnly(o.start)
     };
     return Container(
       decoration:
@@ -621,7 +716,7 @@ class _DayColumn extends StatelessWidget {
         child: Stack(children: [
           for (var h = 1; h < eh - sh; h++)
             Positioned(top: h * hourH, left: 0, right: 0, child: Container(height: 1, color: p.line)),
-          for (final o in occ)
+          for (final o in occ.where((o) => !o.event.isDeadline))
             if (y(o.end) - y(o.start) > 0)
               Positioned(
                 top: y(o.start) + 1,
@@ -631,6 +726,15 @@ class _DayColumn extends StatelessWidget {
                 child: _EventBlock(o: o, conflict: flagged.contains(o), wide: wide),
               ),
           _PhoneBusy(day: day, data: data, y: y),
+          for (final o in occ.where((o) => o.event.isDeadline))
+            if (o.start.hour >= sh)
+              Positioned(
+                top: (y(o.start) - 10).clamp(0, (eh - sh) * hourH - 20).toDouble(),
+                left: 2,
+                right: 2,
+                height: 20,
+                child: _DeadlineMark(o: o, wide: wide),
+              ),
           if (sameDay(day, now) && now.hour >= sh)
             Positioned(
               top: y(now) - 1,
@@ -743,6 +847,42 @@ class _EventBlock extends StatelessWidget {
             ]),
           );
         }),
+      ),
+    );
+  }
+}
+
+/// Mốc hạn nộp trên dòng thời gian: một dải cam mảnh, chạm để xem.
+class _DeadlineMark extends StatelessWidget {
+  const _DeadlineMark({required this.o, required this.wide});
+  final Occurrence o;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Tooltip(
+      message: 'Hạn ${hm(o.start)} · ${o.event.title}',
+      child: GestureDetector(
+        onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: p.base(Tone.deadline),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(children: [
+            Icon(LucideIcons.hourglass, size: 11, color: p.onBase(Tone.deadline)),
+            const SizedBox(width: 3),
+            Expanded(
+              child: Text(wide ? 'Hạn ${hm(o.start)} · ${o.event.title}' : hm(o.start),
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  softWrap: false,
+                  style: TextStyle(fontSize: wide ? 11 : 9.5, fontWeight: FontWeight.w800, color: p.onBase(Tone.deadline))),
+            ),
+          ]),
+        ),
       ),
     );
   }

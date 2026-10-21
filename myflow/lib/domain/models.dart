@@ -1,7 +1,8 @@
 // Mô hình dữ liệu dùng chung cho domain và data. Dart thuần, không phụ thuộc Flutter.
 import 'dart:convert';
 
-enum EventKind { klass, exam, shift, event, meeting }
+/// Loại mục trên lịch. [deadline] là một mốc hạn (giờ bắt đầu = giờ kết thúc), không chiếm giờ bận.
+enum EventKind { klass, exam, shift, event, meeting, deadline }
 
 EventKind eventKindFrom(String? s) => EventKind.values.firstWhere((k) => k.name == s, orElse: () => EventKind.event);
 
@@ -14,9 +15,11 @@ String eventKindLabel(EventKind k) {
     case EventKind.shift:
       return 'Ca làm';
     case EventKind.meeting:
-      return 'Hẹn nhóm';
+      return 'Buổi hẹn';
     case EventKind.event:
       return 'Sự kiện';
+    case EventKind.deadline:
+      return 'Hạn nộp';
   }
 }
 
@@ -66,6 +69,8 @@ class CalEvent {
     this.sourceId,
     this.teamId,
     this.isPrivate = false,
+    this.lunar = false,
+    this.pinned = false,
   });
 
   final String id;
@@ -80,6 +85,46 @@ class CalEvent {
   final String? teamId;
   final bool isPrivate;
 
+  /// Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm): ngày âm lấy từ [start].
+  final bool lunar;
+
+  /// Hiện đếm ngược trên Hôm nay và widget (sinh nhật, kỷ niệm, vé, thi).
+  final bool pinned;
+
+  bool get isDeadline => kind == EventKind.deadline;
+
+  /// Có chiếm giờ bận không (dùng cho báo trùng, Hỏi giờ, tuần nhẹ hay nặng). Hạn nộp chỉ là một mốc.
+  bool get blocksTime => kind != EventKind.deadline;
+
+  CalEvent copyWith({
+    EventKind? kind,
+    String? title,
+    String? location,
+    DateTime? start,
+    DateTime? end,
+    bool? weekly,
+    DateTime? until,
+    bool? isPrivate,
+    bool? lunar,
+    bool? pinned,
+    String? teamId,
+  }) =>
+      CalEvent(
+        id: id,
+        kind: kind ?? this.kind,
+        title: title ?? this.title,
+        location: location ?? this.location,
+        start: start ?? this.start,
+        end: end ?? this.end,
+        weekly: weekly ?? this.weekly,
+        until: until ?? this.until,
+        sourceId: sourceId,
+        teamId: teamId ?? this.teamId,
+        isPrivate: isPrivate ?? this.isPrivate,
+        lunar: lunar ?? this.lunar,
+        pinned: pinned ?? this.pinned,
+      );
+
   Map<String, Object?> toMap() => {
         'id': id,
         'kind': kind.name,
@@ -92,6 +137,8 @@ class CalEvent {
         'source_id': sourceId,
         'team_id': teamId,
         'is_private': isPrivate ? 1 : 0,
+        'lunar': lunar ? 1 : 0,
+        'pinned': pinned ? 1 : 0,
       };
 
   factory CalEvent.fromMap(Map<String, Object?> m) => CalEvent(
@@ -106,6 +153,8 @@ class CalEvent {
         sourceId: m['source_id'] as String?,
         teamId: m['team_id'] as String?,
         isPrivate: (m['is_private'] as int? ?? 0) == 1,
+        lunar: (m['lunar'] as int? ?? 0) == 1,
+        pinned: (m['pinned'] as int? ?? 0) == 1,
       );
 }
 
@@ -165,138 +214,50 @@ class Occurrence {
   final bool extra;
 
   TimeRange get range => TimeRange(start, end);
+
+  /// Mỗi lần diễn ra có một khoá riêng (dùng cho khoảnh khắc, bỏ qua lời hỏi "Hôm đó thế nào?").
+  String get key => '${event.id}|${start.millisecondsSinceEpoch}';
 }
 
-class TaskItem {
-  const TaskItem({
+/// Khoảnh khắc sau buổi hẹn (N3): một tấm ảnh hoặc một emoji gắn vào ngày. Ảnh nằm trong bộ nhớ app, không rời máy.
+class Moment {
+  const Moment({
     required this.id,
-    required this.title,
-    this.due,
-    this.estimateMin = 60,
-    this.priority = 2,
-    this.done = false,
-    this.sourceId,
-    this.actualMin,
-    this.teamId,
-    this.projectId,
-    this.assignee,
-    this.offsetDays,
-  });
-
-  final String id;
-  final String title;
-  final DateTime? due;
-  final int estimateMin;
-  final int priority; // 1 thấp, 2 vừa, 3 cao
-  final bool done;
-  final String? sourceId;
-  final int? actualMin;
-  final String? teamId;
-
-  /// Việc con của một dự án nhóm (D1, D2).
-  final String? projectId;
-
-  /// Người phụ trách; null hoặc rỗng là của mình.
-  final String? assignee;
-
-  /// Hạn nội bộ = hạn chính của dự án − [offsetDays] ngày.
-  final int? offsetDays;
-
-  bool get isMine => assignee == null || assignee!.isEmpty;
-
-  TaskItem copyWith({
-    bool? done,
-    int? actualMin,
-    DateTime? due,
-    String? title,
-    int? estimateMin,
-    int? priority,
-    String? assignee,
-    int? offsetDays,
-  }) =>
-      TaskItem(
-        id: id,
-        title: title ?? this.title,
-        due: due ?? this.due,
-        estimateMin: estimateMin ?? this.estimateMin,
-        priority: priority ?? this.priority,
-        done: done ?? this.done,
-        sourceId: sourceId,
-        actualMin: actualMin ?? this.actualMin,
-        teamId: teamId,
-        projectId: projectId,
-        assignee: assignee ?? this.assignee,
-        offsetDays: offsetDays ?? this.offsetDays,
-      );
-
-  Map<String, Object?> toMap() => {
-        'id': id,
-        'title': title,
-        'due_at': due?.millisecondsSinceEpoch,
-        'estimate_min': estimateMin,
-        'priority': priority,
-        'done': done ? 1 : 0,
-        'source_id': sourceId,
-        'actual_min': actualMin,
-        'team_id': teamId,
-        'project_id': projectId,
-        'assignee': assignee,
-        'offset_days': offsetDays,
-      };
-
-  factory TaskItem.fromMap(Map<String, Object?> m) => TaskItem(
-        id: m['id'] as String,
-        title: m['title'] as String,
-        due: _dt(m['due_at']),
-        estimateMin: m['estimate_min'] as int? ?? 60,
-        priority: m['priority'] as int? ?? 2,
-        done: (m['done'] as int? ?? 0) == 1,
-        sourceId: m['source_id'] as String?,
-        actualMin: m['actual_min'] as int?,
-        teamId: m['team_id'] as String?,
-        projectId: m['project_id'] as String?,
-        assignee: m['assignee'] as String?,
-        offsetDays: m['offset_days'] as int?,
-      );
-}
-
-/// Dự án nhóm (D1): một hạn chính, nhiều việc con có hạn nội bộ tính lùi (D2).
-class Project {
-  const Project({
-    required this.id,
-    required this.title,
-    this.teamId,
-    required this.due,
-    this.course,
-    this.sourceId,
+    this.eventId,
+    required this.day,
+    this.photoPath,
+    this.emoji,
+    this.note,
     required this.createdAt,
   });
 
   final String id;
-  final String title;
-  final String? teamId;
-  final DateTime due;
-  final String? course;
-  final String? sourceId;
+
+  /// Khoá lần diễn ra ([Occurrence.key]); trống nếu là khoảnh khắc tự thêm vào ngày.
+  final String? eventId;
+  final DateTime day;
+  final String? photoPath;
+  final String? emoji;
+  final String? note;
   final DateTime createdAt;
 
   Map<String, Object?> toMap() => {
         'id': id,
-        'title': title,
-        'team_id': teamId,
-        'due_at': due.millisecondsSinceEpoch,
-        'course': course,
-        'source_id': sourceId,
+        'event_id': eventId,
+        'day': day.millisecondsSinceEpoch,
+        'photo_uri': photoPath,
+        'emoji': emoji,
+        'note': note,
         'created_at': createdAt.millisecondsSinceEpoch,
       };
 
-  factory Project.fromMap(Map<String, Object?> m) => Project(
+  factory Moment.fromMap(Map<String, Object?> m) => Moment(
         id: m['id'] as String,
-        title: m['title'] as String,
-        teamId: m['team_id'] as String?,
-        due: DateTime.fromMillisecondsSinceEpoch(m['due_at'] as int),
-        course: m['course'] as String?,
-        sourceId: m['source_id'] as String?,
+        eventId: m['event_id'] as String?,
+        day: DateTime.fromMillisecondsSinceEpoch(m['day'] as int),
+        photoPath: m['photo_uri'] as String?,
+        emoji: m['emoji'] as String?,
+        note: m['note'] as String?,
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }
@@ -396,7 +357,7 @@ class Extraction {
 
   final String id;
   final String sourceId;
-  final String kind; // event | task | change
+  final String kind; // event | change
   final Map<String, dynamic> payload;
   final double confidence;
   final String state; // pending | accepted | rejected
@@ -526,16 +487,18 @@ class Team {
     this.kind = 'group',
     this.members = const [],
     this.asks = const [],
+    this.createdAt,
   });
   final String id;
   final String name;
   final String myRole;
 
-  /// group (nhóm bạn, nhóm bài) | class (cả lớp, chỉ đếm) | work (chỗ làm theo ca).
+  /// group (bạn bè, nhóm học) | family (gia đình) | work (chỗ làm theo ca).
   final String kind;
   final List<Member> members;
   final List<AskRecord> asks;
+  final DateTime? createdAt;
 
-  /// Nhóm lớn hoặc cả lớp: bắt buộc ẩn danh, chỉ hiện số người (C6).
-  bool get forceAnonymous => kind == 'class' || members.length > 12;
+  /// Nhóm đông (trên 12 người): bắt buộc ẩn danh, chỉ hiện số người mỗi khung.
+  bool get forceAnonymous => members.length > 12;
 }

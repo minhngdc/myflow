@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,6 +11,7 @@ import '../../data/app_data.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/models.dart';
+import '../../services/outbound_share.dart';
 import '../../state/providers.dart';
 import '../widgets/phone_calendar_write.dart';
 import '../widgets/ui.dart';
@@ -130,12 +132,9 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                       tone: Tone.group,
                       small: true,
                       onPressed: () async {
-                        await Clipboard.setData(ClipboardData(
-                            text:
-                                'Cảm ơn $n đã nhận thay ca ${invite.title}. Mình sẽ báo quản lý theo quy định của quán.'));
-                        if (context.mounted) {
-                          showFlowSnack(context, 'Đã chép tin cảm ơn $n. Nhớ báo quản lý theo quy định chỗ làm.');
-                        }
+                        await OutboundShare.text(
+                            'Cảm ơn $n đã nhận thay ${invite.title}. Mình sẽ báo quản lý theo quy định chỗ làm.');
+                        if (context.mounted) showFlowSnack(context, 'Nhớ báo quản lý theo quy định chỗ làm.');
                       },
                     ),
                   ),
@@ -347,16 +346,15 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                 ]),
               ),
             ]),
-            const SectionHeader('Tin mời để dán vào Zalo'),
+            const SectionHeader('Tin mời gửi nhóm'),
             CodeBox(msg, mono: false),
             const SizedBox(height: 12),
             ToneButton(
-              label: 'Sao chép tin mời',
-              icon: LucideIcons.copy,
+              label: 'Gửi tin mời qua Zalo',
+              icon: LucideIcons.send,
               expand: true,
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: msg));
-                if (ctx.mounted) showFlowSnack(ctx, 'Đã chép. Dán vào nhóm Zalo.');
+                if (!await OutboundShare.text(msg) && ctx.mounted) showFlowSnack(ctx, 'Đã chép. Dán vào nhóm Zalo.');
               },
             ),
             const SizedBox(height: 8),

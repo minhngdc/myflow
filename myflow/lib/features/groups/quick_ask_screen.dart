@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../widgets/code_share_sheet.dart';
 import '../widgets/ui.dart';
+import 'swap_screen.dart';
 import 'ask_create_screen.dart';
 import 'ask_result_screen.dart';
 import 'groups_screen.dart';
@@ -45,8 +46,8 @@ final _templates = <_Tpl>[
   }),
 ];
 
-/// Hỏi nhanh (C7): một câu, một khung giờ, đếm ngay. Máy từng người tự trả lời từ lịch,
-/// kể cả bạn đã đi làm chỉ có Google Calendar trên điện thoại. Kết quả mặc định ẩn danh.
+/// Hỏi nhanh (H5): một câu, một khung giờ, đếm ngay; có thể kèm tối đa 3 lựa chọn kèo. Máy từng người tự trả lời
+/// từ lịch, kể cả bạn đã đi làm chỉ có Google Calendar hay Outlook trên điện thoại. Kết quả mặc định ẩn danh.
 class QuickAskScreen extends ConsumerStatefulWidget {
   const QuickAskScreen({super.key, this.teamId});
   final String? teamId;
@@ -60,6 +61,23 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
   int _tpl = 0;
   String? _askId;
   bool _anonymous = true;
+  final List<String> _options = [];
+  final TextEditingController _option = TextEditingController();
+
+  @override
+  void dispose() {
+    _option.dispose();
+    super.dispose();
+  }
+
+  void _addOption() {
+    final v = _option.text.trim();
+    if (v.isEmpty || _options.length >= 3 || _options.contains(v)) return;
+    setState(() {
+      _options.add(v);
+      _option.clear();
+    });
+  }
 
   @override
   void initState() {
@@ -80,6 +98,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
       title: t.question,
       kind: 'quick',
       slots: [slot],
+      options: List.of(_options),
       anonymous: _anonymous || team.forceAnonymous,
       expires: slot.start.isAfter(DateTime.now()) ? slot.start : DateTime.now().add(const Duration(hours: 6)),
     );
@@ -93,7 +112,8 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
       title: 'Hỏi “${t.question}”',
       subtitle: '${team.name} · ${weekdayName(slot.start)} ${hm(slot.start)}–${hm(slot.end)}',
       code: code,
-      message: '${t.question} (${weekdayName(slot.start)} ${hm(slot.start)}–${hm(slot.end)}). '
+      message: '${t.question} (${weekdayName(slot.start)} ${hm(slot.start)}–${hm(slot.end)})'
+          '${_options.isEmpty ? '' : '. Kèo: ${_options.join(' / ')}'}. '
           'Có MyFlow thì quét mã, máy tự trả lời. Chưa có thì nhắn “được” nhé!\n$code',
       note: 'Bạn chưa cài app vẫn trả lời tay trong Zalo; bạn tick giúp ở màn kết quả.',
     );
@@ -178,6 +198,29 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                   ),
                 ),
               ),
+            SectionHeader('Kèo (tuỳ chọn, tối đa 3)', count: _options.isEmpty ? null : _options.length),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final o in _options)
+                InputChip(
+                  avatar: const Icon(LucideIcons.mapPin, size: 16),
+                  label: Text(o),
+                  onDeleted: askId != null ? null : () => setState(() => _options.remove(o)),
+                ),
+            ]),
+            if (_options.length < 3 && askId == null) ...[
+              const SizedBox(height: 6),
+              TextField(
+                controller: _option,
+                textCapitalization: TextCapitalization.sentences,
+                onSubmitted: (_) => _addOption(),
+                decoration: InputDecoration(
+                  hintText: 'Ví dụ: Lẩu Thái, Cà phê gần trường',
+                  suffixIcon: IconButton(
+                      tooltip: 'Thêm kèo', icon: const Icon(LucideIcons.plus), onPressed: _addOption),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
             FlowCard(
               padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
               child: Row(children: [
@@ -218,7 +261,7 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: ToneButton(
-                    label: 'Hẹn chính thức',
+                    label: 'Hỏi giờ chính thức',
                     icon: LucideIcons.vote,
                     tone: Tone.group,
                     onPressed: () => pushScreen(context,
@@ -229,6 +272,16 @@ class _QuickAskScreenState extends ConsumerState<QuickAskScreen> {
             ] else
               ToneButton(
                   label: 'Hỏi “${t.question}”', icon: LucideIcons.send, expand: true, onPressed: () => _send(team)),
+            const SizedBox(height: 12),
+            ListGroup(children: [
+              ListRow(
+                lead: const LeadIcon(LucideIcons.arrowLeftRight, tone: Tone.shift),
+                title: 'Nhờ thay hoặc dời một buổi',
+                subtitle: 'Ca làm, buổi trực: máy mỗi người tự xét ai nhận được',
+                chevron: true,
+                onTap: () => pushScreen(context, SwapScreen(teamId: team.id)),
+              ),
+            ]),
           ]);
         },
       ),

@@ -24,7 +24,6 @@ void main() {
     final data = AppData(
       events: [],
       exceptions: [],
-      tasks: [],
       pending: [],
       teams: [],
       settings: {},
@@ -66,7 +65,10 @@ void main() {
     await tester.tap(find.text('Select calendar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ngày trống'), findsOneWidget);
+    expect(find.text('Tuần'), findsOneWidget);
+    await tester.tap(find.text('Tháng'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('chưa có khoảnh khắc'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

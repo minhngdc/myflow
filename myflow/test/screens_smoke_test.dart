@@ -7,12 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:myflow/core/app_lock.dart';
-import 'package:myflow/features/auth/auth_screen.dart';
-import 'package:myflow/features/auth/lock_screen.dart';
 import 'package:myflow/features/calendar/calendar_screen.dart';
+import 'package:myflow/features/calendar/week_card_screen.dart';
 import 'package:myflow/features/groups/groups_screen.dart';
-import 'package:myflow/features/tasks/tasks_screen.dart';
 import 'package:myflow/features/today/today_screen.dart';
 import 'package:myflow/app.dart';
 import 'package:myflow/core/theme.dart';
@@ -30,15 +27,13 @@ import 'package:myflow/features/groups/my_code_screen.dart';
 import 'package:myflow/features/groups/quick_ask_screen.dart';
 import 'package:myflow/features/groups/swap_screen.dart';
 import 'package:myflow/features/groups/team_detail_screen.dart';
-import 'package:myflow/features/now/now_screen.dart';
+import 'package:myflow/features/memory/streak_sheet.dart';
 import 'package:myflow/features/onboarding/onboarding_screen.dart';
 import 'package:myflow/features/phonecal/phone_calendar_screen.dart';
-import 'package:myflow/features/plan/plan_screen.dart';
-import 'package:myflow/features/projects/project_detail_screen.dart';
-import 'package:myflow/features/projects/projects_screen.dart';
 import 'package:myflow/features/review/review_screen.dart';
 import 'package:myflow/features/review/source_viewer_screen.dart';
 import 'package:myflow/features/review/sources_screen.dart';
+import 'package:myflow/features/settings/ocr_check_screen.dart';
 import 'package:myflow/features/settings/privacy_screen.dart';
 import 'package:myflow/features/settings/settings_screen.dart';
 import 'package:myflow/features/settings/widget_preview_screen.dart';
@@ -71,7 +66,6 @@ void main() {
     repo = Repo(await AppDb.open());
     await seedIfNeeded(repo, force: true);
     await repo.setSetting('onboarded', '1');
-    await repo.setSetting('auth_done', '1');
     data = await repo.loadAll();
     sources = await repo.sources();
   });
@@ -98,7 +92,7 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('khung chính: 4 tab và drawer dựng không lỗi', (tester) async {
+  testWidgets('khung chính: 3 tab, nút Chụp, Hộp duyệt và drawer dựng không lỗi', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.resetPhysicalSize);
@@ -109,11 +103,11 @@ void main() {
     ));
     await settle(tester);
     expect(find.byIcon(LucideIcons.inbox), findsWidgets);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    for (final tab in ['Lịch', 'Nhóm', 'Việc', 'Hôm nay']) {
-      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+    expect(find.byIcon(LucideIcons.camera), findsWidgets);
+    for (final tab in [1, 2, 0]) {
+      await tester.tap(find.byKey(ValueKey('nav-$tab')));
       await settle(tester);
-      expect(tester.takeException(), isNull, reason: tab);
+      expect(tester.takeException(), isNull, reason: 'tab $tab');
     }
     await tester.tap(find.byTooltip('Mở menu'));
     await settle(tester);
@@ -121,8 +115,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('lần đầu mở app: màn tạo hồ sơ, nhập tên rồi vào onboarding', (tester) async {
-    await tester.runAsync(() => repo.setSetting('auth_done', ''));
+  testWidgets('nút Chụp mở bảng Thêm vào lịch', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.resetPhysicalSize);
@@ -132,29 +125,16 @@ void main() {
       child: const MyFlowApp(showSplash: false),
     ));
     await settle(tester);
-    expect(find.text('Bạn tên gì?'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'An');
-    await tester.pump();
-    await tester.tap(find.text('Bắt đầu'));
+    await tester.tap(find.byKey(const ValueKey('nav-capture')));
     await settle(tester);
-    await settle(tester);
+    expect(find.text('Thêm vào lịch'), findsOneWidget);
+    expect(find.text('Chụp ảnh'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    final s = (await tester.runAsync(() => repo.settings()))!;
-    expect(s['my_name'], 'An');
-    expect(s['auth_done'], '1');
   });
 
-  testWidgets('khoá PIN: sai mã báo lỗi, đúng mã thì vào app', (tester) async {
-    const salt = 'muoi-test';
-    await tester.runAsync(() async {
-      await repo.setSetting('auth_done', '1');
-      await repo.setSetting('pin_salt', salt);
-      await repo.setSetting('pin_hash', AppLock.hash('2468', salt));
-    });
-    addTearDown(() => tester.runAsync(() async {
-          await repo.setSetting('pin_hash', '');
-          await repo.setSetting('pin_salt', '');
-        }));
+  testWidgets('lần đầu mở app: onboarding 2 trang, nhập tên rồi vào app', (tester) async {
+    await tester.runAsync(() => repo.setSetting('onboarded', ''));
+    addTearDown(() => tester.runAsync(() => repo.setSetting('onboarded', '1')));
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.resetPhysicalSize);
@@ -164,21 +144,20 @@ void main() {
       child: const MyFlowApp(showSplash: false),
     ));
     await settle(tester);
-    expect(find.text('Nhập mã PIN để mở app'), findsOneWidget);
-    for (final d in ['1', '1', '1', '1']) {
-      await tester.tap(find.text(d));
-      await tester.pump(const Duration(milliseconds: 30));
-    }
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Sai mã PIN, thử lại'), findsOneWidget);
-    for (final d in ['2', '4', '6', '8']) {
-      await tester.tap(find.text(d));
-      await tester.pump(const Duration(milliseconds: 30));
-    }
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Lịch nằm trong ảnh và tin nhắn'), findsOneWidget);
+    await tester.tap(find.text('Tiếp'));
     await settle(tester);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Ba quyền, nói rõ từng cái'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'An');
+    await tester.pump();
+    await tester.tap(find.text('Để sau'));
+    await settle(tester);
+    await settle(tester);
     expect(tester.takeException(), isNull);
+    final st = (await tester.runAsync(() => repo.settings()))!;
+    expect(st['my_name'], 'An');
+    expect(st['onboarded'], '1');
+    await tester.runAsync(() => repo.setSetting('my_name', 'Minh'));
   });
 
   testWidgets('màn chào chạy hết hoạt ảnh rồi vào app', (tester) async {
@@ -189,7 +168,21 @@ void main() {
     expect(find.text('Không nhập, chụp là xếp.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1600));
     await settle(tester);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-0')), findsOneWidget);
+  });
+
+  testWidgets('bảng streak dựng không lỗi', (tester) async {
+    await show(
+        tester,
+        Scaffold(
+          body: Builder(
+              builder: (context) => Center(
+                  child: TextButton(onPressed: () => showStreakSheet(context), child: const Text('Mở streak')))),
+        ));
+    await tester.tap(find.text('Mở streak'));
+    await settle(tester);
+    expect(find.text('Hai streak của bạn'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   // Mỗi màn một test: lỗi dựng giao diện (tràn chỗ, ném lỗi) làm test đó đỏ và in đủ chi tiết.
@@ -204,27 +197,24 @@ void main() {
             'Kinh tế lượng: buổi thứ 5 tuần này chuyển sang phòng B2-402. Thứ 5 tuần sau lớp nghỉ, học bù CN tuần sau tiết 1-3 phòng N2-201.'),
     'Môn học': () => const CoursesScreen(),
     'Chi tiết buổi': () => EventDetailScreen(eventId: data.events.firstWhere((e) => e.title == 'Kinh tế lượng').id),
-    'Bây giờ làm gì': () => const NowScreen(),
-    'Kế hoạch tuần': () => const PlanScreen(),
-    'Kế hoạch lùi': () => const PlanScreen(backward: true),
+    'Chi tiết hạn nộp': () => EventDetailScreen(eventId: data.events.firstWhere((e) => e.kind == EventKind.deadline).id),
+    'Chi tiết buổi hẹn đã qua': () => EventDetailScreen(eventId: data.events.firstWhere((e) => e.title == 'Cà phê họp lớp').id),
+    'Chi tiết giỗ (âm lịch)': () => EventDetailScreen(eventId: data.events.firstWhere((e) => e.lunar).id),
     'Chi tiết nhóm': () => TeamDetailScreen(teamId: _team(data).id),
-    'Tạo lời hẹn': () => AskCreateScreen(teamId: _team(data).id),
-    'Tạo lời hẹn cả lớp': () => AskCreateScreen(teamId: data.teams.firstWhere((t) => t.kind == 'class').id),
-    'Trả lời lời hẹn': () => AskAnswerScreen(invite: AskProtocol.decodeInvite(data.inboxInvites.first)!, from: 'Lan'),
-    'Mã giờ rảnh': () => MyCodeScreen(teamId: _team(data).id),
+    'Chi tiết Hội bạn cấp 3': () => TeamDetailScreen(teamId: data.teams.firstWhere((t) => t.name == 'Hội bạn cấp 3').id),
+    'Hỏi giờ': () => AskCreateScreen(teamId: _team(data).id),
+    'Trả lời Hỏi giờ': () => AskAnswerScreen(invite: AskProtocol.decodeInvite(data.inboxInvites.first)!, from: 'Lan'),
+    'Giờ rảnh và mức chia sẻ': () => MyCodeScreen(teamId: _team(data).id),
     'Hỏi nhanh': () => const QuickAskScreen(),
-    'Nhờ đổi ca': () => const SwapScreen(),
-    'Dự án': () => const ProjectsScreen(),
-    'Chi tiết dự án': () => ProjectDetailScreen(projectId: data.projects.first.id),
+    'Nhờ thay một buổi': () => const SwapScreen(),
+    'Thẻ lịch tuần': () => const WeekCardScreen(),
+    'Kiểm tra OCR': () => const OcrCheckScreen(),
     'Lịch điện thoại': () => const PhoneCalendarScreen(),
     'Cài đặt': () => const SettingsScreen(),
     for (final sec in SettingsSection.values) 'Cài đặt · ${sec.name}': () => SettingsScreen(section: sec),
     'Hôm nay': () => const Scaffold(body: TodayScreen()),
-    'Việc': () => const Scaffold(body: TasksScreen()),
     'Nhóm': () => const Scaffold(body: GroupsScreen()),
-    'Lịch tháng': () => const Scaffold(body: CalendarScreen()),
-    'Tạo hồ sơ': () => AuthScreen(data: data),
-    'Khoá PIN': () => LockScreen(data: data, onUnlocked: () {}),
+    'Lịch': () => const Scaffold(body: CalendarScreen()),
     'Quyền riêng tư': () => const PrivacyScreen(),
     'Widget': () => const WidgetPreviewScreen(),
     'Onboarding': () => const OnboardingScreen(replay: true),
@@ -236,7 +226,7 @@ void main() {
   for (final v in CalView.values) {
     testWidgets('lịch ${v.name} dựng không lỗi', (tester) async {
       await show(tester, const Scaffold(body: CalendarScreen()));
-      await tester.tap(find.text(const ['Tháng', 'Tuần', '3 ngày', 'Ngày'][v.index]));
+      await tester.tap(find.text(const ['Tuần', 'Ngày', 'Tháng'][v.index]));
       await settle(tester);
       if (v != CalView.month) {
         await tester.tap(find.textContaining('0:00–6:00'));
@@ -246,7 +236,7 @@ void main() {
     });
   }
 
-  testWidgets('Hẹn nhóm: tạo lời hẹn, thành viên mẫu trả lời, kết quả có khung đông nhất', (tester) async {
+  testWidgets('Hỏi giờ: tạo lời hỏi, thành viên mẫu trả lời, kết quả có khung đông nhất', (tester) async {
     final team = data.teams.firstWhere((t) => t.name == 'Nhóm Marketing');
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day + 1, 19, 30);

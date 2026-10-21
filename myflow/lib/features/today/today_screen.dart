@@ -4,32 +4,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/profile.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
-import '../../domain/planner.dart';
+import '../../domain/nudges.dart';
+import '../../domain/week_load.dart';
 import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
 import '../calendar/event_detail_screen.dart';
 import '../capture/capture_actions.dart';
 import '../capture/quick_add_sheet.dart';
 import '../groups/ask_answer_screen.dart';
+import '../groups/ask_create_screen.dart';
+import '../groups/quick_ask_screen.dart';
 import '../groups/reschedule_sheet.dart';
 import '../groups/swap_screen.dart';
-import '../groups/team_detail_screen.dart';
-import '../now/now_screen.dart';
-import '../plan/plan_screen.dart';
-import '../review/review_screen.dart';
+import '../memory/memory_actions.dart';
+import '../memory/streak_sheet.dart';
 import '../widgets/kind_style.dart';
+import '../widgets/mascot.dart';
 import '../widgets/occurrence_tile.dart';
-import '../widgets/task_tile.dart';
 import '../widgets/ui.dart';
 
-/// Màn Hôm nay (F1): dải tuần, việc cần chú ý, buổi tiếp theo, Bây giờ làm gì, lịch và việc trong ngày.
+/// Màn Hôm nay (màn 2): màn mở mỗi sáng. Một cột thẻ xếp theo việc cần chú ý trước:
+/// xung đột → buổi kế tiếp (kèm đổi phòng) → mục vừa đọc từ ảnh → đếm ngược → nhắc rủ hội → khoảnh khắc
+/// → lịch và hạn trong ngày → nhóm → tuần nhẹ hay nặng → streak → thay đổi mới.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -38,19 +40,14 @@ class TodayScreen extends ConsumerStatefulWidget {
 }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
-  DateTime _day = dateOnly(DateTime.now());
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
-    // "còn 25 phút", "Đang diễn ra"… cập nhật mỗi phút; sang ngày mới thì về hôm nay.
+    // "còn 25 phút", "Đang diễn ra"… cập nhật mỗi phút.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (!mounted) return;
-      setState(() {
-        final today = dateOnly(DateTime.now());
-        if (_day.isBefore(today)) _day = today;
-      });
+      if (mounted) setState(() {});
     });
   }
 
@@ -67,174 +64,137 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(e),
       data: (data) {
-        final profile = Profile.of(data.profile);
-        if (data.events.isEmpty && data.tasks.isEmpty) {
+        if (data.events.isEmpty) {
           return _EmptyToday(
-            profile: profile,
             onPickImage: () => pickAndCapture(context, ref),
             onQuickAdd: () => showQuickAddSheet(context, ref),
             onEnableDeviceCalendar: () => _enableDeviceCalendar(context, ref),
           );
         }
-        return _TodayBody(data: data, profile: profile, day: _day, onDay: (d) => setState(() => _day = d));
+        return _TodayBody(data: data);
       },
     );
   }
 }
 
 class _TodayBody extends ConsumerWidget {
-  const _TodayBody({required this.data, required this.profile, required this.day, required this.onDay});
+  const _TodayBody({required this.data});
   final AppData data;
-  final Profile profile;
-  final DateTime day;
-  final ValueChanged<DateTime> onDay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
     final today = dateOnly(now);
-    final isToday = sameDay(day, today);
-    final week = data.occurrences(today, addDays(today, 7));
-    final upcoming = week.where((o) => o.end.isAfter(now)).toList();
+    final upcoming = data.occurrences(now, addDays(today, 7)).where((o) => o.end.isAfter(now)).toList();
 
+    // Kế tiếp: ưu tiên buổi học, ca làm, lịch thi; không có thì sự kiện gần nhất.
     Occurrence? firstOf(bool Function(Occurrence) test) {
       for (final o in upcoming) {
-        if (test(o)) return o;
+        if (!o.event.isPrivate && test(o)) return o;
       }
       return null;
     }
 
-    final sessionKinds = profile.usesShifts && !profile.usesPhoneCalendar
-        ? {EventKind.shift}
-        : {EventKind.klass, EventKind.exam, if (profile.usesShifts) EventKind.shift};
-    final next = firstOf((o) => sessionKinds.contains(o.event.kind) && !o.event.isPrivate) ??
-        firstOf((o) => !o.event.isPrivate && o.event.kind != EventKind.meeting);
+    const fixed = {EventKind.klass, EventKind.shift, EventKind.exam};
+    final next = firstOf((o) => fixed.contains(o.event.kind)) ?? firstOf((o) => o.event.kind == EventKind.event);
 
-    final detector = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes);
-    final conflicts = detector.find(upcoming);
-    final overlaps = conflicts
-        .where(
-            (c) => c.reason == 'overlap' && c.a.event.kind != EventKind.meeting && c.b.event.kind != EventKind.meeting)
-        .toList();
-    final travel = conflicts.where((c) => c.reason == 'travel').toList();
+    // Buổi hẹn nhóm bị đè đã có dòng "Xin dời" riêng, không báo trùng hai lần.
+    bool teamMeeting(Occurrence o) => o.event.kind == EventKind.meeting && o.event.teamId != null;
+    final overlaps = ConflictDetector().find(upcoming).where((c) => !teamMeeting(c.a) && !teamMeeting(c.b)).toList();
     final meetingClashes = ConflictDetector.meetingClashes(data.occurrences(now, addDays(today, 14)));
 
-    final mine = data.myTasks;
-    final busy = data.occurrences(now, now.add(const Duration(days: 14))).map((o) => o.range).toList();
-    final planner = Planner();
-    final overloaded = planner.edf(mine, busy, now, k: data.kFactor).where((c) => c.overloaded).toList();
-    final slots = planner.freeSlots(busy, now, addDays(today, 2));
-    final slot = slots.isEmpty ? null : slots.first;
-    final ranked = slot == null ? <ScoredTask>[] : planner.nowWhat(mine, slot, now, k: data.kFactor);
-    final overdue = mine.where((t) => !t.done && t.due != null && t.due!.isBefore(now)).toList()
-      ..sort((a, b) => a.due!.compareTo(b.due!));
-
-    final dayOcc = data.occurrences(day, addDays(day, 1))..sort((a, b) => a.start.compareTo(b.start));
+    final dayOcc = data.occurrences(today, addDays(today, 1))..sort((a, b) => a.start.compareTo(b.start));
     final flagged = {
-      for (final c in detector.find(dayOcc)) ...[c.a, c.b]
+      for (final c in ConflictDetector().find(dayOcc)) ...[c.a, c.b]
     };
-    final dayTasks = mine
-        .where((t) => !t.done && t.due != null && sameDay(t.due!, day) && !(isToday && t.due!.isBefore(now)))
-        .toList()
-      ..sort((a, b) => a.due!.compareTo(b.due!));
-    final doneToday = isToday ? mine.where((t) => t.done && t.due != null && sameDay(t.due!, day)).length : 0;
+    final soonDeadlines =
+        data.deadlines(addDays(today, 1), addDays(today, 8)).where((o) => o.start.isAfter(now)).take(4).toList();
 
-    Occurrence? exam;
-    for (final o in data.occurrences(now, addDays(today, 21))) {
-      if (o.event.kind == EventKind.exam && o.start.isAfter(now)) {
-        exam = o;
-        break;
-      }
-    }
-    final meetings = data
-        .occurrences(now, addDays(today, 14))
-        .where((o) => o.event.kind == EventKind.meeting && o.end.isAfter(now))
-        .take(2)
-        .toList();
+    final countdown = data.nextCountdown(now);
+    final nudges = data.nudges(now);
+    final moments = data.momentPrompts(now);
+    final fromImage = _fromImage(data, upcoming.where((o) => !identical(o, next)).toList(), now);
+
+    final meetings = upcoming.where((o) => o.event.kind == EventKind.meeting).take(2).toList();
     final changed = data.occurrences(today, addDays(today, 14)).where((o) => o.changed && o.end.isAfter(now)).toList();
     final cancels = data.exceptions
         .where((x) =>
             x.action == 'cancel' && !x.originalDate.isBefore(today) && x.originalDate.isBefore(addDays(today, 14)))
         .toList();
 
-    // ---- Cần chú ý: gom mọi cảnh báo vào một thẻ gọn ----
+    // ---- Câu chào: tóm tắt một dòng ----
+    final classes = dayOcc.where((o) => o.event.kind == EventKind.klass).length;
+    final shifts = dayOcc.where((o) => o.event.kind == EventKind.shift).length;
+    final dues = dayOcc.where((o) => o.event.isDeadline).length;
+    final parts = <String>[
+      if (classes > 0) '$classes buổi học',
+      if (shifts > 0) '$shifts ca làm',
+      if (dues > 0) '$dues hạn nộp',
+      if (changed.length + cancels.length > 0) '${changed.length + cancels.length} thay đổi mới',
+    ];
+    final name = data.myName == 'Mình' ? '' : ' ${data.myName}';
+    final greet = parts.isEmpty
+        ? 'Chào bạn$name. Hôm nay không có lịch cố định.'
+        : 'Chào bạn$name. Hôm nay có ${parts.join(', ')}.';
+
     final alerts = <Widget>[
       for (final c in overlaps.take(2)) _ConflictRow(c: c),
-      for (final c in travel.take(1))
-        _AlertRow(
-          icon: LucideIcons.footprints,
-          tone: Tone.deadline,
-          title: 'Có thể không kịp di chuyển',
-          sub: '${c.a.event.title} xong ${hm(c.a.end)} ở ${c.a.location}, ${c.b.event.title} bắt đầu ${hm(c.b.start)} '
-              'ở ${c.b.location}. Đi mất khoảng ${c.needMin} phút.',
-          onTap: () => pushScreen(context, EventDetailScreen(eventId: c.b.event.id, focus: c.b.start)),
-        ),
       for (final c in meetingClashes.take(1))
         _AlertRow(
           icon: LucideIcons.calendarSync,
           tone: Tone.alert,
           title: '${c.a.event.title} trùng ${c.b.event.title}',
-          sub: '${whenLabel(c.a.start, now)}. Gửi lời xin dời, nhóm không thấy lý do.',
+          sub: '${whenLabel(c.a.start, now)}. Gửi mã xin dời, nhóm không thấy lý do.',
           action: 'Xin dời',
           onTap: () => showRescheduleSheet(context, c.a, data.myName),
         ),
-      if (overloaded.isNotEmpty)
-        _AlertRow(
-          icon: LucideIcons.trendingUp,
-          tone: Tone.alert,
-          title: 'Không đủ giờ trước hạn ${overloaded.first.task.title}',
-          sub: 'Thiếu khoảng ${minutesText(overloaded.first.deficitMin)}. Xem kế hoạch tuần để dời bớt.',
-          onTap: () => pushScreen(context, const PlanScreen()),
-        ),
     ];
 
-    final news = changed.length + cancels.length;
-    final greet = StringBuffer();
-    final sessionsToday =
-        data.occurrences(today, addDays(today, 1)).where((o) => sessionKinds.contains(o.event.kind)).length;
-    greet.write(
-        sessionsToday == 0 ? 'Hôm nay không có ${profile.session}' : 'Hôm nay có $sessionsToday ${profile.session}');
-    final dueToday = mine.where((t) => !t.done && t.due != null && sameDay(t.due!, now)).length;
-    if (dueToday > 0) greet.write(', $dueToday việc đến hạn');
-    if (news > 0) greet.write(', $news thay đổi mới');
-    greet.write('.');
+    return FlowList(top: 2, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Muted(greet, size: 14)),
 
-    return FlowList(top: 0, children: [
-      _WeekStrip(data: data, selected: day, onDay: onDay),
-      const SizedBox(height: 10),
-      if (isToday) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Muted(greet.toString(), size: 14)),
-
-      if (isToday && data.pending.isNotEmpty) _ReviewBanner(count: data.pending.length),
-
-      if (isToday && alerts.isNotEmpty)
+      // 1. Xung đột (D2, H6)
+      if (alerts.isNotEmpty)
         FlowCard(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          tone: Tone.alert,
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
-              child: Eyebrow('Cần chú ý · ${alerts.length}', icon: LucideIcons.bellRing, tone: Tone.alert),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: Eyebrow('Xung đột · chỉ cảnh báo, không tự xoá gì', icon: LucideIcons.triangleAlert, tone: Tone.alert),
             ),
             ...alerts,
           ]),
         ),
 
-      if (isToday && next != null) _NextHero(o: next, now: now, profile: profile),
+      // 2. Buổi kế tiếp (D1)
+      if (next != null) _NextHero(o: next, now: now),
 
-      if (isToday) _NowCard(slot: slot, ranked: ranked, overdue: overdue, now: now, k: data.kFactor),
+      // 3. Mục vừa đọc từ ảnh (V2)
+      if (fromImage != null) _FromImageCard(o: fromImage, now: now),
 
-      // ---- Lịch trong ngày ----
-      SectionHeader(isToday ? 'Lịch hôm nay' : 'Lịch ${dayLabel(day, now).toLowerCase()}',
+      // 4. Đếm ngược (N4)
+      if (countdown != null) _CountdownCard(o: countdown, now: now),
+
+      // 5. Nhắc rủ hội (N1)
+      if (nudges.isNotEmpty) _NudgeCard(n: nudges.first),
+
+      // 6. Khoảnh khắc sau buổi hẹn (N3)
+      if (moments.isNotEmpty) _MomentPrompt(o: moments.first, now: now),
+
+      // 7. Lịch hôm nay
+      SectionHeader('Lịch hôm nay',
           count: dayOcc.isEmpty ? null : dayOcc.length,
           action: 'Mở lịch',
           onAction: () => ref.read(homeTabProvider.notifier).go(1)),
       if (dayOcc.isEmpty)
-        FlowCard(
-          child: Row(children: [
-            const LeadIcon(LucideIcons.coffee, tone: Tone.group),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Muted(isToday ? 'Không còn lịch nào hôm nay. Tranh thủ làm việc nhé.' : 'Ngày này đang trống.')),
-          ]),
+        const FlowCard(
+          child: GhimSays(
+            mood: GhimMood.happy,
+            text: 'Hôm nay thong thả nha.',
+            sub: 'Không có buổi nào. Hợp để hẹn bạn bè hoặc nghỉ một chút.',
+            size: 46,
+          ),
         )
       else
         ListGroup(inset: 72, children: [
@@ -247,59 +207,22 @@ class _TodayBody extends ConsumerWidget {
             ),
         ]),
 
-      // ---- Việc ----
-      if (isToday && overdue.isNotEmpty) ...[
-        SectionHeader('Quá hạn',
-            count: overdue.length, action: 'Tất cả', onAction: () => ref.read(homeTabProvider.notifier).go(3)),
-        ListGroup(inset: 48, children: [for (final t in overdue.take(3)) TaskTile(t: t, data: data, now: now)]),
-      ],
-      SectionHeader(isToday ? 'Việc hôm nay' : 'Việc đến hạn', count: dayTasks.isEmpty ? null : dayTasks.length),
-      if (dayTasks.isEmpty)
-        FlowCard(
-          onTap: () => showQuickAddSheet(context, ref),
-          child: Row(children: [
-            LeadIcon(doneToday > 0 ? LucideIcons.partyPopper : LucideIcons.plus, tone: Tone.klass),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Muted(doneToday > 0
-                  ? 'Xong hết $doneToday việc hôm nay. Thêm việc mới?'
-                  : 'Không có việc đến hạn. Bấm để thêm nhanh.'),
+      // 8. Hạn sắp tới
+      if (soonDeadlines.isNotEmpty) ...[
+        SectionHeader('Hạn trong 7 ngày', count: soonDeadlines.length),
+        ListGroup(inset: 72, children: [
+          for (final o in soonDeadlines)
+            OccurrenceTile(
+              o: o,
+              now: now,
+              showDate: true,
+              onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
             ),
-          ]),
-        )
-      else
-        ListGroup(inset: 48, children: [for (final t in dayTasks) TaskTile(t: t, data: data, now: now)]),
-
-      // ---- Lịch thi ----
-      if (isToday && exam != null) ...[
-        const SectionHeader('Sắp thi'),
-        FlowCard(
-          onTap: () => pushScreen(context, EventDetailScreen(eventId: exam!.event.id, focus: exam.start)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const LeadIcon(LucideIcons.squarePen, tone: Tone.deadline),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(exam.event.title, style: context.text.titleMedium),
-                  Muted('${whenLabel(exam.start, now)}${exam.location == null ? '' : ' · ${exam.location}'}'),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Countdown(target: exam.start),
-            const SizedBox(height: 10),
-            TextButton.icon(
-              onPressed: () => pushScreen(context, const PlanScreen(backward: true)),
-              icon: const Icon(LucideIcons.target, size: 18),
-              label: const Text('Lập lịch ôn tính lùi'),
-            ),
-          ]),
-        ),
+        ]),
       ],
 
-      // ---- Nhóm ----
-      if (isToday && (meetings.isNotEmpty || data.inboxInvites.isNotEmpty)) ...[
+      // 9. Nhóm
+      if (meetings.isNotEmpty || data.inboxInvites.isNotEmpty) ...[
         SectionHeader('Nhóm', action: 'Mở', onAction: () => ref.read(homeTabProvider.notifier).go(2)),
         for (final code in data.inboxInvites.take(1)) _InboxCard(code: code, from: data.settings['inbox_from']),
         if (meetings.isNotEmpty)
@@ -310,16 +233,20 @@ class _TodayBody extends ConsumerWidget {
                 now: now,
                 showDate: true,
                 label: 'Đã chốt',
-                onTap: () {
-                  final t = o.event.teamId == null ? null : data.team(o.event.teamId!);
-                  if (t != null) pushScreen(context, TeamDetailScreen(teamId: t.id));
-                },
+                onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
               ),
           ]),
       ],
 
-      // ---- Thay đổi mới ----
-      if (isToday && (changed.isNotEmpty || cancels.isNotEmpty)) ...[
+      // 10. Tuần nhẹ hay nặng (N5)
+      const SizedBox(height: 18),
+      _WeekLoadCard(load: data.weekLoad(now), now: now),
+
+      // 11. Streak (N2)
+      if (data.flag('streaks')) _StreakCard(data: data, now: now),
+
+      // 12. Thay đổi mới (D1)
+      if (changed.isNotEmpty || cancels.isNotEmpty) ...[
         const SectionHeader('Thay đổi mới'),
         ListGroup(inset: 64, children: [
           for (final o in changed.take(4))
@@ -328,7 +255,7 @@ class _TodayBody extends ConsumerWidget {
               title: o.extra
                   ? '${o.event.title}: học bù ${dayLabel(o.start, now).toLowerCase()}'
                   : (o.location != o.event.location
-                      ? '${o.event.title} đổi sang ${o.location}'
+                      ? '${o.event.title} dời sang ${o.location}'
                       : '${o.event.title} đổi giờ ${hm(o.start)}'),
               subtitle: '${whenLabel(o.start, now)} · đã sửa đúng buổi',
               chevron: true,
@@ -337,7 +264,7 @@ class _TodayBody extends ConsumerWidget {
           for (final x in cancels.take(3))
             ListRow(
               lead: const LeadIcon(LucideIcons.calendarX, tone: Tone.suggest),
-              title: '${_titleOf(data, x.eventId)} nghỉ ${dayLabel(x.originalDate, now).toLowerCase()}',
+              title: '${data.event(x.eventId)?.title ?? 'Buổi học'} nghỉ ${dayLabel(x.originalDate, now).toLowerCase()}',
               subtitle: 'Theo thông báo · đã bỏ buổi này',
               chevron: true,
               onTap: () => pushScreen(context, EventDetailScreen(eventId: x.eventId)),
@@ -347,112 +274,12 @@ class _TodayBody extends ConsumerWidget {
     ]);
   }
 
-  static String _titleOf(AppData d, String id) {
-    for (final e in d.events) {
-      if (e.id == id) return e.title;
+  /// Sự kiện đời sống vừa đọc từ ảnh hoặc tin (vé, giao hàng, hẹn khám, thiệp) trong 7 ngày tới.
+  static Occurrence? _fromImage(AppData data, List<Occurrence> upcoming, DateTime now) {
+    for (final o in upcoming) {
+      if (o.event.kind == EventKind.event && o.event.sourceId != null && !o.event.isPrivate) return o;
     }
-    return 'Buổi học';
-  }
-}
-
-/// Dải 7 ngày (kiểu TickTick): chấm xanh là có lịch, chấm vàng là có hạn, viền đỏ là có xung đột.
-class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.data, required this.selected, required this.onDay});
-  final AppData data;
-  final DateTime selected;
-  final ValueChanged<DateTime> onDay;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.flow;
-    final now = DateTime.now();
-    final monday = startOfWeek(now);
-    final occ = data.occurrences(monday, addDays(monday, 7));
-    final busyDays = {for (final o in occ) dateOnly(o.start)};
-    final clashDays = {
-      for (final c in ConflictDetector().find(occ).where((c) => c.reason == 'overlap')) dateOnly(c.a.start)
-    };
-    final dueDays = {
-      for (final t in data.myTasks)
-        if (!t.done && t.due != null) dateOnly(t.due!)
-    };
-    return Row(children: [
-      for (var i = 0; i < 7; i++)
-        Expanded(
-          child: Builder(builder: (context) {
-            final d = addDays(monday, i);
-            final sel = sameDay(d, selected);
-            final today = sameDay(d, now);
-            final fg = sel ? p.onAccent : (today ? p.strong(Tone.klass) : p.ink);
-            return Semantics(
-              button: true,
-              selected: sel,
-              label: '${weekdayName(d)} ${dm(d)}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onDay(d),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: sel ? p.base(Tone.klass) : (today ? p.soft(Tone.klass) : Colors.transparent),
-                      borderRadius: BorderRadius.circular(16),
-                      border: clashDays.contains(d) && !sel ? Border.all(color: p.base(Tone.alert), width: 1.5) : null,
-                    ),
-                    child: Column(children: [
-                      Text(weekdayShort[i],
-                          style:
-                              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sel ? p.onAccent : p.ink3)),
-                      const SizedBox(height: 2),
-                      Text('${d.day}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: fg)),
-                      const SizedBox(height: 3),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _dot(busyDays.contains(d), sel ? Colors.white : p.base(Tone.klass)),
-                        _dot(dueDays.contains(d), sel ? Brand.yellow : p.base(Tone.deadline)),
-                      ]),
-                    ]),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-    ]);
-  }
-
-  Widget _dot(bool on, Color c) => on
-      ? Container(
-          width: 5,
-          height: 5,
-          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-          decoration: BoxDecoration(color: c, shape: BoxShape.circle))
-      : const SizedBox(width: 0, height: 5);
-}
-
-class _ReviewBanner extends StatelessWidget {
-  const _ReviewBanner({required this.count});
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.flow;
-    return FlowCard(
-      tone: Tone.klass,
-      onTap: () => pushScreen(context, const ReviewScreen()),
-      child: Row(children: [
-        LeadIcon(LucideIcons.inbox, tone: Tone.klass, background: p.surface),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$count mục chờ bạn duyệt', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const Muted('App đọc được từ ảnh và tin nhắn. Vuốt để nhận hoặc bỏ.', size: 13),
-          ]),
-        ),
-        Icon(LucideIcons.chevronRight, color: p.strong(Tone.klass)),
-      ]),
-    );
+    return null;
   }
 }
 
@@ -475,7 +302,7 @@ class _AlertRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          LeadIcon(icon, tone: tone, size: 34),
+          LeadIcon(icon, tone: tone, size: 34, background: p.surface),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -514,8 +341,8 @@ class _ConflictRow extends ConsumerWidget {
       tone: Tone.alert,
       title: '${first.event.title} trùng ${second.event.title}',
       sub: '${dayLabel(c.a.start, DateTime.now())}: ${hm(first.start)}–${hm(first.end)} và '
-          '${hm(second.start)}–${hm(second.end)}. App chỉ báo, không tự xoá.',
-      action: shift != null ? 'Nhờ đổi ca' : null,
+          '${hm(second.start)}–${hm(second.end)}. Bạn quyết định dời bên nào.',
+      action: shift != null ? 'Nhờ thay ca' : null,
       onTap: shift != null
           ? () => pushScreen(context, SwapScreen(shiftEventId: shift.event.id, shiftStart: shift.start))
           : () => pushScreen(context, EventDetailScreen(eventId: first.event.id, focus: first.start)),
@@ -523,12 +350,11 @@ class _ConflictRow extends ConsumerWidget {
   }
 }
 
-/// Thẻ nổi bật "Tiếp theo": buổi học, ca làm hoặc lịch thi gần nhất.
+/// Thẻ nổi bật "Kế tiếp": buổi học, ca làm, lịch thi hoặc sự kiện gần nhất, kèm phòng mới nếu vừa đổi.
 class _NextHero extends StatelessWidget {
-  const _NextHero({required this.o, required this.now, required this.profile});
+  const _NextHero({required this.o, required this.now});
   final Occurrence o;
   final DateTime now;
-  final Profile profile;
 
   @override
   Widget build(BuildContext context) {
@@ -537,10 +363,10 @@ class _NextHero extends StatelessWidget {
     final live = inMin <= 0;
     final moved = o.changed && !o.extra && (o.location ?? '') != (o.event.location ?? '');
     final label = switch (kind) {
-      EventKind.shift => 'Ca tiếp theo',
-      EventKind.klass => 'Buổi học tiếp theo',
+      EventKind.shift => 'Ca kế tiếp',
+      EventKind.klass => 'Lớp kế tiếp',
       EventKind.exam => 'Lịch thi',
-      _ => 'Tiếp theo',
+      _ => 'Kế tiếp',
     };
     final when = live ? 'Đang diễn ra · xong lúc ${hm(o.end)}' : '${whenLabel(o.start, now)} · ${untilText(inMin)}';
     return HeroCard(
@@ -573,7 +399,7 @@ class _NextHero extends StatelessWidget {
             const Icon(LucideIcons.mapPin, size: 15),
             const SizedBox(width: 4),
             Flexible(
-              child: Text('${profile.place[0].toUpperCase()}${profile.place.substring(1)} ${o.location}',
+              child: Text(o.location!,
                   overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
             ),
           ],
@@ -594,59 +420,273 @@ class _NextHero extends StatelessWidget {
   }
 }
 
-/// Thẻ "Bây giờ làm gì?": khoảng trống kế tiếp và việc nên làm trước.
-class _NowCard extends StatelessWidget {
-  const _NowCard({required this.slot, required this.ranked, required this.overdue, required this.now, required this.k});
-  final TimeRange? slot;
-  final List<ScoredTask> ranked;
-  final List<TaskItem> overdue;
+/// V2: vé, giao hàng, hẹn khám, thiệp vừa đọc từ ảnh. Nếu tin đổi ngày, lịch tự sửa.
+class _FromImageCard extends ConsumerWidget {
+  const _FromImageCard({required this.o, required this.now});
+  final Occurrence o;
   final DateTime now;
-  final double k;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FlowCard(
+      onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Eyebrow(
+          '${eventKindLabel(o.event.kind)} · ${dayLabel(o.start, now).toLowerCase()}',
+          icon: LucideIcons.calendarHeart,
+          tone: Tone.event,
+          trailing: const ToneChip('Từ ảnh', icon: LucideIcons.sparkles, tone: Tone.suggest),
+        ),
+        const SizedBox(height: 6),
+        Text('${o.event.title} · ${hm(o.start)}–${hm(o.end)}', style: context.text.titleMedium),
+        const SizedBox(height: 2),
+        Muted(
+            '${o.location == null ? '' : '${o.location} · '}Đọc từ ảnh bạn đã chia sẻ. Có tin đổi ngày thì lịch tự sửa.',
+            size: 13),
+      ]),
+    );
+  }
+}
+
+/// N4: đếm ngược ngày quan trọng (thi, sinh nhật, kỷ niệm, vé).
+class _CountdownCard extends StatelessWidget {
+  const _CountdownCard({required this.o, required this.now});
+  final Occurrence o;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = kindTone(o.event.kind);
+    return FlowCard(
+      onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Eyebrow('${o.event.kind == EventKind.exam ? 'Lịch thi' : 'Ngày quan trọng'} · đếm ngược',
+            icon: LucideIcons.timer, tone: tone == Tone.deadline ? Tone.deadline : tone),
+        const SizedBox(height: 4),
+        Text('${o.event.title}${o.location == null ? '' : ' · ${o.location}'}', style: context.text.titleMedium),
+        Muted('${weekdayName(o.start)}, ${dmy(o.start)} · ${hm(o.start)}', size: 13),
+        const SizedBox(height: 10),
+        Countdown(target: o.start),
+      ]),
+    );
+  }
+}
+
+/// N1: "Hội mình lâu chưa gặp". Tối đa 1 nhắc mỗi nhóm mỗi tuần, tắt được.
+class _NudgeCard extends ConsumerWidget {
+  const _NudgeCard({required this.n});
+  final GroupNudge n;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FlowCard(
+      tone: Tone.group,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GhimSays(
+          mood: GhimMood.wink,
+          text: '${n.team.name} đã ${n.gapDays} ngày chưa gặp',
+          sub: 'Lâu rồi hội mình chưa gặp. Hỏi giờ không? Không ai phải gửi lịch cho ai.',
+          trailing: PopupMenuButton<String>(
+            tooltip: 'Tuỳ chọn nhắc',
+            icon: const Icon(LucideIcons.ellipsisVertical, size: 18),
+            onSelected: (v) {
+              if (v == 'off') {
+                turnOffNudge(ref, n.team.id);
+                showFlowSnack(context, 'Đã tắt nhắc rủ ${n.team.name}. Bật lại trong Cài đặt.');
+              }
+            },
+            itemBuilder: (_) => const [PopupMenuItem(value: 'off', child: Text('Tắt nhắc nhóm này'))],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          ToneButton(
+            label: 'Hỏi giờ',
+            icon: LucideIcons.calendarPlus,
+            tone: Tone.group,
+            small: true,
+            onPressed: () => pushScreen(context, AskCreateScreen(teamId: n.team.id, title: 'Hội mình gặp nhau')),
+          ),
+          ToneButton(
+            label: 'Hỏi nhanh',
+            icon: LucideIcons.zap,
+            tone: Tone.group,
+            soft: true,
+            small: true,
+            onPressed: () => pushScreen(context, QuickAskScreen(teamId: n.team.id)),
+          ),
+          TextButton(onPressed: () => snoozeNudge(ref, n.team.id), child: const Text('Để tuần sau')),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// N3: sau buổi hẹn, hỏi "Hôm đó thế nào?".
+class _MomentPrompt extends ConsumerWidget {
+  const _MomentPrompt({required this.o, required this.now});
+  final Occurrence o;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.flow;
+    Widget chip(IconData icon, String label, VoidCallback onTap) => ActionChip(
+          avatar: Icon(icon, size: 16, color: p.strong(Tone.suggest)),
+          label: Text(label),
+          onPressed: onTap,
+        );
+    return FlowCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GhimSays(
+          mood: GhimMood.happy,
+          size: 46,
+          text: '${o.event.title} ${dayLabel(o.start, now).toLowerCase()}. Hôm đó thế nào?',
+          sub: 'Một tấm ảnh hoặc một cảm xúc, gắn vào tường ảnh tháng.',
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip(LucideIcons.camera, 'Chụp một tấm', () async {
+            if (await pickMomentPhoto(context, ref, o: o) && context.mounted) {
+              showFlowSnack(context, 'Đã thêm ảnh vào tường ảnh ngày ${dm(o.start)}');
+            }
+          }),
+          chip(LucideIcons.smile, 'Chọn cảm xúc', () => showMomentSheet(context, ref, o: o)),
+          chip(LucideIcons.x, 'Bỏ qua', () => skipMoment(ref, o)),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// N5: tuần nhẹ hay nặng, gợi ý ngày rảnh nhất để hẹn.
+class _WeekLoadCard extends ConsumerWidget {
+  const _WeekLoadCard({required this.load, required this.now});
+  final WeekLoad load;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.flow;
+    final lightest = load.lightest(from: now);
+    final heaviest = load.heaviest;
+    final tone = load.heavy ? Tone.deadline : (load.level == 'nhẹ' ? Tone.group : Tone.klass);
+    final title = switch (load.level) {
+      'nặng' => 'Tuần này khá nặng',
+      'nhẹ' => 'Tuần này nhẹ nhàng',
+      _ => 'Tuần này vừa phải',
+    };
+    final freeH = heaviest.freeMin / 60;
+    return FlowCard(
+      onTap: () => ref.read(homeTabProvider.notifier).go(1),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (load.heavy && MascotScope.of(context)) ...[
+          GhimSays(
+            mood: GhimMood.worry,
+            size: 44,
+            text: '${weekdayName(heaviest.day)} hơi chật, chỉ còn ${freeH < 1 ? '${heaviest.freeMin} phút' : '${freeH.toStringAsFixed(freeH % 1 == 0 ? 0 : 1).replaceAll('.', ',')} giờ'} trống.',
+            sub: '${weekdayName(lightest.day)} rảnh nhất, hợp để hẹn.',
+          ),
+          const SizedBox(height: 12),
+        ] else ...[
+          Eyebrow(title, icon: LucideIcons.gauge, tone: tone),
+          const SizedBox(height: 4),
+          Text('${weekdayName(lightest.day)} rảnh nhất, hợp để hẹn.', style: context.text.titleSmall),
+          const SizedBox(height: 10),
+        ],
+        SizedBox(
+          height: 64,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final d in load.days)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    Container(
+                      height: 6 + 38 * d.load.clamp(0.0, 1.0),
+                      decoration: BoxDecoration(
+                        color: d.load > load.threshold
+                            ? p.base(Tone.deadline)
+                            : (sameDay(d.day, lightest.day) ? p.base(Tone.group) : p.soft(Tone.klass)),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(shortWeekday(d.day),
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: sameDay(d.day, now) ? FontWeight.w800 : FontWeight.w600,
+                            color: sameDay(d.day, now) ? p.strong(Tone.klass) : p.ink3)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Muted('Bận ${(load.average * 100).round()}% giờ thức (7h–22h) · cam là ngày kín trên 60%', size: 12.5),
+      ]),
+    );
+  }
+}
+
+/// N2: hai streak tự tính.
+class _StreakCard extends StatelessWidget {
+  const _StreakCard({required this.data, required this.now});
+  final AppData data;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
-    final s = slot;
-    final pick = overdue.isNotEmpty ? overdue.first : (ranked.isEmpty ? null : ranked.first.task);
-    final free = s == null
-        ? 'Không còn khoảng trống trong 2 ngày tới'
-        : (!s.start.isAfter(now.add(const Duration(minutes: 5)))
-            ? 'Bạn đang rảnh tới ${hm(s.end)} · ${minutesText(s.duration.inMinutes)}'
-            : 'Rảnh ${whenLabel(s.start, now).toLowerCase()}–${hm(s.end)}');
+    final inbox = data.inboxStreak(now);
+    Team? bestTeam;
+    var bestN = -1;
+    for (final t in data.teams) {
+      final s = data.meetStreak(t, now).current;
+      if (s > bestN) {
+        bestN = s;
+        bestTeam = t;
+      }
+    }
+    final meet = bestTeam == null ? null : data.meetStreak(bestTeam, now);
     return FlowCard(
-      tone: Tone.suggest,
-      onTap: () => pushScreen(context, const NowScreen()),
+      onTap: () => showStreakSheet(context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Eyebrow('Bây giờ làm gì?', icon: LucideIcons.zap, tone: Tone.suggest),
-        const SizedBox(height: 6),
-        Text(free, style: context.text.titleMedium),
-        const SizedBox(height: 10),
-        if (pick == null)
-          const Muted('Không có việc nào đang mở. Bấm + để thêm.')
-        else
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(pick.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.ink)),
-                  Muted('${overdue.isNotEmpty ? 'Quá hạn · ' : ''}khoảng ${estimateText(pick.estimateMin, k)}',
-                      size: 12.5, maxLines: 1),
-                ]),
-              ),
-              ToneButton(
-                label: 'Bắt đầu',
-                icon: LucideIcons.play,
-                tone: Tone.suggest,
-                small: true,
-                onPressed: () => pushScreen(context, NowScreen(startTaskId: pick.id)),
-              ),
-            ]),
+        if (inbox.brokeLast) ...[
+          GhimSays(
+            mood: GhimMood.cheer,
+            size: 44,
+            text: 'Chuỗi nghỉ một nhịp, kỷ lục ${inbox.best} tuần vẫn còn đó.',
+            sub: 'Tuần này đạt 5 ngày là bắt đầu lại.',
           ),
+          const SizedBox(height: 12),
+        ],
+        Row(children: [
+          Icon(LucideIcons.flame, size: 18, color: p.strong(Tone.group)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Hộp duyệt sạch · ${inbox.current} tuần',
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.ink)),
+          ),
+          ToneChip('Kỷ lục ${inbox.best}', tone: Tone.group),
+        ]),
+        if (meet != null) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Icon(LucideIcons.heartHandshake, size: 18, color: p.strong(Tone.group)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('${bestTeam!.name} gặp đều · ${meet.current} tháng',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.ink)),
+            ),
+            ToneChip(meet.currentDone ? 'Đã gặp' : 'Chưa gặp',
+                tone: meet.currentDone ? Tone.group : Tone.neutral),
+          ]),
+        ],
+        const SizedBox(height: 8),
+        const Muted('Nhận hay bỏ mục đều tính như nhau. Bấm để xem luật và đánh dấu kỳ nghỉ.', size: 12.5),
       ]),
     );
   }
@@ -671,9 +711,9 @@ class _InboxCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$who hỏi: ${invite.title}', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text('$who hỏi giờ: ${invite.title}', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
             Muted(
-                '${invite.slots.length} khung giờ${invite.options.isEmpty ? '' : ' · ${invite.options.length} lựa chọn'}'
+                '${invite.slots.length} khung${invite.options.isEmpty ? '' : ' · ${invite.options.length} lựa chọn kèo'}'
                 ' · ${left.isNegative ? 'đã hết hạn' : 'hết hạn ${untilText(left.inMinutes).replaceFirst('còn ', 'sau ')}'}',
                 size: 13),
           ]),
@@ -704,43 +744,47 @@ Future<void> _enableDeviceCalendar(BuildContext context, WidgetRef ref) async {
           : 'Đang đọc giờ bận từ ${ids.length} lịch trên điện thoại')));
 }
 
+/// Trạng thái trống: chưa có gì trong lịch.
 class _EmptyToday extends StatelessWidget {
-  const _EmptyToday(
-      {required this.profile,
-      required this.onPickImage,
-      required this.onQuickAdd,
-      required this.onEnableDeviceCalendar});
-  final Profile profile;
+  const _EmptyToday({required this.onPickImage, required this.onQuickAdd, required this.onEnableDeviceCalendar});
   final VoidCallback onPickImage;
   final VoidCallback onQuickAdd;
   final VoidCallback onEnableDeviceCalendar;
 
   @override
   Widget build(BuildContext context) {
-    final actions = <Widget>[
-      if (profile.id == 'office')
-        ToneButton(label: profile.emptyAction, icon: LucideIcons.calendarCheck, onPressed: onEnableDeviceCalendar)
-      else
-        ToneButton(
-            label: profile.emptyAction,
-            icon: profile.usesShifts && !profile.usesPhoneCalendar ? LucideIcons.table : LucideIcons.imagePlus,
-            onPressed: onPickImage),
-      if (profile.id == 'learner_worker')
-        OutlinedButton.icon(
-            onPressed: onEnableDeviceCalendar,
-            icon: const Icon(LucideIcons.smartphone, size: 18),
-            label: const Text('Đọc lịch điện thoại')),
-      TextButton.icon(
-          onPressed: onQuickAdd, icon: const Icon(LucideIcons.keyboard, size: 18), label: const Text('Gõ nhanh')),
-    ];
+    final p = context.flow;
     return Center(
       child: SingleChildScrollView(
-        child: EmptyState(
-          icon: profile.icon,
-          title: 'Bắt đầu với ${profile.defaultSource.toLowerCase()}',
-          message: profile.emptyMessage,
-          actions: actions,
-        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (MascotScope.of(context))
+            const Ghim(mood: GhimMood.happy, size: 96)
+          else
+            const LeadIcon(LucideIcons.camera, tone: Tone.klass, size: 76),
+          const SizedBox(height: 16),
+          Text('Hôm nay thong thả nha.', style: context.text.titleLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Text(
+              'Lịch còn trống. Chia sẻ một ảnh thời khoá biểu, bảng ca hay vé, MyFlow xếp vào lịch giúp bạn.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: flowBodyFont, fontSize: 14.5, color: p.ink2, height: 1.45),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ToneButton(label: 'Chia sẻ ảnh lịch đầu tiên', icon: LucideIcons.imagePlus, onPressed: onPickImage),
+          const SizedBox(height: 6),
+          Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
+            TextButton.icon(
+                onPressed: onQuickAdd, icon: const Icon(LucideIcons.keyboard, size: 18), label: const Text('Gõ nhanh')),
+            TextButton.icon(
+                onPressed: onEnableDeviceCalendar,
+                icon: const Icon(LucideIcons.smartphone, size: 18),
+                label: const Text('Đọc lịch điện thoại')),
+          ]),
+        ]),
       ),
     );
   }

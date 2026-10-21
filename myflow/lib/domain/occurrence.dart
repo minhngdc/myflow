@@ -1,6 +1,7 @@
+import 'lunar_calendar.dart';
 import 'models.dart';
 
-/// Mở rộng sự kiện (kể cả lặp tuần) thành các lần diễn ra trong [from, to), có áp ngoại lệ.
+/// Mở rộng sự kiện (lặp tuần, lặp năm theo âm lịch) thành các lần diễn ra trong [from, to), có áp ngoại lệ.
 List<Occurrence> expandOccurrences(
   List<CalEvent> events,
   List<EventException> exceptions,
@@ -15,8 +16,10 @@ List<Occurrence> expandOccurrences(
   for (final e in events) {
     final xs = byEvent[e.id] ?? const <EventException>[];
     final dur = e.end.difference(e.start);
-    if (!e.weekly) {
-      if (e.start.isBefore(to) && e.end.isAfter(from)) {
+    if (e.lunar) {
+      out.addAll(_lunarOccurrences(e, from, to));
+    } else if (!e.weekly) {
+      if (e.start.isBefore(to) && (e.end.isAfter(from) || (e.isDeadline && !e.start.isBefore(from)))) {
         out.add(Occurrence(e, e.start, e.end, e.location));
       }
     } else {
@@ -54,6 +57,24 @@ List<Occurrence> expandOccurrences(
     }
   }
   out.sort((a, b) => a.start.compareTo(b.start));
+  return out;
+}
+
+/// Lặp hằng năm theo ngày âm của [CalEvent.start] (giỗ, sinh nhật âm).
+List<Occurrence> _lunarOccurrences(CalEvent e, DateTime from, DateTime to) {
+  final l = LunarCalendar.fromSolar(e.start);
+  final dur = e.end.difference(e.start);
+  final first = DateTime(e.start.year, e.start.month, e.start.day);
+  final out = <Occurrence>[];
+  for (var y = from.year - 1; y <= to.year; y++) {
+    final d = LunarCalendar.solarOf(l.day, l.month, y);
+    final s = DateTime(d.year, d.month, d.day, e.start.hour, e.start.minute);
+    if (s.isBefore(first)) continue;
+    final until = e.until;
+    if (until != null && s.isAfter(until)) continue;
+    final end = s.add(dur);
+    if (s.isBefore(to) && end.isAfter(from)) out.add(Occurrence(e, s, end, e.location));
+  }
   return out;
 }
 

@@ -1,42 +1,52 @@
+import '../core/time_utils.dart';
 import '../domain/availability_codec.dart';
 import '../domain/models.dart';
+import '../domain/nudges.dart';
 import '../domain/occurrence.dart';
 import '../domain/period_table.dart';
 import '../domain/shift_parser.dart';
+import '../domain/streaks.dart';
+import '../domain/week_load.dart';
 
 /// Ảnh chụp toàn bộ dữ liệu cho UI. Sau mỗi thay đổi gọi ref.invalidate(appDataProvider).
 class AppData {
   AppData({
     required this.events,
     required this.exceptions,
-    required this.tasks,
     required this.pending,
     required this.teams,
     required this.settings,
-    this.projects = const [],
+    this.moments = const [],
   });
 
   final List<CalEvent> events;
   final List<EventException> exceptions;
-  final List<TaskItem> tasks;
   final List<Extraction> pending;
   final List<Team> teams;
   final Map<String, String> settings;
-  final List<Project> projects;
+  final List<Moment> moments;
 
   List<Occurrence> occurrences(DateTime from, DateTime to) => expandOccurrences(events, exceptions, from, to);
+
+  /// Các lần diễn ra chiếm giờ bận (bỏ hạn nộp).
+  List<Occurrence> busyOccurrences(DateTime from, DateTime to) =>
+      occurrences(from, to).where((o) => o.event.blocksTime).toList();
+
+  /// Hạn nộp trong khoảng [from, to).
+  List<Occurrence> deadlines(DateTime from, DateTime to) =>
+      occurrences(from, to).where((o) => o.event.isDeadline).toList();
 
   PeriodTable get periods {
     final s = settings['periods'];
     return s == null ? PeriodTable.defaults() : PeriodTable.decode(s);
   }
 
-  /// Việc của mình (bỏ việc con giao cho người khác trong dự án nhóm).
-  List<TaskItem> get myTasks => tasks.where((t) => t.isMine).toList();
+  /// Tên hiện với nhóm khi trả lời Hỏi giờ. Không phải hồ sơ: chỉ là một dòng chữ, sửa được.
+  String get myName {
+    final n = settings['my_name'];
+    return (n == null || n.trim().isEmpty) ? 'Mình' : n.trim();
+  }
 
-  double get kFactor => double.tryParse(settings['k'] ?? '') ?? 1.0;
-  String get profile => settings['profile'] ?? 'student';
-  String get myName => settings['my_name'] ?? 'Mình';
   bool get onboarded => settings['onboarded'] == '1';
 
   ShiftCodeTable get shiftCodes => ShiftCodeTable.decode(settings['shift_codes']);
@@ -45,41 +55,23 @@ class AppData {
   int get meetFrom => int.tryParse(settings['meet_from'] ?? '') ?? WeekAvailability.defaultWindowStart;
   int get meetTo => int.tryParse(settings['meet_to'] ?? '') ?? WeekAvailability.defaultWindowEnd;
 
-  /// Lịch điện thoại dùng để ghi (F2); null thì hỏi khi ghi.
+  /// Lịch điện thoại dùng để ghi (H4); null thì hỏi khi ghi.
   String? get writeCalendarId {
     final v = settings['write_calendar'];
     return (v == null || v.isEmpty) ? null : v;
   }
 
   /// Mã mời Hỏi giờ đã quét nhưng chưa trả lời ("Đang chờ bạn").
-  List<String> get inboxInvites =>
-      (settings['inbox_invites'] ?? '').split('\n').where((s) => s.trim().isNotEmpty).toList();
+  List<String> get inboxInvites => _lines('inbox_invites');
 
   /// Cờ bật/tắt trong Cài đặt ('1' / '0'), mặc định [def].
   bool flag(String key, {bool def = true}) => settings[key] == null ? def : settings[key] == '1';
 
-  Project? project(String id) {
-    for (final p in projects) {
-      if (p.id == id) return p;
-    }
-    return null;
-  }
+  /// Ghim (mascot) có hiện không. Tắt được trong Cài đặt.
+  bool get mascot => flag('mascot');
 
   List<String> get deviceCalendarIds =>
       (settings['device_calendars'] ?? '').split(',').where((s) => s.isNotEmpty).toList();
-
-  /// Định dạng "B1:B,N:N" (tiền tố mã phòng : mã cơ sở).
-  Map<String, String> get campusPrefixes => _pairs(settings['campuses']);
-
-  /// Định dạng "B|N:45,A|B:20" (cặp cơ sở : phút di chuyển).
-  Map<String, int> get travelTimes {
-    final m = <String, int>{};
-    _pairs(settings['travel']).forEach((k, v) {
-      final n = int.tryParse(v);
-      if (n != null) m[k] = n;
-    });
-    return m;
-  }
 
   Team? team(String id) {
     for (final t in teams) {
@@ -88,13 +80,103 @@ class AppData {
     return null;
   }
 
-  static Map<String, String> _pairs(String? s) {
-    final m = <String, String>{};
-    if (s == null) return m;
-    for (final part in s.split(',')) {
-      final i = part.lastIndexOf(':');
-      if (i > 0) m[part.substring(0, i).trim()] = part.substring(i + 1).trim();
+  CalEvent? event(String id) {
+    for (final e in events) {
+      if (e.id == id) return e;
     }
-    return m;
+    return null;
   }
+
+  // ---- Lịch nhớ ----
+
+  /// Tuần nhẹ hay nặng (N5) của tuần chứa [now].
+  WeekLoad weekLoad(DateTime now) {
+    final monday = startOfWeek(now);
+    return WeekLoad.of(busyOccurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday);
+  }
+
+  /// Ngày đạt "Hộp duyệt sạch" (yyyymmdd).
+  Set<String> get cleanDays => _set('inbox_days');
+
+  /// Streak Hộp duyệt sạch (theo tuần).
+  StreakResult inboxStreak(DateTime now) {
+    final since = DateTime.tryParse(settings['streak_since'] ?? '') ?? dateOnly(now);
+    final marks = Streak.inboxWeeks(
+      cleanDays: cleanDays,
+      pausedWeeks: _set('inbox_pause'),
+      since: since,
+      now: now,
+    );
+    return Streak.compute(marks, storedBest: int.tryParse(settings['best_inbox'] ?? '') ?? 0);
+  }
+
+  /// Streak Hội gặp đều (theo tháng) của một nhóm; chỉ hiện trên máy mình.
+  StreakResult meetStreak(Team t, DateTime now) {
+    final ends = events.where((e) => e.teamId == t.id && e.kind == EventKind.meeting).map((e) => e.end).toList();
+    final first = ends.isEmpty ? null : ends.reduce((a, b) => a.isBefore(b) ? a : b);
+    var since = t.createdAt ?? now;
+    if (first != null && first.isBefore(since)) since = first;
+    final marks = Streak.meetMonths(
+      meetings: ends,
+      pausedMonths: _set('meet_pause_${t.id}'),
+      since: since,
+      now: now,
+    );
+    return Streak.compute(marks, storedBest: int.tryParse(settings['best_meet_${t.id}'] ?? '') ?? 0);
+  }
+
+  /// Nhắc "Hội mình lâu chưa gặp" (N1): tắt chung, tắt từng nhóm, tối đa 1 lần mỗi tuần.
+  List<GroupNudge> nudges(DateTime now) {
+    if (!flag('nudges')) return const [];
+    final week = Nudges.weekKey(now);
+    final off = _set('nudge_off');
+    final list = Nudges.due(teams, occurrences(addDays(dateOnly(now), -400), addDays(dateOnly(now), 60)), now,
+        off: off);
+    return list.where((n) => settings['nudge_snooze_${n.team.id}'] != week).toList();
+  }
+
+  /// Buổi hẹn, sự kiện vừa qua (3 ngày) chưa có khoảnh khắc và chưa bỏ qua (N3).
+  List<Occurrence> momentPrompts(DateTime now) {
+    if (!flag('moments')) return const [];
+    final skipped = _set('moment_skip');
+    final done = {for (final m in moments) m.eventId};
+    return occurrences(addDays(dateOnly(now), -3), now)
+        .where((o) =>
+            isSocial(o.event) &&
+            !o.event.isPrivate &&
+            o.end.isBefore(now) &&
+            !done.contains(o.key) &&
+            !skipped.contains(o.key))
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  static final RegExp _errand = RegExp(r'(giao hàng|đơn |đơn hàng|khám|hoá đơn|hóa đơn|tiêm|bảo hành|sửa |nộp |lấy kết quả)',
+      caseSensitive: false);
+
+  /// Buổi có người cùng tham gia (buổi hẹn, đi chơi, xem phim…), không phải việc vặt như nhận hàng hay khám bệnh.
+  static bool isSocial(CalEvent e) =>
+      e.kind == EventKind.meeting || (e.kind == EventKind.event && !_errand.hasMatch('${e.title} '));
+
+  List<Moment> momentsOn(DateTime day) => moments.where((m) => sameDay(m.day, day)).toList();
+
+  Moment? momentFor(Occurrence o) {
+    for (final m in moments) {
+      if (m.eventId == o.key) return m;
+    }
+    return null;
+  }
+
+  /// Ngày quan trọng gần nhất để đếm ngược (N4): mục đã ghim, hoặc lịch thi trong 60 ngày tới.
+  Occurrence? nextCountdown(DateTime now) {
+    final list = occurrences(now, addDays(dateOnly(now), 366))
+        .where((o) => o.start.isAfter(now) && (o.event.pinned || (o.event.kind == EventKind.exam && o.start.difference(now).inDays <= 60)))
+        .toList();
+    return list.isEmpty ? null : list.first;
+  }
+
+  Set<String> _set(String key) => (settings[key] ?? '').split(',').where((s) => s.trim().isNotEmpty).toSet();
+
+  List<String> _lines(String key) => (settings[key] ?? '').split('\n').where((s) => s.trim().isNotEmpty).toList();
 }

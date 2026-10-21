@@ -11,7 +11,9 @@ import '../../domain/availability_codec.dart';
 import '../../domain/meet_suggester.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
-import '../projects/project_detail_screen.dart';
+import '../calendar/event_detail_screen.dart';
+import '../memory/memory_actions.dart';
+import '../memory/streak_sheet.dart';
 import '../widgets/heatmap.dart';
 import '../widgets/meet_widgets.dart';
 import '../widgets/ui.dart';
@@ -20,20 +22,23 @@ import 'ask_result_screen.dart';
 import 'groups_screen.dart';
 import 'my_code_screen.dart';
 import 'quick_ask_screen.dart';
+import 'quick_message.dart';
 import 'swap_screen.dart';
 
+/// Ba mức chia sẻ (H2): chỉ trả lời, bận/rảnh làm mờ, bận/rảnh đầy đủ.
 const Map<String, String> shareLevelLabels = {
   'answer': 'Chỉ trả lời được/không',
-  'busy': 'Giờ bận rảnh đầy đủ',
-  'blur1': 'Giờ bận rảnh, gộp khối 1 giờ',
-  'blur2': 'Giờ bận rảnh, gộp khối 2 giờ',
+  'blur2': 'Bận/rảnh làm mờ (khối 2 giờ)',
+  'busy': 'Bận/rảnh đầy đủ',
 };
+
+String shareLevelLabel(String level) => shareLevelLabels[level] ?? (level == 'blur1' ? 'Bận/rảnh làm mờ (khối 1 giờ)' : level);
 
 /// Bản đồ giờ rảnh tuần [monday] của nhóm: mình và các thành viên đã gửi mã giờ rảnh tuần đó.
 (List<double>, int) teamHeat(AppData data, Team team, DateTime monday) {
   final mine = WeekAvailability(
     monday,
-    AvailabilityCodec.busyBits(data.occurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday),
+    AvailabilityCodec.busyBits(data.busyOccurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday),
     1,
     addDays(monday, 7),
   );
@@ -47,7 +52,8 @@ const Map<String, String> shareLevelLabels = {
   return (AvailabilityCodec.heat(people), people.length);
 }
 
-/// Chi tiết nhóm: giờ hẹn hợp nhất (gợi ý theo mục đích), bản đồ giờ rảnh (C4), thành viên, lời hẹn (C1–C5), dự án (D1).
+/// Chi tiết nhóm: buổi hẹn sắp tới và nhắn nhanh (H7), Hội gặp đều (N2), giờ hẹn hợp nhất, bản đồ giờ rảnh (H3),
+/// thành viên và mức chia sẻ (H2), lời hỏi đã gửi (H1, H5), khoảnh khắc của nhóm (N3).
 class TeamDetailScreen extends ConsumerStatefulWidget {
   const TeamDetailScreen({super.key, required this.teamId});
   final String teamId;
@@ -84,11 +90,20 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
     final (heat, people) = teamHeat(data, team, monday);
     const n = WeekAvailability.slotsPerDay;
     final sel = _sel;
-    final projects = data.projects.where((pr) => pr.teamId == team.id).toList();
-    final isClass = team.kind == 'class';
     final preset = MeetPreset.of(_purpose);
-    final suggestions = isClass ? const <SlotSuggestion>[] : suggestForTeam(data, team, preset, now: now);
+    final suggestions = suggestForTeam(data, team, preset, now: now);
     final withCode = teamCodes(team, now).length;
+    final meetings = data
+        .occurrences(addDays(dateOnly(now), -400), addDays(dateOnly(now), 30))
+        .where((o) => o.event.teamId == team.id && o.event.kind == EventKind.meeting)
+        .toList();
+    final nextMeet = meetings.where((o) => o.end.isAfter(now)).firstOrNull;
+    final past = meetings.where((o) => !o.end.isAfter(now)).toList();
+    final streak = data.meetStreak(team, now);
+    final moments = [
+      for (final o in past.reversed)
+        if (data.momentFor(o) != null) (o, data.momentFor(o)!)
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -96,9 +111,14 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(LucideIcons.ellipsisVertical),
-            onSelected: (v) => v == 'edit' ? _editTeam(context, team) : _deleteTeam(context, team),
+            onSelected: (v) => switch (v) {
+              'edit' => _editTeam(context, team),
+              'nudge' => _toggleNudge(context, data, team),
+              _ => _deleteTeam(context, team),
+            },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'edit', child: Text('Đổi tên, loại nhóm')),
+              PopupMenuItem(value: 'nudge', child: Text('Bật, tắt nhắc rủ nhóm này')),
               PopupMenuItem(value: 'delete', child: Text('Xoá nhóm')),
             ],
           ),
@@ -112,11 +132,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${team.members.length + 1} người · ${teamKindShort[team.kind] ?? ''}',
                   style: context.text.titleMedium),
-              Muted(
-                  isClass
-                      ? 'Chỉ đếm số người, luôn ẩn danh'
-                      : '$withCode/${team.members.length} đã chia sẻ giờ rảnh tuần này',
-                  size: 13),
+              Muted('$withCode/${team.members.length} đã chia sẻ giờ rảnh tuần này', size: 13),
             ]),
           ),
           AvatarStack([data.myName, ...team.members.map((m) => m.name)], size: 30),
@@ -124,7 +140,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           ToneButton(
-            label: 'Hẹn nhóm',
+            label: 'Hỏi giờ',
             icon: LucideIcons.calendarPlus,
             tone: Tone.group,
             small: true,
@@ -136,7 +152,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
               onTap: () => pushScreen(context, QuickAskScreen(teamId: team.id))),
           if (team.kind == 'work')
             PillButton(
-                label: 'Nhờ đổi ca',
+                label: 'Nhờ thay ca',
                 icon: LucideIcons.arrowLeftRight,
                 onTap: () => pushScreen(context, SwapScreen(teamId: team.id))),
           PillButton(
@@ -146,8 +162,53 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
           PillButton(label: 'Thêm người', icon: LucideIcons.userPlus, onTap: () => _addMember(context, team.id)),
         ]),
 
+        // ---- Buổi hẹn sắp tới, nhắn nhanh (H7) ----
+        if (nextMeet != null) ...[
+          const SectionHeader('Buổi hẹn sắp tới'),
+          FlowCard(
+            tone: Tone.group,
+            onTap: () => pushScreen(context, EventDetailScreen(eventId: nextMeet.event.id, focus: nextMeet.start)),
+            child: Row(children: [
+              LeadIcon(LucideIcons.calendarCheck, tone: Tone.group, background: p.surface),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(nextMeet.event.title, style: context.text.titleMedium),
+                  Muted('${whenLabel(nextMeet.start, now)}–${hm(nextMeet.end)}'
+                      '${nextMeet.location == null ? '' : ' · ${nextMeet.location}'}'),
+                ]),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.ink3),
+            ]),
+          ),
+          QuickMessageCard(meeting: nextMeet),
+        ],
+
+        // ---- Hội gặp đều (N2) ----
+        if (data.flag('streaks'))
+          FlowCard(
+            margin: const EdgeInsets.only(top: 12, bottom: 4),
+            onTap: () => showStreakSheet(context),
+            child: Row(children: [
+              const LeadIcon(LucideIcons.heartHandshake, tone: Tone.group),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Gặp đều · ${streak.current} tháng', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Muted(
+                      past.isEmpty
+                          ? 'Chưa có buổi hẹn nào đã qua. Chỉ hiện trên máy bạn.'
+                          : 'Lần gần nhất ${dayLabel(past.last.start, now).toLowerCase()} · kỷ lục ${streak.best} tháng',
+                      size: 12.5),
+                ]),
+              ),
+              ToneChip(streak.currentDone ? 'Tháng này đã gặp' : 'Tháng này chưa gặp',
+                  tone: streak.currentDone ? Tone.group : Tone.neutral),
+            ]),
+          ),
+
         // ---- Giờ hẹn hợp nhất ----
-        if (!isClass) ...[
+        ...[
           const SectionHeader('Giờ hẹn hợp nhất'),
           PurposeChips(selected: _purpose, onChanged: (v) => setState(() => _purpose = v)),
           const SizedBox(height: 8),
@@ -176,16 +237,8 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
           ),
         ],
 
-        // ---- Bản đồ giờ rảnh ----
-        if (isClass)
-          const Padding(
-            padding: EdgeInsets.only(top: 14),
-            child: NoteBox(
-              icon: LucideIcons.eyeOff,
-              child: Text('Nhóm cả lớp chỉ dùng lời hẹn ẩn danh và chỉ đếm số người, nên không có bản đồ giờ rảnh.'),
-            ),
-          )
-        else ...[
+        // ---- Bản đồ giờ rảnh (H3) ----
+        ...[
           SectionHeader('Bản đồ giờ rảnh tuần này', count: people),
           FlowCard(
             child: Column(children: [
@@ -209,7 +262,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
                       ]),
                     ),
                     ToneButton(
-                      label: 'Hẹn giờ này',
+                      label: 'Hỏi giờ này',
                       tone: Tone.group,
                       small: true,
                       onPressed: () => pushScreen(
@@ -225,7 +278,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
               ],
             ]),
           ),
-          Muted('Gồm bạn và ${people - 1} người đã gửi mã giờ rảnh tuần này. Chạm một ô để hẹn đúng giờ đó.',
+          Muted('Gồm bạn và ${people - 1} người đã gửi mã giờ rảnh tuần này. Chạm một ô để Hỏi giờ đúng vùng đó.',
               size: 12.5),
         ],
 
@@ -250,32 +303,37 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
             ),
         ]),
 
-        // ---- Lời hẹn ----
-        SectionHeader('Lời hẹn đã gửi', count: team.asks.isEmpty ? null : team.asks.length),
+        // ---- Lời hỏi ----
+        SectionHeader('Lời hỏi đã gửi', count: team.asks.isEmpty ? null : team.asks.length),
         if (team.asks.isEmpty)
-          const Muted('Chưa có lời hẹn nào. Bấm Hẹn nhóm để tạo.')
+          const Muted('Chưa có lời hỏi nào. Bấm Hỏi giờ để tạo.')
         else
           ListGroup(inset: 66, children: [for (final a in team.asks) _AskTile(ask: a)]),
 
-        if (projects.isNotEmpty) ...[
-          const SectionHeader('Dự án nhóm'),
-          ListGroup(inset: 66, children: [
-            for (final pr in projects)
-              ListRow(
-                lead: const LeadIcon(LucideIcons.folderKanban, tone: Tone.shift),
-                title: pr.title,
-                subtitle: 'Hạn chính ${whenLabel(pr.due, now).toLowerCase()}',
-                chevron: true,
-                onTap: () => pushScreen(context, ProjectDetailScreen(projectId: pr.id)),
-              ),
-          ]),
+        // ---- Khoảnh khắc của nhóm (N3) ----
+        if (moments.isNotEmpty) ...[
+          SectionHeader('Khoảnh khắc', count: moments.length),
+          SizedBox(
+            height: 92,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final (o, m) in moments.take(12))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(children: [
+                    MomentThumb(m, size: 68, radius: 16),
+                    const SizedBox(height: 4),
+                    Text(dm(o.start), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+                  ]),
+                ),
+            ]),
+          ),
         ],
       ]),
     );
   }
 
   String _memberStatus(Member m, DateTime monday) {
-    final level = shareLevelLabels[m.shareLevel] ?? m.shareLevel;
+    final level = shareLevelLabel(m.shareLevel);
     if (m.shareLevel == 'answer' || m.availabilityCode == null) return level;
     final w = AvailabilityCodec.decode(m.availabilityCode!);
     if (w == null) return '$level · mã lỗi';
@@ -319,7 +377,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
             TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: shareLevelLabels.containsKey(level) ? level : 'answer',
+              initialValue: shareLevelLabels.containsKey(level) ? level : (level == 'blur1' ? 'blur2' : 'answer'),
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Người này chia sẻ'),
               items: shareLevelLabels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
@@ -388,10 +446,22 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
     ref.invalidate(appDataProvider);
   }
 
+  Future<void> _toggleNudge(BuildContext context, AppData data, Team team) async {
+    final off = (data.settings['nudge_off'] ?? '').split(',').contains(team.id);
+    if (off) {
+      await turnOnNudge(ref, team.id);
+    } else {
+      await turnOffNudge(ref, team.id);
+    }
+    if (context.mounted) {
+      showFlowSnack(context, off ? 'Đã bật nhắc rủ ${team.name}' : 'Đã tắt nhắc rủ ${team.name}');
+    }
+  }
+
   Future<void> _deleteTeam(BuildContext context, Team team) async {
     final nav = Navigator.of(context);
     if (!await confirmDialog(context, 'Xoá nhóm “${team.name}”?',
-        message: 'Xoá thành viên, mã giờ rảnh và lời hẹn của nhóm trên máy này. Buổi hẹn đã chốt vẫn còn trong lịch.',
+        message: 'Xoá thành viên, mã giờ rảnh và lời hỏi của nhóm trên máy này. Buổi hẹn đã chốt vẫn còn trong lịch.',
         ok: 'Xoá',
         danger: true)) {
       return;
@@ -412,10 +482,10 @@ class _AskTile extends ConsumerWidget {
     final invite = AskProtocol.decodeInvite(ask.code);
     final replies = ref.watch(repliesProvider(ask.id)).value?.length ?? 0;
     final expired = invite != null && !invite.expires.isAfter(DateTime.now());
-    final kind = invite?.kind == 'swap' ? 'Nhờ đổi ca' : (invite?.kind == 'quick' ? 'Hỏi nhanh' : 'Hẹn nhóm');
+    final kind = invite?.kind == 'swap' ? 'Nhờ thay' : (invite?.kind == 'quick' ? 'Hỏi nhanh' : 'Hỏi giờ');
     return ListRow(
       lead: LeadIcon(invite?.kind == 'swap' ? LucideIcons.arrowLeftRight : LucideIcons.calendarPlus, tone: Tone.group),
-      title: invite?.title ?? 'Lời hẹn',
+      title: invite?.title ?? 'Lời hỏi',
       subtitle: '$kind · ${invite?.slots.length ?? 0} khung · gửi ${dm(ask.createdAt)}',
       trailing: expired
           ? const ToneChip('Hết hạn')
