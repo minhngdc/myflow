@@ -1,12 +1,12 @@
 # MyFlow – Chụp là xếp
 
-Trợ lý lịch và hẹn nhóm cho người nhận lịch qua ảnh và tin nhắn. Chia sẻ ảnh thời khoá biểu, bảng ca, thông báo đổi lịch vào app; app đọc chữ ngay trên máy, bạn vuốt để duyệt, lịch tự xếp. Khi hẹn nhóm, mỗi máy tự trả lời "được/không" nên không ai phải gửi lịch cho ai.
+**Chụp là xếp. Hẹn nhóm không lộ lịch. Lịch nhớ cả những buổi đã qua.**
 
-- Không server, không API key. Dữ liệu nằm trong SQLite trên máy.
+App lịch cho người nhận lịch qua ảnh và tin nhắn. Chụp hoặc chia sẻ một ảnh có ngày giờ (thời khoá biểu, bảng ca, vé, tin giao hàng, thiệp mời) là thành sự kiện sau bước duyệt nhanh. Tin đổi lịch sửa đúng buổi cũ. Khi hẹn bạn bè, máy từng người tự trả lời "được/không" nên không ai lộ lịch. Lớp Lịch nhớ (nhắc rủ hội, hai streak, khoảnh khắc, tường ảnh tháng, đếm ngược) giữ lại cả những buổi đã qua.
+
+- Không server, không API key, không tài khoản. Dữ liệu nằm trong một file SQLite trên máy.
 - Lõi thuật toán (Dart thuần, có test) nằm ở `lib/domain/`.
-- Phân công chi tiết: [`docs/PHAN_CONG.md`](docs/PHAN_CONG.md).
-
-> **Lưu ý:** code này được viết và kiểm cú pháp, kiểm `import`, nhưng **chưa được build bằng Flutter SDK** ở nơi tạo ra nó. Ngày 1, TV1 chạy `flutter analyze` và sửa các lỗi nhỏ nếu có (task T01).
+- Tài liệu sản phẩm: bản định hướng lại vòng 9. Prototype: [`docs/prototype/myflow-prototype.html`](docs/prototype/myflow-prototype.html).
 
 ## Cần cài
 
@@ -62,19 +62,30 @@ Rồi mở Pull Request vào `main` trên GitHub. Có xung đột khi rebase: s�
 
 ```text
 lib/
-  core/       theme, tiện ích thời gian, tạo id
-  domain/     thuật toán Dart thuần (đọc ngày giờ, phân loại ảnh, đọc lưới TKB,
-              đối chiếu đổi lịch, lập kế hoạch EDF, báo trùng, mã lịch, Hỏi giờ)
+  core/       theme (màu ngữ nghĩa), tiện ích thời gian, tạo id
+  domain/     thuật toán Dart thuần: đọc ngày giờ tiếng Việt, phân loại ảnh, đọc lưới, bảng ca,
+              đối chiếu đổi lịch, báo trùng, mã lịch, Hỏi giờ, tuần nhẹ hay nặng, streak,
+              nhắc rủ, âm lịch, bộ đo OCR trên ảnh mẫu
   data/       SQLite (sqflite), Repo, dữ liệu mẫu
-  services/   OCR (ML Kit), nhận chia sẻ, chọn ảnh, lịch điện thoại, nhắc nhở
+  services/   OCR (ML Kit), nhận chia sẻ, gửi sang Zalo (share_plus), chọn ảnh, lịch điện thoại,
+              nhắc nhở, widget
   state/      provider Riverpod, giờ bận của mình
-  features/   các màn: shell, onboarding, today, calendar, review, tasks,
-              now, plan, groups, settings, widgets dùng chung
-test/         test cho lib/domain
-docs/         phân công, manifest mẫu, mẫu nhãn ảnh
+  features/   shell (3 tab + nút Chụp), onboarding, today, calendar, capture, review, change,
+              groups, memory (Lịch nhớ), settings, widgets dùng chung (có mascot Ghim)
+test/         test cho domain, test trên chữ thật của bộ ảnh mẫu, test dựng từng màn
+docs/         phân công, manifest mẫu, bộ ảnh mẫu có nhãn (dataset), prototype HTML
 ```
 
-Ánh xạ với hồ sơ: trụ A (Chụp là vào lịch) → `capture`, `review`, `doc_classifier`, `vn_datetime_parser`, `timetable_parser`; trụ B → `change_reconciler`, `conflict_detector`; trụ C → `groups`, `availability_codec`, `ask_protocol`; trụ E → `planner`, `now`, `plan`; trụ F → `today`, `settings`.
+Ánh xạ với tài liệu (mục 4):
+
+| Phần | Chức năng | Code chính |
+|---|---|---|
+| Vào lịch | V1 ảnh lưới, V2 ảnh đời sống, V3 gõ nhanh, V4 hộp duyệt, V5 lịch điện thoại | `capture`, `review`, `doc_classifier`, `timetable_parser`, `shift_parser`, `quick_parser`, `phonecal` |
+| Đổi thì sửa | D1 sửa đúng buổi, D2 báo trùng, D3 nhắc | `change`, `change_reconciler`, `conflict_detector`, `reminder_planner` |
+| Hẹn nhóm | H1 Hỏi giờ, H2 mức chia sẻ, H3 bản đồ giờ rảnh, H4 chốt, H5 Hỏi nhanh, H6 tự kiểm, H7 nhắn nhanh | `groups`, `ask_protocol`, `availability_codec`, `quick_message.dart` |
+| Lịch nhớ | N1 nhắc rủ, N2 streak, N3 khoảnh khắc + tường ảnh, N4 đếm ngược + widget, N5 tuần nhẹ/nặng, N6 thẻ tuần, N7 âm lịch | `memory`, `nudges`, `streaks`, `week_load`, `week_card_screen.dart`, `lunar_calendar` |
+
+Ngoài phạm vi (đã bỏ khỏi code): to-do và kế hoạch theo hạn, dự án nhóm, hồ sơ người dùng, khoá PIN, thời gian di chuyển giữa cơ sở, hỏi cả lớp, chat trong app.
 
 ## Các loại mã MyFlow
 
@@ -88,17 +99,24 @@ Mã có thể nằm giữa một tin nhắn Zalo; app tự tìm tiền tố.
 
 ## Demo trên emulator
 
-- Dữ liệu mẫu có sẵn: 5 môn học, 1 ca làm, 1 lịch thi, 4 việc, "Nhóm Marketing" với 3 thành viên mẫu có mã lịch. Cài đặt → Nạp lại dữ liệu mẫu khi cần.
+- Dữ liệu mẫu trung tính: một thời khoá biểu, lịch hẹn nha khoa trùng buổi thi, tin giao hàng, vé xem phim, ba nhóm (Nhóm Marketing, Hội bạn cấp 3, Gia đình), lịch sử buổi hẹn và khoảnh khắc để streak, nhắc rủ, tường ảnh có dữ liệu. Cài đặt → Dữ liệu trên máy → Nạp lại dữ liệu mẫu khi cần.
 - Chia sẻ chữ vào app (giả lập tin Zalo đổi lịch):
 
 ```bash
 adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "Lớp Kinh tế lượng thứ 2 tuần sau nghỉ học nhé"
+  --es android.intent.extra.TEXT "Lớp Quản trị học thứ 2 tuần sau nghỉ học nhé"
 ```
 
-- Ảnh: kéo thả ảnh vào cửa sổ emulator, rồi chia sẻ từ app Ảnh hoặc dùng nút Thêm ảnh.
-- Hỏi giờ không cần máy thứ hai: Nhóm → Nhóm Marketing → Hỏi giờ → tạo mã → mở lời hỏi trong mục Lời hỏi → "Thành viên mẫu trả lời".
-- Emulator khó quét QR của nhau: dùng điện thoại thật quét mã trên màn laptop, hoặc nút "Dán mã".
+- Ảnh: kéo thả ảnh vào cửa sổ emulator, rồi chia sẻ từ app Ảnh hoặc bấm nút Chụp ở giữa thanh dưới.
+- Hỏi giờ không cần máy thứ hai: Nhóm → Nhóm Marketing → Hỏi giờ → tạo mã → mở lời hỏi ở mục "Lời hỏi đã gửi" → "Thành viên mẫu trả lời".
+- Emulator khó quét QR của nhau: dùng điện thoại thật quét mã trên màn laptop, hoặc dán mã dạng chữ.
+
+## Kiểm tra OCR bằng bộ ảnh mẫu (gate G1)
+
+Ảnh và nhãn nằm ở `docs/dataset/` (`labels.csv`: file, loại, môn/tiêu đề, thứ, tiết/giờ, phòng, hạn, dev/test, ghi chú) và được đóng gói kèm bản thử (khoảng 10 MB, khai báo trong `pubspec.yaml`; bỏ khi build bản phát hành).
+
+- Trên máy: Cài đặt → Dữ liệu trên máy → **Kiểm tra OCR bằng bộ ảnh mẫu**. App đọc từng ảnh bằng ML Kit, đoán loại, rồi so tên môn, phòng, giờ, hạn với nhãn: đúng dấu, chỉ đúng khi bỏ dấu, hoặc không thấy. Lọc được ảnh dev (2/3) và ảnh giữ riêng (1/3). Nút "Thử camera" chụp một ảnh và hiện chữ đọc được, không lưu gì.
+- Không cần máy: `test/dataset_fixtures_test.dart` chạy bộ phân loại và bộ đọc ngày giờ trên chữ chép lại từ ảnh mẫu (thời khoá biểu, lịch thi bảng và tin nhắn, nghỉ + học bù, dời ngày, danh sách bài tập LMS).
 
 ## Package
 
@@ -113,4 +131,8 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
 | mobile_scanner, qr_flutter | Quét và tạo QR | ^7.0.0, ^4.1.0 |
 | device_calendar, timezone | Đọc/ghi lịch điện thoại | ^4.3.1, ^0.9.0 (device_calendar yêu cầu timezone ^0.9) |
 
-Thêm package mới (table_calendar, flutter_local_notifications, fl_chart, home_widget, google_fonts) trong PR riêng, báo nhóm trước.
+| share_plus | Gửi tin mời, nhắn nhanh, thẻ tuần sang Zalo | ^13.3.1 |
+| path_provider | Lưu ảnh khoảnh khắc, tạo ảnh thẻ tuần | ^2.1.6 |
+| flutter_local_notifications, home_widget, table_calendar | Nhắc, widget, lịch | xem pubspec.yaml |
+
+Thêm package mới trong PR riêng, báo nhóm trước.

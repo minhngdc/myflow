@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,14 +9,16 @@ import '../../data/app_data.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/models.dart';
+import '../../services/outbound_share.dart';
 import '../../state/providers.dart';
 import '../widgets/code_share_sheet.dart';
 import '../widgets/ui.dart';
 import 'ask_answer_screen.dart';
 import 'groups_screen.dart';
 
-/// Nhờ đổi ca hoặc trực thay (C9). Máy mỗi đồng nghiệp tự xét ca đó có chạm lịch bận của họ không.
-/// Người nhờ chỉ thấy ai đồng ý; không ai phải gửi bảng ca. App chỉ tìm người thay, đổi ca chính thức theo quy định chỗ làm.
+/// Hỏi nhanh (H5) dạng nhờ thay một buổi: một khung giờ, máy mỗi người tự xét buổi đó có chạm lịch bận của họ không.
+/// Người nhờ chỉ thấy ai nhận được; không ai phải gửi bảng ca. App chỉ tìm người thay, đổi ca chính thức
+/// vẫn theo quy định của chỗ làm.
 class SwapScreen extends ConsumerStatefulWidget {
   const SwapScreen(
       {super.key, this.shiftEventId, this.shiftStart, this.slotStart, this.slotEnd, this.slotTitle, this.teamId});
@@ -67,12 +68,13 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
     final now = DateTime.now();
     return [
       for (final o in data.occurrences(now, addDays(dateOnly(now), 21)))
-        if (o.event.kind == EventKind.shift) _Shift(o.event.title, o.start, o.end, o.location),
+        if (o.event.kind == EventKind.shift || (widget.shiftEventId != null && o.event.id == widget.shiftEventId))
+          _Shift(o.event.title, o.start, o.end, o.location),
     ];
   }
 
   Occurrence? _clash(AppData data, _Shift s) {
-    for (final o in data.occurrences(s.start.subtract(const Duration(hours: 1)), s.end)) {
+    for (final o in data.busyOccurrences(s.start.subtract(const Duration(hours: 1)), s.end)) {
       if (o.event.kind == EventKind.shift) continue;
       if (o.range.overlaps(s.range)) return o;
     }
@@ -95,14 +97,12 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
     );
     final code = AskProtocol.encodeInvite(invite);
     await repo.insertAsk(AskRecord(id: invite.id, teamId: team.id, code: code, createdAt: DateTime.now()));
-    await repo.insertSwapRequest(
-        id: newId(), teamId: team.id, title: invite.title, start: s.start, end: s.end, askId: invite.id);
     ref.invalidate(appDataProvider);
     if (!mounted) return;
     setState(() => _askId = invite.id);
     await showCodeShareSheet(
       context,
-      title: 'Gửi nhờ đổi ca',
+      title: 'Gửi nhờ thay ca',
       subtitle: '${team.name} · ${_label(s)}',
       code: code,
       message: 'Mình cần người thay ${_label(s)}${role.isEmpty ? '' : ' ($role)'}. Ai nhận được thì quét mã MyFlow, '
@@ -130,7 +130,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(appDataProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Nhờ đổi ca')),
+      appBar: AppBar(title: const Text('Nhờ thay một buổi')),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
@@ -238,7 +238,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
             const SizedBox(height: 14),
             if (askId == null)
               ToneButton(
-                label: team == null ? 'Tạo nhóm chỗ làm trước' : 'Gửi nhờ đổi ca tới ${team.name}',
+                label: team == null ? 'Tạo nhóm chỗ làm trước' : 'Gửi nhờ thay tới ${team.name}',
                 icon: LucideIcons.send,
                 tone: Tone.alert,
                 expand: true,
@@ -257,10 +257,9 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
                       tone: Tone.group,
                       small: true,
                       onPressed: () async {
-                        await Clipboard.setData(
-                            ClipboardData(text: 'Cảm ơn ${r.name} đã nhận thay ${_label(picked)}!'));
+                        await OutboundShare.text('Cảm ơn ${r.name} đã nhận thay ${_label(picked)}!');
                         if (context.mounted) {
-                          showFlowSnack(context, 'Đã báo ${r.name}. Nhớ báo quản lý theo quy định chỗ làm.');
+                          showFlowSnack(context, 'Nhớ báo quản lý theo quy định chỗ làm.');
                         }
                       },
                     ),
@@ -287,7 +286,7 @@ class _SwapScreenState extends ConsumerState<SwapScreen> {
                   TextButton.icon(
                     onPressed: () => _sample(team, askId, picked),
                     icon: const Icon(LucideIcons.flaskConical),
-                    label: const Text('Đồng nghiệp mẫu trả lời'),
+                    label: const Text('Thành viên mẫu trả lời'),
                   ),
               ]),
             ],

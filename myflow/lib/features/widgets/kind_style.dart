@@ -4,48 +4,29 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/models.dart';
 
-/// Sắc thái theo loại: xanh dương buổi học, xanh ngọc ca làm, cam thi, xanh lá nhóm, tím sự kiện.
-Tone kindTone(EventKind k) {
-  switch (k) {
-    case EventKind.klass:
-      return Tone.klass;
-    case EventKind.shift:
-      return Tone.shift;
-    case EventKind.exam:
-      return Tone.deadline;
-    case EventKind.meeting:
-      return Tone.group;
-    case EventKind.event:
-      return Tone.suggest;
-  }
-}
+/// Sắc thái theo loại: xanh dương buổi học, xanh ngọc ca làm, xanh chàm sự kiện đời sống,
+/// cam thi và hạn nộp, xanh lá buổi hẹn nhóm.
+Tone kindTone(EventKind k) => switch (k) {
+      EventKind.klass => Tone.klass,
+      EventKind.shift => Tone.shift,
+      EventKind.event => Tone.event,
+      EventKind.exam || EventKind.deadline => Tone.deadline,
+      EventKind.meeting => Tone.group,
+    };
 
-Color kindColor(EventKind k) {
-  switch (k) {
-    case EventKind.klass:
-      return FlowColors.klass;
-    case EventKind.shift:
-      return FlowColors.shift;
-    case EventKind.exam:
-      return FlowColors.deadline;
-    case EventKind.meeting:
-      return FlowColors.group;
-    case EventKind.event:
-      return FlowColors.suggest;
-  }
-}
+Color kindColor(EventKind k) => switch (k) {
+      EventKind.klass => FlowColors.klass,
+      EventKind.shift => FlowColors.shift,
+      EventKind.event => FlowColors.event,
+      EventKind.exam || EventKind.deadline => FlowColors.deadline,
+      EventKind.meeting => FlowColors.group,
+    };
 
-IconData kindIcon(EventKind k) {
-  switch (k) {
-    case EventKind.klass:
-      return LucideIcons.graduationCap;
-    case EventKind.shift:
-      return LucideIcons.coffee;
-    case EventKind.exam:
-      return LucideIcons.squarePen;
-    case EventKind.meeting:
-      return LucideIcons.users;
-    case EventKind.event:
-      return LucideIcons.calendarClock;
-  }
-}
+IconData kindIcon(EventKind k) => switch (k) {
+      EventKind.klass => LucideIcons.graduationCap,
+      EventKind.shift => LucideIcons.coffee,
+      EventKind.exam => LucideIcons.squarePen,
+      EventKind.meeting => LucideIcons.usersRound,
+      EventKind.event => LucideIcons.calendarHeart,
+      EventKind.deadline => LucideIcons.hourglass,
+    };

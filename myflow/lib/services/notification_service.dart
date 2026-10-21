@@ -7,7 +7,7 @@ import '../core/time_utils.dart';
 import '../data/app_data.dart';
 import '../domain/reminder_planner.dart';
 
-/// Nhắc nhở (B3).
+/// Nhắc trước giờ và khi có thay đổi (D3).
 abstract class NotificationService {
   Future<void> init();
 
@@ -47,7 +47,7 @@ class LocalNotificationService implements NotificationService {
     android: AndroidNotificationDetails(
       'myflow_reminders',
       'Nhắc lịch',
-      channelDescription: 'Nhắc buổi học, ca làm, hạn nộp và khi buổi bị đổi',
+      channelDescription: 'Nhắc buổi học, giờ thi, ca làm, buổi hẹn, hạn nộp và khi buổi bị đổi',
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -145,7 +145,7 @@ class ReminderSync {
     final planner = _planner ?? ReminderPlanner.fromSettings(data.settings);
     await _svc.cancelAll();
     var id = 1;
-    for (final r in planner.plan(occ, data.myTasks, t).take(_maxScheduled)) {
+    for (final r in planner.plan(occ, t).take(_maxScheduled)) {
       await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at);
     }
 

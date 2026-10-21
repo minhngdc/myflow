@@ -10,11 +10,12 @@ import '../change/change_screen.dart';
 import '../groups/groups_screen.dart';
 import '../review/review_screen.dart';
 import '../review/source_viewer_screen.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'capture_controller.dart';
 import 'quick_add_sheet.dart';
 
-/// Bảng "Thêm vào lịch": bốn cửa vào, đều do người dùng chủ động (A1, A3, A5, C1).
+/// Bảng "Thêm vào lịch" của nút Chụp: các cửa vào đều do người dùng chủ động (V1–V3, H1).
 Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
     context: context,
@@ -41,14 +42,16 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
               const SizedBox(height: 4),
               const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
-              ListGroup(children: [
-                item(LucideIcons.images, Tone.klass, 'Chọn ảnh', 'Photo Picker · không cần quyền đọc thư viện',
+              ListGroup(inset: 66, children: [
+                item(LucideIcons.camera, Tone.klass, 'Chụp ảnh', 'Thời khoá biểu in, bảng ca dán tường, poster',
+                    () => takePhotoAndCapture(context, ref)),
+                item(LucideIcons.images, Tone.klass, 'Chọn ảnh', 'Ảnh chụp màn hình, vé, tin giao hàng · Photo Picker',
                     () => pickAndCapture(context, ref)),
-                item(LucideIcons.keyboard, Tone.suggest, 'Gõ nhanh', '“thứ 6 này 14h nộp báo cáo”',
+                item(LucideIcons.keyboard, Tone.event, 'Gõ nhanh', '“mai 7h tối họp nhóm ở thư viện”',
                     () => showQuickAddSheet(context, ref)),
-                item(LucideIcons.clipboardPaste, Tone.alert, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
+                item(LucideIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
-                item(LucideIcons.scanLine, Tone.group, 'Quét mã', 'Lời hẹn, câu trả lời hoặc mã giờ rảnh',
+                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -185,11 +188,17 @@ class _ReadingSheetState extends State<_ReadingSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_done ? 'Đã đọc xong' : (isText ? 'Đang đọc chữ chia sẻ' : 'Đang đọc ảnh'),
-                style: context.text.titleLarge),
-            Muted(multi
-                ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
-                : 'Trên máy, không cần mạng'),
+            GhimSays(
+              mood: !_done ? GhimMood.read : (_items == 0 && _shiftSource == null ? GhimMood.cheer : GhimMood.happy),
+              animate: !_done,
+              size: 48,
+              text: _done
+                  ? (_items == 0 && _shiftSource == null ? 'Mình chưa đọc ra mục nào' : 'Đọc xong rồi nè')
+                  : (isText ? 'Để mình đọc xíu…' : 'Để mình đọc ảnh xíu…'),
+              sub: multi
+                  ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
+                  : 'Trên máy, không cần mạng',
+            ),
             const SizedBox(height: 12),
             for (var k = 0; k < 4; k++) _stepRow(p, k, isText),
             if (!_done) ...[

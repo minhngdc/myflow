@@ -207,7 +207,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 onEnd: () {
                   if (mounted) setState(() => _finished = true);
                 },
-                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], k: data.kFactor, dx: h, dy: v),
+                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], dx: h, dy: v),
               ),
             ),
             Padding(

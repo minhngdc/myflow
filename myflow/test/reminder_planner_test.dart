@@ -19,31 +19,35 @@ void main() {
     final r = ReminderPlanner().plan([
       occ(EventKind.klass, DateTime(2026, 10, 5, 9), room: 'B101'),
       occ(EventKind.klass, DateTime(2026, 10, 5, 8, 10)), // mốc nhắc 7:40 đã qua
-    ], [], now);
+    ], now);
     expect(r.length, 1);
     expect(r.single.at, DateTime(2026, 10, 5, 8, 30));
     expect(r.single.body, contains('B101'));
   });
 
-  test('ca làm cũng được nhắc, lịch thi và sự kiện thì không', () {
+  test('ca làm và buổi hẹn được nhắc; lịch thi chỉ nhắc khi bật', () {
     final start = DateTime(2026, 10, 6, 9);
     final r = ReminderPlanner()
-        .plan([occ(EventKind.shift, start), occ(EventKind.exam, start), occ(EventKind.event, start)], [], now);
-    expect(r.length, 1);
-    expect(r.single.title, contains('Ca làm'));
+        .plan([occ(EventKind.shift, start), occ(EventKind.exam, start), occ(EventKind.meeting, start)], now);
+    expect(r.length, 2);
+    expect(r.map((x) => x.title), containsAll([contains('Ca làm'), contains('Buổi hẹn')]));
   });
 
+  Occurrence due(DateTime at) {
+    final e = CalEvent(id: 'h', kind: EventKind.deadline, title: 'Bài tập', start: at, end: at);
+    return Occurrence(e, at, at, null);
+  }
+
   test('hạn nộp: nhắc trước 1 ngày và 3 giờ', () {
-    final due = DateTime(2026, 10, 6, 12);
-    final r = ReminderPlanner().plan([], [TaskItem(id: 't', title: 'Bài tập', due: due)], now);
+    final r = ReminderPlanner().plan([due(DateTime(2026, 10, 6, 12))], now);
     expect(r.map((x) => x.at), [DateTime(2026, 10, 5, 12), DateTime(2026, 10, 6, 9)]);
   });
 
-  test('hạn còn dưới 1 ngày chỉ có nhắc 3 giờ; việc xong hoặc quá hạn không nhắc', () {
+  test('hạn còn dưới 1 ngày chỉ có nhắc 3 giờ; hạn đã qua không nhắc; tắt trong Cài đặt thì thôi', () {
     final p = ReminderPlanner();
-    expect(p.plan([], [TaskItem(id: 't', title: 'a', due: DateTime(2026, 10, 5, 20))], now).length, 1);
-    expect(p.plan([], [TaskItem(id: 't', title: 'a', due: DateTime(2026, 10, 7), done: true)], now), isEmpty);
-    expect(p.plan([], [TaskItem(id: 't', title: 'a', due: DateTime(2026, 10, 5, 7))], now), isEmpty);
+    expect(p.plan([due(DateTime(2026, 10, 5, 20))], now).length, 1);
+    expect(p.plan([due(DateTime(2026, 10, 5, 7))], now), isEmpty);
+    expect(ReminderPlanner.fromSettings(const {'rem_deadline': '0'}).plan([due(DateTime(2026, 10, 7))], now), isEmpty);
   });
 
   test('đổi phòng được nhận ra một lần', () {

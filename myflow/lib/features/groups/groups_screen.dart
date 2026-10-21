@@ -11,83 +11,39 @@ import '../../domain/availability_codec.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'ask_answer_screen.dart';
 import 'ask_create_screen.dart';
 import 'my_code_screen.dart';
 import 'qr_scan_screen.dart';
 import 'quick_ask_screen.dart';
+import 'quick_message.dart';
 import 'reschedule_sheet.dart';
-import 'swap_screen.dart';
 import 'team_detail_screen.dart';
 
 const Map<String, String> teamKindLabels = {
-  'group': 'Nhóm bạn, nhóm bài',
-  'class': 'Cả lớp (chỉ đếm, ẩn danh)',
+  'group': 'Bạn bè, nhóm học',
+  'family': 'Gia đình',
   'work': 'Chỗ làm theo ca',
 };
 
-const Map<String, String> teamKindShort = {'group': 'Nhóm bạn', 'class': 'Cả lớp', 'work': 'Chỗ làm'};
+const Map<String, String> teamKindShort = {'group': 'Bạn bè', 'family': 'Gia đình', 'work': 'Chỗ làm'};
 
 IconData teamIcon(String kind) => switch (kind) {
-      'class' => LucideIcons.graduationCap,
+      'family' => LucideIcons.house,
       'work' => LucideIcons.coffee,
       _ => LucideIcons.usersRound,
     };
 
 Tone teamTone(String kind) => switch (kind) {
-      'class' => Tone.klass,
+      'family' => Tone.klass,
       'work' => Tone.shift,
       _ => Tone.group,
     };
 
-/// Bảng hành động của nút "+" ở tab Nhóm.
-Future<void> showGroupActions(BuildContext context, WidgetRef ref) async {
-  final data = await ref.read(appDataProvider.future);
-  if (!context.mounted) return;
-  final hasWork = data.teams.any((t) => t.kind == 'work');
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (ctx) {
-      Widget item(IconData icon, Tone tone, String title, String sub, VoidCallback onTap) => ListRow(
-            lead: LeadIcon(icon, tone: tone),
-            title: title,
-            subtitle: sub,
-            chevron: true,
-            onTap: () {
-              Navigator.pop(ctx);
-              onTap();
-            },
-          );
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-              child: Text('Hẹn với nhóm', style: ctx.text.titleLarge),
-            ),
-            ListGroup(inset: 66, children: [
-              item(LucideIcons.calendarPlus, Tone.group, 'Hẹn nhóm', 'App gợi ý giờ hợp lý, mỗi người tự trả lời',
-                  () => pushScreen(context, const AskCreateScreen())),
-              item(LucideIcons.zap, Tone.deadline, 'Hỏi nhanh', '“Ai rảnh tối nay?”, “Ăn trưa mai?”',
-                  () => pushScreen(context, const QuickAskScreen())),
-              if (hasWork)
-                item(LucideIcons.arrowLeftRight, Tone.shift, 'Nhờ đổi ca', 'Máy đồng nghiệp tự xét ai nhận được',
-                    () => pushScreen(context, const SwapScreen())),
-              item(LucideIcons.scanLine, Tone.klass, 'Quét mã', 'Lời mời, câu trả lời hoặc mã giờ rảnh',
-                  () => scanAndHandle(context, ref)),
-              item(LucideIcons.userPlus, Tone.neutral, 'Tạo nhóm mới', 'Nhóm bạn, cả lớp hoặc chỗ làm',
-                  () => createTeamDialog(context, ref)),
-            ]),
-          ]),
-        ),
-      );
-    },
-  );
-}
-
-/// Danh sách nhóm (màn 12). Không có chat, không có lịch dùng chung: chỉ hẹn giờ, giờ rảnh, đổi ca.
+/// Nhóm (màn 9). Không có chat trong app, không có lịch dùng chung, không chia tiền: những thứ đó Zalo và TimeTree
+/// đã làm tốt. Ở đây chỉ có Hỏi giờ, Hỏi nhanh, giờ rảnh, nhắn nhanh gửi sang Zalo.
 class GroupsScreen extends ConsumerWidget {
   const GroupsScreen({super.key});
 
@@ -98,13 +54,21 @@ class GroupsScreen extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(e),
       data: (data) {
+        final p = context.flow;
         final now = DateTime.now();
         final clashes = ConflictDetector.meetingClashes(data.occurrences(now, addDays(dateOnly(now), 14)));
-        final hasWork = data.teams.any((t) => t.kind == 'work');
+        final nudges = data.nudges(now);
+        Occurrence? soon;
+        for (final o in data.occurrences(now.subtract(const Duration(hours: 1)), now.add(const Duration(hours: 24)))) {
+          if (o.event.kind == EventKind.meeting && o.end.isAfter(now)) {
+            soon = o;
+            break;
+          }
+        }
         Widget action(IconData icon, Tone tone, String label, VoidCallback onTap) => Expanded(
               child: FlowCard(
                 margin: EdgeInsets.zero,
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
                 onTap: onTap,
                 child: Column(children: [
                   LeadIcon(icon, tone: tone, size: 40),
@@ -112,25 +76,28 @@ class GroupsScreen extends ConsumerWidget {
                   Text(label,
                       textAlign: TextAlign.center,
                       maxLines: 2,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.flow.ink)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.ink)),
                 ]),
               ),
             );
         return FlowList(top: 0, children: [
+          // H6: buổi hẹn tự kiểm khi lịch mình đổi.
           for (final c in clashes.take(2))
             FlowCard(
               tone: Tone.alert,
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                LeadIcon(LucideIcons.calendarSync, tone: Tone.alert, background: context.flow.surface, size: 36),
+                LeadIcon(LucideIcons.calendarSync, tone: Tone.alert, background: p.surface, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${c.a.event.title} trùng ${c.b.event.title.toLowerCase()}',
+                    const Eyebrow('Buổi hẹn tự kiểm lại', tone: Tone.alert),
+                    const SizedBox(height: 2),
+                    Text('${c.a.event.title} (${whenLabel(c.a.start, now)}) trùng ${c.b.event.title.toLowerCase()}',
                         style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    Muted('${whenLabel(c.a.start, now)}. Gửi lời xin dời, nhóm không thấy lý do.', size: 13),
+                    const Muted('Nhóm sẽ không thấy lý do.', size: 13),
                     const SizedBox(height: 8),
                     ToneButton(
-                      label: 'Xin dời buổi này',
+                      label: 'Gửi mã xin dời',
                       icon: LucideIcons.send,
                       tone: Tone.alert,
                       small: true,
@@ -140,21 +107,38 @@ class GroupsScreen extends ConsumerWidget {
                 ),
               ]),
             ),
+
+          // N1: nhắc rủ hội lâu chưa gặp.
+          for (final n in nudges.take(1))
+            FlowCard(
+              tone: Tone.group,
+              child: GhimSays(
+                mood: GhimMood.wink,
+                size: 48,
+                text: '${n.team.name} đã ${n.gapDays} ngày chưa gặp',
+                sub: 'Rủ cả hội chọn giờ nhé.',
+                trailing: ToneButton(
+                  label: 'Hỏi giờ',
+                  tone: Tone.group,
+                  small: true,
+                  onPressed: () => pushScreen(context, AskCreateScreen(teamId: n.team.id, title: 'Hội mình gặp nhau')),
+                ),
+              ),
+            ),
+
+          // H7: nhắn nhanh cho buổi hẹn trong 24 giờ tới.
+          if (soon != null) QuickMessageCard(meeting: soon),
+
           if (data.inboxInvites.isNotEmpty) ...[
-            SectionHeader('Đang chờ bạn trả lời', count: data.inboxInvites.length, first: true),
+            SectionHeader('Đang chờ bạn', count: data.inboxInvites.length, first: true),
             for (final code in data.inboxInvites) _InviteCard(code: code, from: data.settings['inbox_from']),
           ],
           const SizedBox(height: 6),
           Row(children: [
-            action(
-                LucideIcons.calendarPlus, Tone.group, 'Hẹn nhóm', () => pushScreen(context, const AskCreateScreen())),
+            action(LucideIcons.calendarPlus, Tone.group, 'Hỏi giờ', () => pushScreen(context, const AskCreateScreen())),
             const SizedBox(width: 8),
             action(LucideIcons.zap, Tone.deadline, 'Hỏi nhanh', () => pushScreen(context, const QuickAskScreen())),
             const SizedBox(width: 8),
-            if (hasWork) ...[
-              action(LucideIcons.arrowLeftRight, Tone.shift, 'Đổi ca', () => pushScreen(context, const SwapScreen())),
-              const SizedBox(width: 8),
-            ],
             action(LucideIcons.layoutGrid, Tone.klass, 'Giờ rảnh', () => pushScreen(context, const MyCodeScreen())),
           ]),
           SectionHeader('Nhóm của bạn',
@@ -166,14 +150,14 @@ class GroupsScreen extends ConsumerWidget {
               icon: LucideIcons.usersRound,
               tone: Tone.group,
               title: 'Chưa có nhóm',
-              message: 'Tạo nhóm rồi gửi lời hẹn qua Zalo. Không ai phải gửi lịch cho ai.',
+              message: 'Tạo nhóm rồi gửi lời hỏi qua Zalo, hoặc quét mã nhóm của bạn. Không ai phải gửi lịch cho ai.',
               actions: [
                 ToneButton(
                     label: 'Tạo nhóm', icon: LucideIcons.userPlus, onPressed: () => createTeamDialog(context, ref)),
                 OutlinedButton.icon(
                     onPressed: () => scanAndHandle(context, ref),
                     icon: const Icon(LucideIcons.scanLine, size: 18),
-                    label: const Text('Quét mã')),
+                    label: const Text('Tạo nhóm từ QR')),
               ],
             )
           else
@@ -181,7 +165,7 @@ class GroupsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           const NoteBox(
             icon: LucideIcons.eyeOff,
-            child: Text('Máy mỗi người tự trả lời “được” hay “không”. Không ai thấy lịch của ai, '
+            child: Text('Máy mỗi người tự trả lời “được” hay “không”. Không ai thấy lịch của ai; '
                 'chỉ những mã bạn chủ động gửi mới rời máy.'),
           ),
         ]);
@@ -197,7 +181,6 @@ class _TeamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.flow;
     final now = DateTime.now();
     Occurrence? meet;
     for (final o in data.occurrences(now, addDays(now, 14))) {
@@ -207,6 +190,7 @@ class _TeamCard extends StatelessWidget {
       }
     }
     final withCode = team.members.where((m) => m.availabilityCode != null).length;
+    final streak = data.meetStreak(team, now);
     final openAsks = team.asks.where((a) {
       final inv = AskProtocol.decodeInvite(a.code);
       return inv != null && inv.expires.isAfter(now);
@@ -225,27 +209,18 @@ class _TeamCard extends StatelessWidget {
           ),
           AvatarStack([data.myName, ...team.members.map((m) => m.name)], size: 28),
         ]),
-        if (meet != null || openAsks > 0 || (team.kind != 'class' && withCode > 0)) ...[
-          const SizedBox(height: 10),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            if (meet != null)
-              ToneChip('Hẹn ${whenLabel(meet.start, now).toLowerCase()}',
-                  icon: LucideIcons.calendarCheck, tone: Tone.group),
-            if (openAsks > 0)
-              ToneChip('$openAsks lời hẹn đang mở', icon: LucideIcons.messageCircleQuestion, tone: Tone.deadline),
-            if (team.kind != 'class' && withCode > 0)
-              ToneChip('$withCode/${team.members.length} đã chia sẻ giờ rảnh', icon: LucideIcons.layoutGrid),
-          ]),
-        ],
-        if (team.kind == 'class')
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [
-              Icon(LucideIcons.eyeOff, size: 14, color: p.ink3),
-              const SizedBox(width: 6),
-              const Expanded(child: Muted('Cả lớp: chỉ đếm số người, luôn ẩn danh', size: 12.5)),
-            ]),
-          ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          if (meet != null)
+            ToneChip('Hẹn ${whenInline(meet.start, now)}', icon: LucideIcons.calendarCheck, tone: Tone.group),
+          if (openAsks > 0)
+            ToneChip('$openAsks lời hỏi đang mở', icon: LucideIcons.messageCircleQuestion, tone: Tone.deadline),
+          if (data.flag('streaks') && streak.current > 0)
+            ToneChip('Gặp đều ${streak.current} tháng', icon: LucideIcons.flame, tone: Tone.group),
+          if (withCode > 0) ToneChip('$withCode/${team.members.length} chia sẻ giờ rảnh', icon: LucideIcons.layoutGrid),
+          if (meet == null && openAsks == 0 && withCode == 0)
+            ToneChip(team.members.isEmpty ? 'Chưa có thành viên' : 'Chỉ trả lời', icon: LucideIcons.eyeOff),
+        ]),
       ]),
     );
   }
@@ -262,7 +237,7 @@ class _InviteCard extends StatelessWidget {
     if (invite == null) return const SizedBox.shrink();
     final who = (from == null || from!.isEmpty) ? 'Bạn cùng nhóm' : from!;
     final left = invite.expires.difference(DateTime.now());
-    final what = invite.kind == 'swap' ? 'nhờ thay ca' : (invite.kind == 'quick' ? 'hỏi nhanh' : 'rủ hẹn');
+    final what = invite.kind == 'swap' ? 'nhờ thay' : (invite.kind == 'quick' ? 'hỏi nhanh' : 'hỏi giờ');
     return FlowCard(
       tone: Tone.group,
       onTap: () => pushScreen(context, AskAnswerScreen(invite: invite, from: who)),
@@ -273,7 +248,7 @@ class _InviteCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('$who $what: ${invite.title}', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
             Muted(
-                '${invite.slots.length} khung giờ${invite.options.isEmpty ? '' : ' · ${invite.options.length} lựa chọn'} · '
+                '${invite.slots.length} khung${invite.options.isEmpty ? '' : ' · ${invite.options.length} lựa chọn kèo'} · '
                 '${left.isNegative ? 'đã hết hạn' : 'hết hạn ${untilText(left.inMinutes).replaceFirst('còn ', 'sau ')}'}',
                 size: 13),
           ]),
@@ -331,7 +306,7 @@ Future<void> scanAndHandle(BuildContext context, WidgetRef ref) async {
   if (code != null && context.mounted) await handleScannedCode(context, ref, code);
 }
 
-/// Trả lời lời hẹn: mở lời hẹn đang chờ, hoặc quét mã nếu chưa có.
+/// Trả lời Hỏi giờ: mở lời hỏi đang chờ, hoặc quét mã nếu chưa có.
 Future<void> openInbox(BuildContext context, WidgetRef ref) async {
   final data = await ref.read(appDataProvider.future);
   if (!context.mounted) return;
@@ -380,7 +355,7 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     }
     final mine = await repo.getAsk(invite.id);
     if (mine != null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Đây là lời hẹn do chính bạn tạo.')));
+      messenger.showSnackBar(const SnackBar(content: Text('Đây là lời hỏi do chính bạn tạo.')));
       return;
     }
     await _addToInbox(ref, AskProtocol.extractCodes(code, AskProtocol.invitePrefix).firstOrNull ?? code);
@@ -405,7 +380,7 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     }
     messenger.showSnackBar(SnackBar(
         content: Text(ok == 0
-            ? 'Câu trả lời này không thuộc lời hẹn nào trên máy bạn'
+            ? 'Câu trả lời này không thuộc lời hỏi nào trên máy bạn'
             : (ok == 1 ? 'Đã nhận câu trả lời.' : 'Đã nhận $ok câu trả lời.'))));
     if (askId != null) ref.invalidate(appDataProvider);
     return;
@@ -426,10 +401,10 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
         icon: const Icon(LucideIcons.calendarSync),
         title: Text('${resched.name} xin dời buổi'),
         content: Text('“${resched.title}” ${weekdayName(resched.start)} ${dm(resched.start)}, ${hm(resched.start)}.\n'
-            'Mã không kèm lý do. Hẹn lại giờ khác cho cả nhóm?'),
+            'Mã không kèm lý do. Hỏi lại giờ khác cho cả nhóm?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Để sau')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hẹn lại')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hỏi giờ lại')),
         ],
       ),
     );

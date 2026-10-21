@@ -24,14 +24,17 @@ class FlowColors {
   static const paper = Brand.ice;
   static const klass = Color(0xFF3298FF); // buổi học
   static const shift = Color(0xFF17A9B8); // ca làm
+  static const event = Color(0xFF4F6BED); // sự kiện đời sống: vé, giao hàng, hẹn khám, thiệp
   static const deadline = Color(0xFFF5A623); // hạn nộp, lịch thi
   static const group = Color(0xFF3CC79A); // nhóm, câu trả lời "được"
-  static const suggest = Color(0xFF7C6CF2); // gợi ý của app
-  static const alert = Color(0xFFF0565B); // quá tải, xung đột
+  static const suggest = Color(0xFF9A5BE0); // gợi ý của app
+  static const alert = Color(0xFFF0565B); // xung đột
 }
 
 /// Sắc thái ngữ nghĩa dùng cho thẻ, chip, ô biểu tượng. Mỗi màu một nghĩa và luôn đi kèm chữ.
-enum Tone { klass, shift, deadline, group, suggest, alert, neutral }
+/// Họ xanh dương là sự kiện (buổi học, ca làm, sự kiện đời sống); cam: hạn và thi; xanh lá: nhóm và "được";
+/// tím: gợi ý của app; đỏ: xung đột.
+enum Tone { klass, shift, event, deadline, group, suggest, alert, neutral }
 
 @immutable
 class FlowPalette extends ThemeExtension<FlowPalette> {
@@ -87,9 +90,10 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
     tones: {
       Tone.klass: [Color(0xFF3298FF), Color(0xFF1A6FD1), Color(0xFFE7F2FF)],
       Tone.shift: [Color(0xFF17A9B8), Color(0xFF0E7A86), Color(0xFFDDF5F7)],
+      Tone.event: [Color(0xFF4F6BED), Color(0xFF3446B8), Color(0xFFE9ECFE)],
       Tone.deadline: [Color(0xFFF5A623), Color(0xFF946000), Color(0xFFFFF4D1)],
       Tone.group: [Color(0xFF3CC79A), Color(0xFF147F5D), Color(0xFFE0F7EF)],
-      Tone.suggest: [Color(0xFF7C6CF2), Color(0xFF5544C9), Color(0xFFEFECFE)],
+      Tone.suggest: [Color(0xFF9A5BE0), Color(0xFF6E35B5), Color(0xFFF3EAFD)],
       Tone.alert: [Color(0xFFF0565B), Color(0xFFC2363B), Color(0xFFFDE9E9)],
       Tone.neutral: [Color(0xFF8B98AA), Color(0xFF5D6B80), Color(0xFFEEF2F8)],
     },
@@ -110,9 +114,10 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
     tones: {
       Tone.klass: [Color(0xFF4DA6FF), Color(0xFFA8D3FF), Color(0xFF16304F)],
       Tone.shift: [Color(0xFF2CC3D1), Color(0xFF93E3EA), Color(0xFF10343A)],
+      Tone.event: [Color(0xFF7B8CF7), Color(0xFFC3CBFB), Color(0xFF1E2550)],
       Tone.deadline: [Color(0xFFFFC24D), Color(0xFFFFE08A), Color(0xFF3A2F12)],
       Tone.group: [Color(0xFF4FD3A6), Color(0xFFA3EDD3), Color(0xFF123A30)],
-      Tone.suggest: [Color(0xFF9A8CF6), Color(0xFFCFC7FB), Color(0xFF28234D)],
+      Tone.suggest: [Color(0xFFB48AF0), Color(0xFFDCC6FA), Color(0xFF2E2148)],
       Tone.alert: [Color(0xFFFF6B70), Color(0xFFFFB3B5), Color(0xFF42202A)],
       Tone.neutral: [Color(0xFF6E7E96), Color(0xFFA3B1C6), Color(0xFF1F2C42)],
     },

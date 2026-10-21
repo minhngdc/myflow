@@ -41,7 +41,7 @@ class CaptureOutcome {
 
 typedef StepCallback = void Function(CaptureStep step, String detail);
 
-/// Luồng chụp → đọc → phân loại → trích xuất → hộp duyệt (trụ A, B1).
+/// Luồng chụp → đọc → phân loại → trích xuất → hộp duyệt (V1–V4, D1).
 class CaptureController {
   CaptureController(this.ref);
   final Ref ref;
@@ -175,9 +175,18 @@ class CaptureController {
       final start = when.start;
       if (start != null) {
         final title = guessTitle(text);
-        if (cls.type == DocType.deadline || (!when.hasTime && cls.type != DocType.exam)) {
+        if (cls.type == DocType.deadline || (!when.hasTime && cls.type != DocType.exam && cls.type != DocType.event)) {
           final due = when.hasTime ? start : DateTime(start.year, start.month, start.day, 23, 59);
-          items.add(make('task', {'title': title, 'due': due.millisecondsSinceEpoch, 'estimate': 60},
+          items.add(make(
+              'event',
+              {
+                'kind': EventKind.deadline.name,
+                'title': title,
+                'location': null,
+                'start': due.millisecondsSinceEpoch,
+                'end': due.millisecondsSinceEpoch,
+                'weekly': false,
+              },
               when.confidence * cls.confidence));
         } else {
           final kindName = cls.type == DocType.exam
@@ -209,8 +218,9 @@ class CaptureController {
     for (final x in items) {
       await repo.insertExtraction(x);
     }
-    if (data.settings['auto_accept_80'] == '1') {
-      for (final x in items.where((item) => item.confidence >= 0.8)) {
+    // Nguyên tắc 1: không tự ghi khi chưa chắc. Chỉ khi người dùng bật, mục từ 0,90 trở lên mới tự ghi.
+    if (data.settings['auto_accept'] == '1') {
+      for (final x in items.where((item) => item.confidence >= autoAcceptThreshold && item.payload['warn'] == null)) {
         await apply(x);
       }
     }
@@ -226,22 +236,24 @@ class CaptureController {
     );
   }
 
-  /// Mục sự kiện đè lên lịch đã có → câu cảnh báo ngắn.
+  /// Ngưỡng tự ghi (giả định, chỉnh trên bộ ảnh mẫu).
+  static const double autoAcceptThreshold = 0.9;
+
+  /// Mục sự kiện đè lên lịch đã có → câu cảnh báo ngắn (D2).
   String? _clashFor(Extraction x, AppData data) {
-    if (x.kind != 'event' || x.payload['weekly'] == true) return null;
+    if (x.kind != 'event' || x.payload['weekly'] == true || x.payload['kind'] == EventKind.deadline.name) return null;
     final s = x.payload['start'];
     final e = x.payload['end'];
     if (s is! int || e is! int) return null;
     final r = TimeRange(DateTime.fromMillisecondsSinceEpoch(s), DateTime.fromMillisecondsSinceEpoch(e));
-    for (final o in data.occurrences(r.start.subtract(const Duration(hours: 1)), r.end)) {
+    for (final o in data.busyOccurrences(r.start.subtract(const Duration(hours: 1)), r.end)) {
       if (o.range.overlaps(r)) return 'Trùng ${o.event.title} ${hm(o.start)}–${hm(o.end)}';
     }
     return null;
   }
 
-  /// Gõ nhanh (A5): câu tự nhiên → một mục trong hộp duyệt.
-  /// Gõ nhanh: [at] là ngày giờ chọn tay (ưu tiên hơn chữ), [priority] 1–3 cho việc.
-  Future<Extraction?> fromQuick(String text, {DateTime? at, int? priority}) async {
+  /// Gõ nhanh (V3): câu tự nhiên → một mục trong hộp duyệt. [at] là ngày giờ chọn tay (ưu tiên hơn chữ).
+  Future<Extraction?> fromQuick(String text, {DateTime? at}) async {
     final t = text.trim();
     if (t.isEmpty) return null;
     final repo = await ref.read(repoProvider.future);
@@ -251,19 +263,19 @@ class CaptureController {
     final source = SourceDoc(id: newId(), kind: 'manual', anchorAt: now, ocrText: t, docType: 'manual', typeConf: 1);
     await repo.insertSource(source);
     final Map<String, dynamic> payload;
-    final String kind;
+    const kind = 'event';
     final start = at ?? q.start;
-    if (q.isTask || start == null) {
-      kind = 'task';
+    if (q.isDeadline || start == null) {
       payload = {
+        'kind': (q.isDeadline ? EventKind.deadline : q.eventKind).name,
         'title': q.title,
-        'due': start?.millisecondsSinceEpoch,
-        'estimate': 60,
+        'location': q.location,
+        'start': start?.millisecondsSinceEpoch,
+        'end': start?.millisecondsSinceEpoch,
+        'weekly': false,
         'quote': t,
-        if (priority != null) 'priority': priority,
       };
     } else {
-      kind = 'event';
       payload = {
         'kind': q.eventKind.name,
         'title': q.title,
@@ -290,7 +302,7 @@ class CaptureController {
     return x;
   }
 
-  /// Nhận một mục đã duyệt: ghi thành sự kiện, việc hoặc ngoại lệ. Trả về lỗi (nếu có).
+  /// Nhận một mục đã duyệt: ghi thành sự kiện (kể cả hạn nộp) hoặc ngoại lệ. Trả về lỗi (nếu có).
   Future<String?> apply(Extraction x) async {
     final repo = await ref.read(repoProvider.future);
     final p = x.payload;
@@ -298,32 +310,25 @@ class CaptureController {
     String? createdId;
     String? createdKind;
     if (x.kind == 'event') {
+      final kind = eventKindFrom(p['kind'] as String?);
       final start = ms(p['start']);
-      final end = ms(p['end']);
-      if (start == null || end == null) return 'Thiếu giờ bắt đầu hoặc kết thúc';
+      final end = ms(p['end']) ?? (kind == EventKind.deadline ? start : null);
+      if (start == null) return kind == EventKind.deadline ? 'Chưa có hạn. Vuốt lên để chọn ngày.' : 'Thiếu ngày giờ';
+      if (end == null) return 'Thiếu giờ kết thúc';
       createdId = newId();
       createdKind = 'event';
       await repo.insertEvent(CalEvent(
         id: createdId,
-        kind: eventKindFrom(p['kind'] as String?),
-        title: (p['title'] as String?) ?? 'Sự kiện',
+        kind: kind,
+        title: (p['title'] as String?) ?? eventKindLabel(kind),
         location: p['location'] as String?,
         start: start,
         end: end,
         weekly: p['weekly'] == true,
         until: ms(p['until']),
         sourceId: x.sourceId,
-      ));
-    } else if (x.kind == 'task') {
-      createdId = newId();
-      createdKind = 'task';
-      await repo.upsertTask(TaskItem(
-        id: createdId,
-        title: (p['title'] as String?) ?? 'Việc mới',
-        due: ms(p['due']),
-        estimateMin: (p['estimate'] as int?) ?? 60,
-        priority: (p['priority'] as int?) ?? 2,
-        sourceId: x.sourceId,
+        lunar: p['lunar'] == true,
+        pinned: p['pinned'] == true,
       ));
     } else if (x.kind == 'change') {
       final eventId = p['event_id'] as String?;
@@ -372,8 +377,6 @@ class CaptureController {
     switch (record.kind) {
       case 'event':
         await repo.deleteEvent(record.id);
-      case 'task':
-        await repo.deleteTask(record.id);
       case 'change':
         await repo.deleteException(record.id);
     }
@@ -382,7 +385,7 @@ class CaptureController {
     return true;
   }
 
-  /// Bảng ca (A6): thêm các ca của hàng mình chọn; bỏ qua ca đã có cùng giờ.
+  /// Bảng ca (V1): thêm các ca của hàng mình chọn; bỏ qua ca đã có cùng giờ.
   Future<int> addShifts(List<ShiftSlot> slots, {String? sourceId, String? place}) async {
     final repo = await ref.read(repoProvider.future);
     final data = await ref.read(appDataProvider.future);
@@ -428,29 +431,15 @@ class CaptureController {
   }
 
   DocType? _truthFor(Extraction x) {
-    if (x.kind == 'task') return DocType.deadline;
     if (x.kind == 'change') return DocType.change;
     if (x.kind != 'event') return null;
     return switch (eventKindFrom(x.payload['kind'] as String?)) {
       EventKind.klass => DocType.timetable,
       EventKind.exam => DocType.exam,
       EventKind.shift => DocType.shift,
+      EventKind.deadline => DocType.deadline,
       _ => DocType.event,
     };
-  }
-
-  Future<bool> quickAddTask(String text, int estimateMin) async {
-    final t = text.trim();
-    if (t.isEmpty) return false;
-    final data = await ref.read(appDataProvider.future);
-    final when = VnDateTimeParser(periods: data.periods).parse(t, DateTime.now());
-    DateTime? due;
-    final s = when.start;
-    if (s != null) due = when.hasTime ? s : DateTime(s.year, s.month, s.day, 23, 59);
-    final repo = await ref.read(repoProvider.future);
-    await repo.upsertTask(TaskItem(id: newId(), title: t, due: due, estimateMin: estimateMin));
-    ref.invalidate(appDataProvider);
-    return true;
   }
 
   static String guessTitle(String text) {
@@ -459,7 +448,7 @@ class CaptureController {
       final l = line.trim();
       if (letters.hasMatch(l)) return l.length > 60 ? '${l.substring(0, 60)}…' : l;
     }
-    return 'Việc mới';
+    return 'Mục mới';
   }
 }
 

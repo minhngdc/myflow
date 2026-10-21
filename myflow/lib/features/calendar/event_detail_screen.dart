@@ -3,14 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ids.dart';
-import '../../core/profile.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
 import '../../domain/conflict_detector.dart';
+import '../../domain/lunar_calendar.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
+import '../groups/quick_message.dart';
 import '../groups/reschedule_sheet.dart';
+import '../memory/memory_actions.dart';
 import '../groups/swap_screen.dart';
 import '../review/source_viewer_screen.dart';
 import '../widgets/kind_style.dart';
@@ -19,7 +21,7 @@ import '../widgets/ui.dart';
 
 const _byDay = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
-/// Chi tiết môn hoặc ca (màn 8): giờ, phòng, quy tắc lặp, lịch sử thay đổi, ảnh nguồn.
+/// Chi tiết sự kiện (màn 8): giờ, nơi, quy tắc lặp, lịch sử thay đổi, ảnh nguồn, khoảnh khắc.
 /// Hoàn tác một thay đổi là xoá đúng một dòng ngoại lệ.
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId, this.focus});
@@ -60,13 +62,24 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.flow;
     final now = DateTime.now();
-    final profile = Profile.of(data.profile);
     final tone = kindTone(ev.kind);
     final xs = data.exceptions.where((x) => x.eventId == ev.id).toList()
       ..sort((a, b) => a.originalDate.compareTo(b.originalDate));
-    final horizon = addDays(dateOnly(now), 56);
+    final horizon = addDays(dateOnly(now), ev.lunar ? 800 : 56);
     final all = data.occurrences(dateOnly(now), horizon);
-    final upcoming = all.where((o) => o.event.id == ev.id && o.end.isAfter(now)).take(6).toList();
+    final upcoming = all
+        .where((o) => o.event.id == ev.id && (o.end.isAfter(now) || (ev.isDeadline && o.start.isAfter(now))))
+        .take(ev.lunar ? 2 : 6)
+        .toList();
+    final pastOcc = data
+        .occurrences(addDays(dateOnly(now), -60), now)
+        .where((o) => o.event.id == ev.id && o.end.isBefore(now))
+        .toList();
+    final momentsHere = [
+      for (final o in pastOcc.reversed)
+        if (data.momentFor(o) != null) data.momentFor(o)!
+    ];
+    final lunarDate = LunarCalendar.fromSolar(ev.start);
     final cancels = xs.where((x) => x.action == 'cancel' && !x.originalDate.isBefore(dateOnly(now))).toList();
     final clashes = ConflictDetector().find(all).where((c) => c.reason == 'overlap');
     bool clash(Occurrence o) => clashes
@@ -99,8 +112,11 @@ class _Body extends ConsumerWidget {
       EventKind.klass => data.flag('rem_class') ? '30 phút trước · báo ngay khi đổi phòng' : 'Đã tắt',
       EventKind.shift => data.flag('rem_shift') ? '45 phút trước' : 'Đã tắt',
       EventKind.exam => data.flag('rem_exam') ? '1 ngày và 60 phút trước' : 'Đã tắt',
-      _ => 'Không nhắc',
+      EventKind.deadline => data.flag('rem_deadline') ? '1 ngày và 3 giờ trước' : 'Đã tắt',
+      _ => ev.isPrivate ? 'Không nhắc' : (data.flag('rem_meet') ? '45 phút trước' : 'Đã tắt'),
     };
+    final canMoment = (ev.kind == EventKind.meeting || ev.kind == EventKind.event) && !ev.isPrivate;
+    final nextOcc = upcoming.isEmpty ? null : upcoming.first;
     final team = ev.teamId == null ? null : data.team(ev.teamId!);
 
     return Scaffold(
@@ -108,7 +124,7 @@ class _Body extends ConsumerWidget {
         titleSpacing: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(ev.isPrivate ? 'Riêng tư' : ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('${eventKindLabel(ev.kind)}${ev.weekly ? ' · lặp hằng tuần' : ''}',
+          Text('${eventKindLabel(ev.kind)}${ev.weekly ? ' · lặp hằng tuần' : (ev.lunar ? ' · lặp theo âm lịch' : '')}',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.ink2)),
         ]),
         actions: [
@@ -144,11 +160,13 @@ class _Body extends ConsumerWidget {
             TitleL(ev.isPrivate ? 'Riêng tư · chỉ bạn thấy' : ev.title,
                 margin: const EdgeInsets.only(top: 8, bottom: 6)),
             KvList([
-              if (ev.weekly)
-                ('Lặp', 'Hằng tuần · ${weekdayName(ev.start)}${tiet == null ? '' : ' · ${profile.unit} $tiet'}'),
-              if (!ev.weekly) ('Ngày', '${weekdayName(ev.start)} ${dmy(ev.start)}'),
-              ('Giờ', '${hm(ev.start)}–${hm(ev.end)}'),
-              (place, ev.location ?? '—'),
+              if (ev.weekly) ('Lặp', 'Hằng tuần · ${weekdayName(ev.start)}${tiet == null ? '' : ' · tiết $tiet'}'),
+              if (ev.lunar) ('Lặp', 'Hằng năm · ${LunarCalendar.label(lunarDate)} âm lịch'),
+              if (ev.lunar && nextOcc != null) ('Lần tới', '${weekdayName(nextOcc.start)} ${dmy(nextOcc.start)}'),
+              if (!ev.weekly && !ev.lunar)
+                (ev.isDeadline ? 'Hạn' : 'Ngày', '${weekdayName(ev.start)} ${dmy(ev.start)}${ev.isDeadline ? ' · ${hm(ev.start)}' : ''}'),
+              if (!ev.isDeadline) ('Giờ', '${hm(ev.start)}–${hm(ev.end)}'),
+              if (!ev.isDeadline || ev.location != null) (place, ev.location ?? '—'),
               if (ev.weekly) ('Học kỳ', '${dmy(ev.start)} → ${until == null ? '…' : dmy(until)} · $sessions buổi'),
               ('Nhắc', remind),
             ]),
@@ -165,7 +183,7 @@ class _Body extends ConsumerWidget {
             ),
             if (ev.kind == EventKind.shift)
               ToneButton(
-                label: 'Nhờ đổi ca',
+                label: 'Nhờ thay ca',
                 icon: LucideIcons.arrowLeftRight,
                 tone: Tone.alert,
                 soft: true,
@@ -181,7 +199,50 @@ class _Body extends ConsumerWidget {
               ),
           ]),
         ),
-        SectionHeader(ev.weekly ? 'Các buổi sắp tới' : 'Buổi này'),
+        if (ev.kind == EventKind.meeting && nextOcc != null && nextOcc.start.difference(now).inHours < 48)
+          Padding(padding: const EdgeInsets.only(top: 12), child: QuickMessageCard(meeting: nextOcc, margin: EdgeInsets.zero)),
+
+        // ---- Lịch nhớ: đếm ngược (N4), lặp âm lịch (N7) ----
+        if (!ev.weekly) ...[
+          const SectionHeader('Lịch nhớ'),
+          ListGroup(children: [
+            SwitchListTile(
+              value: ev.pinned,
+              title: const Text('Đếm ngược trên Hôm nay', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Sinh nhật, kỷ niệm, vé, ngày thi. Hiện cả trên widget.'),
+              secondary: const LeadIcon(LucideIcons.timer, tone: Tone.deadline),
+              onChanged: (v) => _save(ref, ev.copyWith(pinned: v)),
+            ),
+            if (!ev.isDeadline && ev.kind != EventKind.klass && ev.kind != EventKind.shift)
+              SwitchListTile(
+                value: ev.lunar,
+                title: const Text('Lặp hằng năm theo âm lịch', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${LunarCalendar.label(lunarDate)} âm lịch · giỗ, sinh nhật âm'),
+                secondary: const LeadIcon(LucideIcons.moon, tone: Tone.suggest),
+                onChanged: (v) => _save(ref, ev.copyWith(lunar: v)),
+              ),
+          ]),
+        ],
+
+        // ---- Khoảnh khắc (N3) ----
+        if (canMoment && (pastOcc.isNotEmpty || momentsHere.isNotEmpty)) ...[
+          SectionHeader('Khoảnh khắc', count: momentsHere.isEmpty ? null : momentsHere.length),
+          if (momentsHere.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final m in momentsHere) MomentThumb(m, size: 76, radius: 16),
+              ]),
+            ),
+          if (pastOcc.isNotEmpty && data.momentFor(pastOcc.last) == null)
+            OutlinedButton.icon(
+              onPressed: () => showMomentSheet(context, ref, o: pastOcc.last),
+              icon: const Icon(LucideIcons.imagePlus, size: 18),
+              label: Text('Hôm ${dm(pastOcc.last.start)} thế nào?'),
+            ),
+        ],
+
+        SectionHeader(ev.weekly ? 'Các buổi sắp tới' : (ev.lunar ? 'Các năm tới' : 'Buổi này')),
         ListGroup(children: [
           for (final o in upcoming)
             ListRow(
@@ -191,9 +252,9 @@ class _Body extends ConsumerWidget {
                     : (o.extra ? LucideIcons.circlePlus : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind))),
                 tone: clash(o) ? Tone.alert : (o.changed ? Tone.suggest : tone),
               ),
-              title:
-                  '${weekdayName(o.start)} ${dm(o.start)}${sameDay(o.start, now) ? ' · hôm nay' : ''}${o.extra ? ' · Học bù' : ''}',
-              subtitle: '${hm(o.start)}–${hm(o.end)}${o.location == null ? '' : ' · ${o.location}'}'
+              title: '${weekdayName(o.start)} ${ev.lunar ? dmy(o.start) : dm(o.start)}'
+                  '${sameDay(o.start, now) ? ' · hôm nay' : ''}${o.extra ? ' · Học bù' : ''}',
+              subtitle: '${ev.isDeadline ? 'Hạn ${hm(o.start)}' : '${hm(o.start)}–${hm(o.end)}'}${o.location == null ? '' : ' · ${o.location}'}'
                   '${o.changed && !o.extra && o.location != ev.location ? ' thay vì ${ev.location}' : ''}',
               trailing: clash(o)
                   ? ToneChip('Trùng ${clashWith(o) ?? ''}'.trim(), tone: Tone.alert)
@@ -209,7 +270,9 @@ class _Body extends ConsumerWidget {
               subtitle: 'Nghỉ theo thông báo',
             ),
           if (upcoming.isEmpty && cancels.isEmpty)
-            const ListRow(title: 'Không còn buổi nào sắp tới', subtitle: 'Buổi đã qua hoặc học kỳ đã kết thúc'),
+            ListRow(
+                title: ev.isDeadline ? 'Hạn đã qua' : 'Không còn buổi nào sắp tới',
+                subtitle: ev.isDeadline ? 'Mốc này nằm lại trong lịch để bạn xem lại' : 'Buổi đã qua hoặc học kỳ đã kết thúc'),
         ]),
         const SectionHeader('Lịch sử thay đổi'),
         ListGroup(children: [
@@ -237,7 +300,7 @@ class _Body extends ConsumerWidget {
           if (ev.sourceId != null)
             ListRow(
               lead: const LeadIcon(LucideIcons.image),
-              title: 'Tạo từ ${ev.weekly ? 'ảnh thời khoá biểu' : 'ảnh hoặc tin nhắn'}',
+              title: 'Tạo từ ${ev.weekly ? 'ảnh lịch dạng lưới' : 'ảnh hoặc tin nhắn'}',
               subtitle: 'Chạm để mở ảnh gốc có khung chữ đã đọc',
               chevron: true,
               onTap: () => pushScreen(context, SourceViewerScreen(sourceId: ev.sourceId!)),
@@ -255,6 +318,12 @@ class _Body extends ConsumerWidget {
         ],
       ]),
     );
+  }
+
+  Future<void> _save(WidgetRef ref, CalEvent e) async {
+    final repo = await ref.read(repoProvider.future);
+    await repo.insertEvent(e);
+    ref.invalidate(appDataProvider);
   }
 
   static String _actionLabel(EventException x) {
@@ -290,10 +359,11 @@ class _Body extends ConsumerWidget {
                     final t = await showTimePicker(context: ctx, initialTime: start);
                     if (t != null) setState(() => start = t);
                   },
-                  child: Text('Bắt đầu ${start.format(ctx)}'),
+                  child: Text('${ev.isDeadline ? 'Hạn' : 'Bắt đầu'} ${start.format(ctx)}'),
                 ),
               ),
-              const SizedBox(width: 8),
+              if (!ev.isDeadline) const SizedBox(width: 8),
+              if (!ev.isDeadline)
               Expanded(
                 child: OutlinedButton(
                   onPressed: () async {
@@ -315,7 +385,11 @@ class _Body extends ConsumerWidget {
     if (ok != true) return;
     final s = DateTime(ev.start.year, ev.start.month, ev.start.day, start.hour, start.minute);
     var e = DateTime(ev.start.year, ev.start.month, ev.start.day, end.hour, end.minute);
-    if (!e.isAfter(s)) e = s.add(ev.end.difference(ev.start));
+    if (ev.isDeadline) {
+      e = s;
+    } else if (!e.isAfter(s)) {
+      e = s.add(ev.end.difference(ev.start));
+    }
     final repo = await ref.read(repoProvider.future);
     await repo.insertEvent(CalEvent(
       id: ev.id,
@@ -329,6 +403,8 @@ class _Body extends ConsumerWidget {
       sourceId: ev.sourceId,
       teamId: ev.teamId,
       isPrivate: ev.isPrivate,
+      lunar: ev.lunar,
+      pinned: ev.pinned,
     ));
     ref.invalidate(appDataProvider);
   }

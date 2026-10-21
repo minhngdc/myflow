@@ -2,10 +2,10 @@ import 'models.dart';
 import 'text_normalize.dart';
 import 'vn_datetime_parser.dart';
 
-enum QuickKind { task, exam, klass, meeting, event }
+enum QuickKind { deadline, exam, klass, meeting, event }
 
 String quickKindLabel(QuickKind k) => switch (k) {
-      QuickKind.task => 'Việc',
+      QuickKind.deadline => 'Hạn nộp',
       QuickKind.exam => 'Lịch thi',
       QuickKind.klass => 'Buổi học',
       QuickKind.meeting => 'Buổi hẹn',
@@ -34,10 +34,11 @@ class QuickResult {
   final String? location;
   final double confidence;
 
-  /// Mục sẽ vào hộp duyệt: việc có hạn, hoặc sự kiện có giờ.
-  bool get isTask => kind == QuickKind.task;
+  /// Hạn nộp: một mốc trên lịch, không chiếm giờ.
+  bool get isDeadline => kind == QuickKind.deadline;
 
   EventKind get eventKind => switch (kind) {
+        QuickKind.deadline => EventKind.deadline,
         QuickKind.exam => EventKind.exam,
         QuickKind.klass => EventKind.klass,
         QuickKind.meeting => EventKind.meeting,
@@ -73,7 +74,7 @@ class QuickParser {
   QuickResult parse(String text, DateTime anchor) {
     final n = norm(text);
     final kind = _task.hasMatch(n)
-        ? QuickKind.task
+        ? QuickKind.deadline
         : _exam.hasMatch(n)
             ? QuickKind.exam
             : _klass.hasMatch(n)
@@ -86,7 +87,7 @@ class QuickParser {
     var title = text;
     String? location;
     final wm = _where.firstMatch(text);
-    if (wm != null && kind != QuickKind.task) {
+    if (wm != null && kind != QuickKind.deadline) {
       var loc = wm.group(1)!;
       for (final r in _strip) {
         loc = loc.replaceAll(r, ' ');
@@ -105,8 +106,9 @@ class QuickParser {
     DateTime? start;
     DateTime? end;
     if (s != null) {
-      if (kind == QuickKind.task) {
+      if (kind == QuickKind.deadline) {
         start = when.hasTime ? s : DateTime(s.year, s.month, s.day, 23, 59);
+        end = start;
       } else {
         start = s;
         end = when.end ?? s.add(Duration(minutes: kind == QuickKind.exam ? 90 : 60));

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
 <style>
-/* Layout: "sổ tay học kỳ tự viết" — sân khấu trung tính; mục lục 31 chức năng bên trái, điện thoại ở giữa, đặc tả màn đang mở bên phải.
+/* Layout: "sổ tay học kỳ tự viết" — sân khấu trung tính; mục lục 22 chức năng bên trái, điện thoại ở giữa, đặc tả màn đang mở bên phải.
    Màu ngữ nghĩa lấy từ lib/core/theme.dart (FlowColors): mỗi màu chỉ mang một nghĩa. */
 :root{
   --stage:#E8ECF3; --paper:#F4F6FA; --surface:#FFFFFF; --surface-2:#EEF1F7; --surface-3:#E1E6EF;
@@ -144,7 +144,7 @@ h1,h2,h3,h4{text-wrap:balance}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--klass-soft);color:var(--klass-ink);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
 .avatar.g{background:var(--group-soft);color:var(--group-ink)}.avatar.o{background:var(--deadline-soft);color:var(--deadline-ink)}.avatar.p{background:var(--suggest-soft);color:var(--suggest-ink)}.avatar.t{background:var(--shift-soft);color:var(--shift-ink)}.avatar.n{background:var(--surface-3);color:var(--ink-2)}
 .content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 108px;scrollbar-width:thin}
-.navbar{flex:none;height:80px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface-2);padding:10px 4px 14px;z-index:3}
+.navbar{flex:none;height:80px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface-2);padding:10px 4px 14px;z-index:3}
 .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink-2)}
 .nav-ind{width:62px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative;transition:background .2s}
 .nav-item:hover .nav-ind{background:var(--hover)}
@@ -155,6 +155,10 @@ h1,h2,h3,h4{text-wrap:balance}
 .fab{position:absolute;right:16px;bottom:96px;height:56px;padding:0 20px 0 16px;border-radius:18px;background:var(--klass-soft);color:var(--klass-ink);display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;box-shadow:var(--shadow-fab);z-index:4;transition:transform .2s}
 .fab:hover{transform:translateY(-1px)}
 .fab .badge{top:-6px;right:-6px}
+.nav-cap{display:grid;place-items:center}
+.nav-cap span.cap{width:58px;height:58px;border-radius:50%;background:var(--klass);color:var(--on-accent);display:grid;place-items:center;box-shadow:var(--shadow-fab);margin-top:-8px}
+.nav-cap span.cap .i{font-size:28px}
+.nav-item .badge.info{background:var(--klass);color:var(--on-accent)}
 
 /* drawer */
 .scrim,.sheet-scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -428,7 +432,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.45}
     <div class="logo" aria-hidden="true"><span class="i lg fill">photo_camera</span></div>
     <div>
       <h1>MyFlow – Chụp là xếp</h1>
-      <p>Không nhập, chụp là xếp; hẹn nhóm không lộ lịch. Nguyên mẫu tương tác của bản chốt vòng 8, đủ 31 chức năng và 17 màn.</p>
+      <p>Chụp là xếp. Hẹn nhóm không lộ lịch. Lịch nhớ cả những buổi đã qua. Nguyên mẫu tương tác với 22 chức năng và 13 màn.</p>
     </div>
   </div>
   <div class="site-tools">
@@ -445,7 +449,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.45}
     <h2 class="panel-title">Hệ sinh thái chức năng</h2>
     <p class="panel-sub">Bấm vào một chức năng để mở màn có nó trên điện thoại.</p>
     <div class="idx-sum">
-      <div><b>31</b>chức năng</div><div><b>6</b>trụ</div><div><b>20</b>MVP</div><div><b>17</b>màn</div>
+      <div><b>22</b>chức năng</div><div><b>4</b>phần</div><div><b>13</b>MVP</div><div><b>13</b>màn</div>
     </div>
     <div id="index"></div>
   </aside>
@@ -463,12 +467,13 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.45}
           <div class="row" id="actions" style="gap:0"></div>
         </header>
         <div class="content" id="content" tabindex="-1"></div>
-        <button class="fab" id="fab" type="button" data-go="review" aria-label="Mở hộp duyệt"><span class="i">inbox</span><span>Hộp duyệt</span><span class="badge" id="fab-badge">5</span></button>
+        <button class="fab" id="fab" type="button" data-go="review" aria-label="Mở hộp duyệt" hidden><span class="i">inbox</span><span>Hộp duyệt</span><span class="badge" id="fab-badge">5</span></button>
         <nav class="navbar" id="navbar" aria-label="Điều hướng chính">
           <button class="nav-item" type="button" data-go="today" data-tab="today"><span class="nav-ind"><span class="i">wb_sunny</span></span>Hôm nay</button>
           <button class="nav-item" type="button" data-go="calendar" data-tab="calendar"><span class="nav-ind"><span class="i">calendar_month</span><span class="badge">1</span></span>Lịch</button>
+          <button class="nav-cap" type="button" data-act="capture" aria-label="Chụp hoặc thêm vào lịch"><span class="cap"><span class="i">photo_camera</span></span></button>
           <button class="nav-item" type="button" data-go="groups" data-tab="groups"><span class="nav-ind"><span class="i">groups</span><span class="badge">1</span></span>Nhóm</button>
-          <button class="nav-item" type="button" data-go="tasks" data-tab="tasks"><span class="nav-ind"><span class="i">checklist</span></span>Việc</button>
+          <button class="nav-item" type="button" data-go="review" data-tab="review"><span class="nav-ind"><span class="i">inbox</span><span class="badge info" id="nav-review-badge">5</span></span>Hộp duyệt</button>
         </nav>
         <div class="scrim" id="scrim" data-act="closeDrawer"></div>
         <nav class="drawer" id="drawer" aria-label="Menu tất cả màn" inert>
@@ -513,16 +518,16 @@ const EVENTS = [
   {id:'tatm', kind:'class', title:'Tiếng Anh thương mại', d:0, s:'12:45', e:'15:05', room:'N2-105', tiet:'7–9', go:'course'},
   {id:'priv', kind:'private', title:'Riêng tư', d:0, s:'19:00', e:'20:00', room:'Chỉ bạn thấy', go:'settings'},
   {id:'tcdn', kind:'class', title:'Tài chính doanh nghiệp', d:1, s:'09:45', e:'12:00', room:'B1-305', tiet:'4–6', go:'course'},
-  {id:'ca1', kind:'shift', title:'Ca tối', d:1, s:'18:00', e:'22:00', room:'Quán Mây', go:'source:shift'},
+  {id:'ca1', kind:'meeting', title:'Cà phê với Vy', d:1, s:'18:00', e:'19:30', room:'Cộng Cà Phê', go:'groups'},
   {id:'mkt', kind:'class', title:'Marketing căn bản', d:2, s:'07:10', e:'09:30', room:'N2-201', tiet:'1–3', go:'course'},
   {id:'busy1', kind:'busy', title:'Bận', d:2, s:'12:00', e:'13:00', room:'Lịch điện thoại', go:'phonecal'},
-  {id:'ca2', kind:'shift', title:'Ca tối', d:2, s:'18:00', e:'22:00', room:'Quán Mây', go:'source:shift'},
+  {id:'ca2', kind:'meeting', title:'Tập gym', d:2, s:'18:00', e:'19:30', room:'Fitness', go:'calendar'},
   {id:'ktl', kind:'class', title:'Kinh tế lượng', d:3, s:'12:45', e:'15:05', room:'B2-402', tiet:'7–9', changed:true, go:'course'},
   {id:'kntt', kind:'class', title:'Kỹ năng thuyết trình', d:3, s:'15:20', e:'17:40', room:'N2-105', tiet:'10–12', go:'change'},
   {id:'meet', kind:'meeting', title:'Họp nhóm Marketing', d:4, s:'19:30', e:'21:00', room:'Google Meet', go:'groups'},
-  {id:'ca3', kind:'shift', title:'Ca sáng', d:5, s:'07:00', e:'11:00', room:'Quán Mây', conflict:true, go:'swap'},
+  {id:'ca3', kind:'meeting', title:'Khám răng', d:5, s:'07:30', e:'09:00', room:'Nha khoa Việt', conflict:true, go:'calendar'},
   {id:'exam', kind:'exam', title:'Thi giữa kỳ KTL', d:5, s:'08:00', e:'09:30', room:'A.116', conflict:true, go:'course'},
-  {id:'ca4', kind:'shift', title:'Ca chiều', d:6, s:'13:00', e:'17:00', room:'Quán Mây', go:'source:shift'},
+  {id:'ca4', kind:'meeting', title:'Sinh nhật Hằng', d:6, s:'18:00', e:'21:00', room:'Nhà hàng Ngon', go:'groups'},
 ];
 
 const REVIEW0 = [
@@ -530,10 +535,10 @@ const REVIEW0 = [
     rows:[['Thứ','Thứ Năm, tiết 7–9 (12:45–15:05)'],['Phòng','B1-305 · cơ sở B'],['Lặp','Hằng tuần, 08/09/2026 → 03/01/2027']]},
   {id:'r2', kind:'Buổi học', k:'klass', icon:'school', title:'Quản trị học', conf:.91, src:'Ảnh TKB HK1', box:[8,6,30,30],
     rows:[['Thứ','Thứ Hai, tiết 1–3 (07:10–09:30)'],['Phòng','B1-201 · cơ sở B'],['Lặp','Hằng tuần, 17 buổi']]},
-  {id:'r3', kind:'Lịch thi', k:'deadline', icon:'edit_note', title:'Thi giữa kỳ Kinh tế lượng', conf:.88, src:'Ảnh lịch thi', box:[30,20,60,30], warn:'Trùng Ca sáng T7 07:00–11:00',
+  {id:'r3', kind:'Lịch thi', k:'deadline', icon:'edit_note', title:'Thi giữa kỳ Kinh tế lượng', conf:.88, src:'Ảnh lịch thi', box:[30,20,60,30], warn:'Trùng Khám răng T7 07:30–09:00',
     rows:[['Ngày','Thứ Bảy 17/10/2026, 08:00–09:30'],['Phòng','A.116 · SBD 024'],['Nhắc','1 ngày và 60 phút trước']]},
   {id:'r4', kind:'Việc', k:'deadline', icon:'assignment', title:'Bài tập KTL chương 4', conf:.76, src:'Tin nhắn nhóm lớp', box:[10,55,70,20],
-    rows:[['Hạn','Chủ Nhật 18/10, 23:59'],['Từ chữ','“nộp trước 23h59 CN này”'],['Ước lượng','3 giờ × k 1,2 = 3 giờ 36 phút']]},
+    rows:[['Hạn','Chủ Nhật 18/10, 23:59'],['Từ chữ','“nộp trước 23h59 CN này”'],['Nhắc','1 ngày và 3 giờ trước']]},
   {id:'r5', kind:'Buổi học', k:'klass', icon:'school', title:'Tài chính doanh nghiệp', conf:.58, src:'Ảnh TKB HK1', box:[40,40,28,44], ask:'Ô bị gộp dòng nên thiếu tiết. Vuốt lên để chọn tiết 4–6.',
     rows:[['Thứ','Thứ Ba, tiết ?'],['Phòng','B1-305 · cơ sở B'],['Lặp','Hằng tuần']]},
 ];
@@ -556,43 +561,32 @@ const ASK_OPTS = ['Thư viện cơ sở B','Quán cà phê gần cơ sở N','On
 const ASK_VOTES = [1,1,2,1,0];
 
 const PILLARS = [
-  {k:'A', name:'Chụp là vào lịch', c:'klass', items:[
-    ['A1','Thời khóa biểu của bất kỳ trường nào → cả học kỳ lặp tuần','MVP','source'],
-    ['A2','Lịch thi → buổi thi kèm đếm ngược','MVP','today'],
-    ['A3','Thông báo, poster, lời mời → sự kiện hoặc việc','MVP','review'],
-    ['A4','Vuốt duyệt và ảnh gốc có khung','MVP','review'],
-    ['A5','Gõ nhanh bằng câu tự nhiên','MVP','@quickadd'],
-    ['A6','Bảng ca: chạm vào tên mình → các ca của mình','Nên làm','source:shift'],
-    ['A7','Đọc khung bận từ lịch điện thoại (chỉ giờ)','MVP','phonecal']]},
-  {k:'B', name:'Thay đổi & xung đột', c:'alert', items:[
-    ['B1','Tin nghỉ, dời phòng, học bù, đổi ca → sửa đúng buổi','MVP','change'],
-    ['B2','Báo trùng: thi đè ca làm, hẹn đè giờ học','MVP','calendar'],
-    ['B3','Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng','MVP','settings'],
-    ['B4','Kịp di chuyển giữa hai cơ sở hoặc chi nhánh','Nên làm','change']]},
-  {k:'C', name:'Nhóm riêng tư', c:'group', items:[
-    ['C1','Hỏi giờ: máy từng bạn tự trả lời, kèm lựa chọn kèo','MVP','ask'],
-    ['C2','Kết quả có tên hoặc ẩn danh','MVP','ask'],
-    ['C3','Mức chia sẻ, “Xem như nhóm thấy”, mã có hạn dùng','MVP','freemap'],
-    ['C4','Bản đồ giờ rảnh chung','MVP','freemap'],
-    ['C5','Chốt → buổi hẹn, tin mời dán Zalo, ghi vào lịch','MVP','ask'],
-    ['C6','Hỏi giờ cho cả lớp hoặc nhóm lớn','Nên làm','ask:class'],
-    ['C7','Hỏi nhanh: “Ai rảnh tối nay?”','Nên làm','quick'],
-    ['C8','Buổi hẹn tự kiểm lại khi lịch mình đổi','Nên làm','groups'],
-    ['C9','Nhờ đổi ca hoặc trực thay','Nên làm','swap']]},
-  {k:'D', name:'Việc nhóm', c:'shift', items:[
-    ['D1','Ảnh đề bài, kế hoạch → việc nhóm có hạn chính','Nên làm','projects'],
-    ['D2','Chia việc, hạn nội bộ tính lùi từ hạn chính','Nên làm','projects'],
-    ['D3','Chụp ghi chú buổi họp → việc kèm người phụ trách','Cắt đầu tiên','projects']]},
-  {k:'E', name:'Kịp hạn', c:'deadline', items:[
-    ['E1','Bây giờ làm gì?','MVP','now'],
-    ['E2','Cảnh báo tuần quá tải (EDF)','MVP','plan'],
-    ['E3','Kế hoạch tính lùi cho kỳ thi hoặc hạn lớn','Nên làm','plan:back']]},
-  {k:'F', name:'Hằng ngày & hồ sơ', c:'suggest', items:[
-    ['F1','Hôm nay','MVP','today'],
-    ['F2','Ghi buổi học, buổi hẹn sang lịch điện thoại','MVP','calendar'],
-    ['F3','Hồ sơ người dùng và nơi học, làm','MVP','onboarding'],
-    ['F4','Quyền riêng tư và xóa dữ liệu','MVP','settings'],
-    ['F5','Widget màn hình chính: lớp hoặc ca kế tiếp','Nên làm','widget']]},
+  {k:'V', name:'Vào lịch', c:'klass', items:[
+    ['V1','Ảnh lịch dạng lưới (thời khóa biểu, lịch thi, bảng ca) → sự kiện lặp tuần','MVP','source'],
+    ['V2','Ảnh hoặc tin có ngày giờ trong đời sống (vé, giao hàng, hẹn khám, thiệp) → sự kiện','MVP','review'],
+    ['V3','Gõ hoặc dán câu tự nhiên','MVP','@quickadd'],
+    ['V4','Hộp duyệt vuốt và ảnh gốc có khung','MVP','review'],
+    ['V5','Đọc khung bận từ lịch điện thoại (chỉ giờ)','MVP','phonecal']]},
+  {k:'D', name:'Đổi thì sửa', c:'alert', items:[
+    ['D1','Tin nghỉ, dời, bù, đổi giờ → sửa đúng buổi','MVP','change'],
+    ['D2','Báo trùng giữa các nguồn','MVP','calendar'],
+    ['D3','Nhắc trước giờ và khi có thay đổi','MVP','settings']]},
+  {k:'H', name:'Hẹn nhóm không lộ lịch', c:'group', items:[
+    ['H1','Hỏi giờ: máy từng bạn tự trả lời, có tên hoặc ẩn danh','MVP','ask'],
+    ['H2','Mức chia sẻ, “Xem như nhóm thấy”, mã có hạn dùng','MVP','freemap'],
+    ['H3','Bản đồ giờ rảnh chung','MVP','freemap'],
+    ['H4','Chốt → buổi hẹn, tin mời Zalo, ghi vào lịch','MVP','ask'],
+    ['H5','Hỏi nhóm nhanh: một khung, có thể kèm kèo','Nên làm','quick'],
+    ['H6','Buổi hẹn tự kiểm khi lịch mình đổi','Nên làm','groups'],
+    ['H7','Nhắn nhanh trong buổi hẹn (gửi sang Zalo)','Nên làm','groups']]},
+  {k:'N', name:'Lịch nhớ', c:'suggest', items:[
+    ['N1','Hội mình lâu chưa gặp → nhắc rủ','Nên làm','today'],
+    ['N2','Hai streak: Hộp duyệt sạch, Hội gặp đều','Nên làm','today'],
+    ['N3','Khoảnh khắc sau buổi hẹn, tường ảnh tháng','Nên làm','calendar'],
+    ['N4','Đếm ngược ngày quan trọng và widget','Nên làm','widget'],
+    ['N5','Tuần nhẹ hay nặng','MVP','today'],
+    ['N6','Thẻ lịch tuần để chia sẻ','Nên làm','calendar'],
+    ['N7','Sự kiện lặp theo lịch âm','Nên làm','settings']]},
 ];
 const FEAT = {};
 PILLARS.forEach(p => p.items.forEach(([c, n, l, g]) => FEAT[c] = {c, n, l, g, p: p.c}));
@@ -664,25 +658,49 @@ function slotLabel(i){ const m = 420 + i * 30; return `${pad(Math.floor(m/60))}:
 
 /* ================= MÀN HÌNH ================= */
 const SC = {};
+function mascot(face, size){
+  size = size || 56;
+  const k = '#3A2E0B';
+  const dots = `<circle cx="49" cy="60" r="4" fill="${k}" stroke="none"/><circle cx="71" cy="60" r="4" fill="${k}" stroke="none"/>`;
+  const F = {
+    happy:'<path d="M44 58q6-8 12 0M64 58q6-8 12 0M48 70q12 12 24 0"/>',
+    read:'<path d="M42 60h14M64 60h14M54 74h12"/><path d="M26 46h68" stroke="#2F5FD0" stroke-width="3" stroke-dasharray="3 5"/>',
+    worry:'<path d="M41 47l13-4M79 47l-13-4M50 76q5-5 10 0t10 0"/>'+dots,
+    cheer:'<path d="M43 49q6-4 12 0M52 72q8 6 16 0"/>'+dots,
+    wink:`<circle cx="49" cy="60" r="4" fill="${k}" stroke="none"/><path d="M65 60q6-7 12 0"/><path d="M50 68q10 14 20 0z" fill="${k}"/>`
+  };
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Mascot Ghim" style="flex:none"><path d="M16 22h88v64l-24 24H16z" fill="#FFD966"/><path d="M80 110V86h24z" fill="#E0B020"/><circle cx="60" cy="20" r="8" fill="#D9462F"/><g fill="none" stroke="${k}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${F[face] || F.happy}</g></svg>`;
+}
+function calWall(){
+  const mo = {3:['local_cafe','#B3672A'],6:['ramen_dining','#B8433A'],9:['cake','#A33F86'],11:['sports_soccer','#2A7F50'],12:['movie','#4455B8'],13:['menu_book','#2A7499'],14:['restaurant','#9A7120']};
+  const heads = ['T2','T3','T4','T5','T6','T7','CN'];
+  let cells = '<span></span><span></span><span></span>';
+  for (let d = 1; d <= 31; d++){
+    const m = mo[d], now = d === 15;
+    cells += `<div style="aspect-ratio:1;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;${m ? `background:linear-gradient(135deg,${m[1]},${m[1]}AA);color:#fff` : 'background:rgba(128,128,128,.12)'};${now ? 'outline:2px solid var(--klass);outline-offset:1px' : ''}" aria-label="Ngày ${d}${m ? ', có khoảnh khắc' : ''}">${m ? ic(m[0]) : ''}<b class="xs num" style="position:absolute;top:4px;left:6px;${m ? 'color:#fff' : ''}">${d}</b></div>`;
+  }
+  return `<div class="card"><div class="row between"><b>Tháng 10/2026</b><span class="chip suggest">Tường ảnh</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px">${heads.map(h => `<span class="xs muted" style="text-align:center">${h}</span>`).join('')}${cells}</div>
+    <div class="row" style="gap:10px;margin-top:12px">${mascot('happy',40)}<div class="small muted">7 khoảnh khắc trong tháng. Sau mỗi buổi hẹn, app hỏi “Hôm đó thế nào?”.</div></div></div>`;
+}
+
 
 SC.today = {title:'Hôm nay', sub:'Thứ Năm, 15/10/2026', tab:'today', root:true,
-  spec:{n:'Màn 2 / 17', name:'Hôm nay', codes:['F1','A2','B2','B4','E1','E2','C8'],
-    desc:'Màn mở mỗi sáng. Gom lớp hoặc ca kế tiếp, hạn gần nhất, buổi họp nhóm, thay đổi mới và thẻ Bây giờ làm gì vào một cột thẻ, xếp theo việc cần chú ý trước.',
-    algo:'Thứ tự thẻ: xung đột (B2) → lớp kế tiếp kèm đổi phòng → Bây giờ làm gì (E1) → đếm ngược thi (A2) → hạn → nhóm → tuần quá tải (E2).',
-    states:['Trống → nút “Chia sẻ thời khóa biểu đầu tiên”.','Không có lớp hôm nay → hiện ca làm hoặc hạn gần nhất.'],
-    tries:['Bấm thẻ đỏ để mở Lịch, thấy ngày thi trùng ca.','Bấm “Xem 3 việc vừa khít”.','Mở menu ☰ để thấy drawer với mọi màn.']},
+  spec:{n:'Màn 2 / 13', name:'Hôm nay', codes:['N5','V1','D2','H6'],
+    desc:'Màn mở mỗi sáng. Gom sự kiện kế tiếp, thay đổi mới, ảnh đã đọc, nhắc rủ hội, tuần nhẹ hay nặng và streak vào một cột thẻ, xếp theo việc cần chú ý trước.',
+    algo:'Thứ tự thẻ: xung đột (D2) → sự kiện kế tiếp kèm đổi phòng (D1) → ảnh vừa đọc (V2) → đếm ngược (N4) → nhắc rủ hội (N1) → nhóm → tuần nhẹ hay nặng (N5) → streak (N2).',
+    states:['Trống → nút “Chia sẻ ảnh lịch đầu tiên”.','Không có sự kiện hôm nay → hiện hạn gần nhất hoặc khoảng trống.'],
+    tries:['Bấm thẻ đỏ để mở Lịch, thấy buổi thi trùng Khám răng.','Bấm “Hỏi giờ” ở thẻ Hội cấp 3.','Mở menu ☰ để thấy drawer với mọi màn.']},
   render(){
     const pending = S.review.length;
     return `
     <div class="stack">
-      <p class="muted small" style="margin:2px 2px 0">Chào Minh. Hôm nay có 2 buổi học, 1 thay đổi mới${pending ? ` và ${pending} mục chờ duyệt` : ''}.</p>
+      <p class="muted small" style="margin:2px 2px 0">Chào bạn. Hôm nay có 2 buổi học, 1 thay đổi mới${pending ? ` và ${pending} mục chờ duyệt` : ''}.</p>
       <button class="card t-alert" data-go="calendar">
         <div class="eyebrow-c c-alert">${ic('warning','sm fill')}Xung đột · Thứ Bảy 17/10</div>
-        <div class="title-m" style="margin:6px 0 2px">Thi giữa kỳ KTL 08:00 trùng Ca sáng 07:00–11:00</div>
-        <div class="small muted">Phát hiện khi bạn thêm ảnh bảng ca. Chỉ cảnh báo, không tự xóa gì.</div>
-        <div class="row wrap" style="margin-top:10px;gap:8px"><span class="btn sm danger" data-go="swap">${ic('swap_horiz')}Nhờ đổi ca</span><span class="btn sm outline">Xem lịch</span></div>
+        <div class="title-m" style="margin:6px 0 2px">Thi giữa kỳ KTL 08:00 trùng Khám răng 07:30–09:00</div>
+        <div class="small muted">Phát hiện khi bạn thêm ảnh lịch hẹn. Chỉ cảnh báo, không tự xóa gì.</div>
       </button>
-
       <button class="card" data-go="course">
         <div class="row between"><span class="eyebrow-c c-klass">${ic('school','sm fill')}Lớp kế tiếp · sau 2 giờ 25 phút</span><span class="chip suggest">${ic('auto_awesome')}Đổi phòng</span></div>
         <div class="title-l">Kinh tế lượng</div>
@@ -690,16 +708,10 @@ SC.today = {title:'Hôm nay', sub:'Thứ Năm, 15/10/2026', tab:'today', root:tr
         <div class="change-pair small" style="margin-top:8px"><span class="strike">B1-305</span>${ic('arrow_forward','xs')}<span class="new-val">B2-402</span><span class="faint xs" style="font-weight:500">theo tin nhắn nhóm lớp lúc 08:12</span></div>
       </button>
 
-      <button class="card t-deadline" data-go="change">
-        <div class="row top" style="gap:10px">${ic('directions_walk','c-deadline')}
-        <div class="grow small"><b>Có thể không kịp di chuyển.</b> KTL kết thúc 15:05 ở cơ sở B, Kỹ năng thuyết trình bắt đầu 15:20 ở cơ sở N. Cần 35 phút đi lại cộng 10 phút đệm.</div></div>
-      </button>
-
-      <div class="card t-suggest">
-        <div class="eyebrow-c c-suggest">${ic('bolt','sm fill')}Bây giờ làm gì?</div>
-        <div class="title-m" style="margin:6px 0 2px">Khoảng trống 10:20–12:15 · 1 giờ 55 phút</div>
-        <div class="small muted">Gợi ý đầu: Nộp minh chứng hoạt động (18 phút, quá hạn), rồi Slide nhóm Marketing (khối 1).</div>
-        <div class="row" style="margin-top:10px"><button class="btn sm purple" data-go="now">Xem 3 việc vừa khít</button></div>
+      <div class="card">
+        <div class="row between"><span class="eyebrow-c c-suggest">${ic('local_shipping','sm fill')}Giao hàng · hôm nay</span><span class="chip suggest">${ic('auto_awesome')}Từ ảnh</span></div>
+        <div class="title-m" style="margin:6px 0 2px">Đơn Shopee dự kiến giao 15:30–17:30</div>
+        <div class="small muted">Đọc từ ảnh tin nhắn bạn vừa chia sẻ. Nếu đơn đổi ngày, lịch tự sửa.</div>
       </div>
 
       <div class="card">
@@ -708,11 +720,19 @@ SC.today = {title:'Hôm nay', sub:'Thứ Năm, 15/10/2026', tab:'today', root:tr
         <div class="countdown"><div><b>01</b>ngày</div><div><b>21</b>giờ</div><div><b>40</b>phút</div></div>
       </div>
 
-      <div class="sec">Hạn gần nhất <button class="link" data-go="tasks">Tất cả</button></div>
-      <div class="list">
-        <button class="li" data-go="tasks"><span class="lead alert">${ic('priority_high')}</span><span class="body"><span class="t">Nộp minh chứng hoạt động</span><span class="s" style="display:block">Quá hạn 1 ngày · 15 phút</span></span><span class="chip alert">Quá hạn</span></button>
-        <button class="li" data-go="projects"><span class="lead deadline">${ic('co_present')}</span><span class="body"><span class="t">Slide nhóm Marketing</span><span class="s" style="display:block">T6 16/10, 18:00 · hạn nội bộ</span></span><span class="chip deadline num">1 ngày</span></button>
-        <button class="li" data-go="tasks"><span class="lead deadline">${ic('assignment')}</span><span class="body"><span class="t">Bài tập KTL chương 4</span><span class="s" style="display:block">CN 18/10, 23:59</span></span><span class="chip deadline num">3 ngày</span></button>
+      <div class="card t-group">
+        <div class="row" style="gap:12px">${mascot('wink',56)}
+          <div class="grow"><div class="title-m">Hội cấp 3 đã 47 ngày chưa gặp</div>
+          <div class="small muted">Rủ cả hội chọn giờ? Không ai phải gửi lịch cho ai.</div>
+          <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm filled" data-go="ask">Hỏi giờ</button><button class="btn sm text" data-act="snack" data-v="Đã tắt nhắc rủ nhóm này">Tắt nhắc</button></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="gap:12px">${mascot('happy',44)}
+          <div class="grow"><div class="title-m">Cà phê với Vy hôm thứ Hai. Hôm đó thế nào?</div>
+          <div class="row wrap" style="gap:6px;margin-top:8px"><button class="chip" data-act="snack" data-v="Đã thêm ảnh vào tường ảnh ngày 12/10">Chụp một tấm</button><button class="chip" data-act="snack" data-v="Đã ghi cảm xúc cho buổi hẹn">Chọn cảm xúc</button><button class="chip" data-act="snack" data-v="Đã bỏ qua buổi này">Bỏ qua</button></div></div>
+        </div>
       </div>
 
       <div class="sec">Nhóm</div>
@@ -721,12 +741,18 @@ SC.today = {title:'Hôm nay', sub:'Thứ Năm, 15/10/2026', tab:'today', root:tr
         <div class="title-m" style="margin-top:4px">Thứ Sáu 16/10 · 19:30–21:00 · Google Meet</div>
       </button>
 
-      <button class="card" data-go="plan">
-        <div class="row between"><span class="eyebrow-c c-alert">${ic('trending_up','sm')}Tuần này quá tải</span><span class="link">Kế hoạch tuần</span></div>
-        <div class="small" style="margin:6px 0 8px">Thiếu <b>1,1 giờ</b> trước Thi giữa kỳ KTL (T7 08:00).</div>
-        <div class="bar"><i style="width:100%;background:var(--alert)"></i></div>
-        <div class="row between xs muted num" style="margin-top:4px"><span>Cần 7,5 giờ</span><span>Trống 6,4 giờ</span></div>
+      <button class="card" data-go="freemap">
+        <div class="row between"><span class="eyebrow-c c-suggest">${ic('speed','sm')}Tuần này khá nặng</span><span class="link">Giờ rảnh</span></div>
+        <div class="small" style="margin:6px 0 8px">Thứ 5 và thứ 6 kín lịch. <b>Thứ 4</b> rảnh nhất, hợp để hẹn.</div>
+        <div class="bar"><i style="width:72%;background:var(--deadline)"></i></div>
+        <div class="row between xs muted num" style="margin-top:4px"><span>Bận 72% giờ thức</span><span>Rảnh nhất: T4</span></div>
       </button>
+
+      <div class="card">
+        <div class="row between"><span class="eyebrow-c c-group">${ic('local_fire_department','sm fill')}Hộp duyệt sạch · 3 tuần</span><span class="chip group">Kỷ lục 5</span></div>
+        <div class="small muted" style="margin-top:4px">Đạt khi bạn mở app và không để mục chờ quá 24 giờ, ít nhất 5/7 ngày. Có 1 lần nghỉ miễn đứt.</div>
+        <div class="row between" style="margin-top:10px"><span class="eyebrow-c c-group">${ic('diversity_3','sm')}Nhóm Marketing gặp đều · 3 tháng</span><span class="chip">Tháng này đã gặp</span></div>
+      </div>
 
       <div class="sec">Thay đổi mới</div>
       <div class="list">
@@ -736,10 +762,10 @@ SC.today = {title:'Hôm nay', sub:'Thứ Năm, 15/10/2026', tab:'today', root:tr
     </div>`;
   }};
 
-SC.review = {title:'Hộp duyệt nhanh', tab:'today', noFab:true,
-  spec:{n:'Màn 4 / 17', name:'Hộp duyệt nhanh', codes:['A4','A1','A2','A3'],
+SC.review = {title:'Hộp duyệt nhanh', tab:'review', noFab:true,
+  spec:{n:'Màn 4 / 13', name:'Hộp duyệt nhanh', codes:['V4','V1','V2'],
     desc:'Mỗi mục trích từ ảnh thành một thẻ. Vuốt phải để nhận, trái để bỏ, lên để sửa. Mục dưới ngưỡng tin cậy không bao giờ tự ghi; chúng luôn vào đây.',
-    algo:'Phân loại ảnh (17A):\n  p(k|x) = exp(w_kᵀx) / Σ_j exp(w_jᵀx)\n  w_k ← w_k + η(1[k=y] − p(k|x))·x  // học từ lần sửa\nNgưỡng tự ghi: 0,90 (giả định). Dưới 0,60 tô cam.',
+    algo:'Phân loại ảnh (10A):\n  p(k|x) = exp(w_kᵀx) / Σ_j exp(w_jᵀx)\n  w_k ← w_k + η(1[k=y] − p(k|x))·x  // học từ lần sửa\nNgưỡng tự ghi: 0,90 (giả định). Dưới 0,60 tô cam.',
     states:['Hết thẻ → “Đã xếp xong”.','Có hoàn tác cho mọi thao tác.','Thẻ thiếu trường hiện câu hỏi cụ thể.'],
     tries:['Kéo thẻ sang phải hoặc trái bằng chuột.','Bấm nút giữa để sửa thẻ Tài chính doanh nghiệp.','Bấm “Hoàn tác” trên thanh thông báo.']},
   render(){
@@ -777,9 +803,9 @@ function reviewCard(r){
 }
 
 SC.source = {title:'Ảnh gốc', tab:'calendar',
-  spec:{n:'Màn 5 / 17', name:'Ảnh gốc và bảng ca', codes:['A1','A4','A6'],
+  spec:{n:'Màn 5 / 13', name:'Ảnh gốc và bảng ca', codes:['V1','V4'],
     desc:'Mọi mục đều trỏ về nguồn. Ảnh gốc hiện khung vùng chữ đã đọc, lần lượt từng ô. Với bảng ca, người dùng chạm vào tên mình; app lấy đúng hàng đó rồi đổi mã ca sang giờ.',
-    algo:'Đọc lưới TKB (17C): tìm hàng tiêu đề chứa các thứ, lấy tâm μ_d của cột d\n  d*(b) = argmin_d |x̄_b − μ_d|\nGom khối liền nhau theo chiều dọc thành một ô môn.\nBảng ca (17I): hàng có khung chứa điểm chạm → đọc cột theo tiêu đề ngày → mã S/C/T → giờ.',
+    algo:'Đọc lưới TKB (10C): tìm hàng tiêu đề chứa các thứ, lấy tâm μ_d của cột d\n  d*(b) = argmin_d |x̄_b − μ_d|\nGom khối liền nhau theo chiều dọc thành một ô môn.\nBảng ca (17I): hàng có khung chứa điểm chạm → đọc cột theo tiêu đề ngày → mã S/C/T → giờ.',
     states:['OCR lỗi → hiện chữ thô để sửa.','Không tìm thấy hàng tiêu đề → độ tin cậy giảm, ô tô cam.'],
     tries:['Chuyển sang tab Bảng ca rồi chạm vào hàng “Minh”.','Sửa chữ OCR thô ở cuối màn.']},
   render(){
@@ -787,7 +813,7 @@ SC.source = {title:'Ảnh gốc', tab:'calendar',
     return `
     <div class="seg" role="group" aria-label="Loại ảnh" style="margin-bottom:12px">
       <button data-act="src-tab" data-v="tt" aria-pressed="${tt}">Thời khóa biểu</button>
-      <button data-act="src-tab" data-v="shift" aria-pressed="${!tt}">Bảng ca làm</button>
+      <button data-act="src-tab" data-v="shift" aria-pressed="${!tt}">Bảng ca, lịch trực</button>
     </div>
     ${tt ? sourceTT() : sourceShift()}`;
   }};
@@ -839,7 +865,7 @@ function sourceShift(){
     <div class="sec">Ca của Minh tuần này</div>
     <div class="list">
       <div class="li"><span class="lead shift">${ic('local_cafe')}</span><span class="body"><span class="t">T3 13/10 · T4 14/10</span><span class="s" style="display:block">Ca tối 18:00–22:00</span></span></div>
-      <div class="li"><span class="lead alert">${ic('warning')}</span><span class="body"><span class="t">T7 17/10 · Ca sáng 07:00–11:00</span><span class="s" style="display:block;color:var(--alert-ink)">Trùng Thi giữa kỳ KTL 08:00–09:30</span></span><button class="btn sm danger-t" data-go="swap">Nhờ đổi</button></div>
+      <div class="li"><span class="lead alert">${ic('warning')}</span><span class="body"><span class="t">T7 17/10 · Ca sáng 07:00–11:00</span><span class="s" style="display:block;color:var(--alert-ink)">Trùng Thi giữa kỳ KTL 08:00–09:30</span></span><button class="btn sm danger-t" data-go="calendar">Nhờ đổi</button></div>
       <div class="li"><span class="lead shift">${ic('local_cafe')}</span><span class="body"><span class="t">CN 18/10 · Ca chiều</span><span class="s" style="display:block">13:00–17:00</span></span></div>
     </div>
     <button class="btn filled block" style="margin-top:12px" data-act="add-shifts">${ic('event_available')}Thêm 4 ca vào lịch</button>` : `
@@ -847,9 +873,9 @@ function sourceShift(){
 }
 
 SC.change = {title:'Đối chiếu thay đổi', tab:'calendar',
-  spec:{n:'Màn 6 / 17', name:'Đối chiếu thay đổi', codes:['B1','B4','B2','B3'],
-    desc:'Tin đổi lịch không tạo sự kiện mới. App tìm đúng buổi đã có, đề xuất sửa nó bằng một dòng ngoại lệ, rồi kiểm lại trùng giờ và thời gian di chuyển.',
-    algo:'sim(m,e) = α·J(T_m,T_e) + β·1[date_m = date_e] + γ·overlap(t_m,t_e)\nα=0,5  β=0,3  γ=0,2  θ=0,6  // giả định\nChọn buổi có sim cao nhất nếu ≥ θ, so trong ±7 ngày.\nKịp di chuyển (17J): start(e2) − end(e1) < T(c1,c2) + b, b = 10 phút',
+  spec:{n:'Màn 6 / 13', name:'Đối chiếu thay đổi', codes:['D1','D2','D3'],
+    desc:'Tin đổi lịch không tạo sự kiện mới. App tìm đúng buổi đã có, đề xuất sửa nó bằng một dòng ngoại lệ, rồi kiểm lại trùng giờ.',
+    algo:'sim(m,e) = α·J(T_m,T_e) + β·1[date_m = date_e] + γ·overlap(t_m,t_e)\nα=0,5  β=0,3  γ=0,2  θ=0,6  // giả định\nChọn buổi có sim cao nhất nếu ≥ θ, so trong ±7 ngày.\nDời ngày (“chuyển từ T3 27/10 sang T5 29/10”): giữ giờ cũ nếu tin không nói.',
     states:['Không khớp buổi nào → chọn môn thủ công.','Hai nguồn mâu thuẫn → cảnh báo, không tự ghi đè.'],
     tries:['Bấm “Nhận cả 2 thay đổi”, rồi Hoàn tác.','Xem bảng điểm khớp để thấy vì sao buổi 15/10 được chọn.']},
   render(){
@@ -881,12 +907,7 @@ SC.change = {title:'Đối chiếu thay đổi', tab:'calendar',
         <div class="row between"><span class="chip alert">${ic('event_busy')}Nghỉ + học bù</span><span class="xs faint">B1 · học bù: nên làm</span></div>
         <div class="title-m strike" style="margin:6px 0 2px">Kinh tế lượng · T5 22/10 · 12:45–15:05</div>
         <div class="row small" style="gap:6px">${ic('add_circle','xs c-klass')}<b>Học bù CN 25/10 · 07:10–09:30 · N2-201</b></div>
-        <div class="xs muted" style="margin-top:4px">${ic('check_circle','xs c-group')} Không trùng ca chiều CN (13:00).</div>
-      </div>
-      <div class="card t-deadline">
-        <div class="eyebrow-c c-deadline">${ic('directions_walk','sm')}Kịp di chuyển · B4</div>
-        <div class="small" style="margin-top:6px">KTL kết thúc <b>15:05</b> ở B2-402 (cơ sở B). Kỹ năng thuyết trình bắt đầu <b>15:20</b> ở N2-105 (cơ sở N).</div>
-        <div class="formula" style="margin-top:8px;background:var(--surface)">15:20 − 15:05 = 15 phút  &lt;  T(B,N) 35 + đệm 10 = 45 phút</div>
+        <div class="xs muted" style="margin-top:4px">${ic('check_circle','xs c-group')} Không trùng lịch chiều CN (13:00).</div>
       </div>
     </div>
     <div class="sec">Sẽ ghi vào máy</div>
@@ -902,26 +923,28 @@ SC.change = {title:'Đối chiếu thay đổi', tab:'calendar',
 
 SC.calendar = {title:'Lịch', sub:'Tuần 42 · 12–18/10', tab:'calendar', root:true,
   actions:() => `<button class="iconbtn" data-act="export-cal" aria-label="Ghi sang lịch điện thoại">${ic('ios_share')}</button><button class="iconbtn" data-act="capture" aria-label="Thêm">${ic('add_a_photo')}</button>`,
-  spec:{n:'Màn 7 / 17', name:'Lịch tuần và ngày', codes:['B2','F2','A7','A6','B1'],
-    desc:'Màu theo loại: xanh dương buổi học, xanh ngọc ca làm, cam thi và hạn, xanh lá nhóm, sọc xám là giờ bận đọc từ lịch điện thoại. Ngày có xung đột tô đỏ ở cả tiêu đề và nền cột.',
-    algo:'Buổi lặp lưu một dòng kèm rrule; buổi hiển thị = rrule − event_exceptions(cancel) + exceptions(extra, move).\nBáo trùng (B2): hai khoảng [s1,e1) và [s2,e2) chạm nhau khi s1 < e2 và s2 < e1.\nF2: ghi sang lịch điện thoại đi thẳng từ rrule qua device_calendar.',
+  spec:{n:'Màn 7 / 13', name:'Lịch tuần và ngày', codes:['D2','H4','V5','V1','D1'],
+    desc:'Màu theo loại: xanh dương buổi học, cam thi và hạn, xanh lá nhóm và cuộc hẹn, sọc xám là giờ bận đọc từ lịch điện thoại. Ngày có xung đột tô đỏ ở cả tiêu đề và nền cột.',
+    algo:'Buổi lặp lưu một dòng kèm rrule; buổi hiển thị = rrule − event_exceptions(cancel) + exceptions(extra, move).\nBáo trùng (D2): hai khoảng [s1,e1) và [s2,e2) chạm nhau khi s1 < e2 và s2 < e1.\nH4: ghi sang lịch điện thoại đi thẳng từ rrule qua device_calendar.',
     states:['Tuần nghỉ lễ → dải ghi chú trên đầu tuần.','Ngày có xung đột → tô đỏ, chấm đỏ trên tab Lịch.'],
     tries:['Bấm vào tiêu đề một ngày rồi chọn chế độ Ngày.','Bấm biểu tượng chia sẻ trên thanh trên để ghi sang lịch điện thoại.']},
   render(){
-    const week = S.calView === 'week';
+    const v = S.calView;
     return `
     <div class="seg" role="group" aria-label="Chế độ xem" style="margin-bottom:10px">
-      <button data-act="cal-view" data-v="week" aria-pressed="${week}">Tuần</button>
-      <button data-act="cal-view" data-v="day" aria-pressed="${!week}">Ngày</button>
+      <button data-act="cal-view" data-v="week" aria-pressed="${v==='week'}">Tuần</button>
+      <button data-act="cal-view" data-v="day" aria-pressed="${v==='day'}">Ngày</button>
+      <button data-act="cal-view" data-v="wall" aria-pressed="${v==='wall'}">Tháng</button>
     </div>
-    ${week ? calWeek() : calDay()}
+    <div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm outline" data-act="snack" data-v="Đã tạo thẻ lịch tuần. Chọn mức riêng tư rồi gửi qua Zalo">${ic('ios_share','sm')}Chia sẻ thẻ tuần</button></div>
+    ${v==='week' ? calWeek() : v==='day' ? calDay() : calWall()}
     <div class="row wrap" style="gap:6px;margin-top:10px">
-      <span class="chip klass">Buổi học</span><span class="chip shift">Ca làm</span><span class="chip deadline">Thi, hạn</span><span class="chip group">Nhóm</span><span class="chip">${ic('event_busy')}Bận từ điện thoại</span>
+      <span class="chip klass">Buổi học</span><span class="chip shift">Cuộc hẹn</span><span class="chip deadline">Thi, hạn</span><span class="chip group">Nhóm</span><span class="chip">${ic('event_busy')}Bận từ điện thoại</span>
     </div>
-    <button class="card t-alert" style="margin-top:12px" data-go="swap">
+    <div class="card t-alert" style="margin-top:12px">
       <div class="eyebrow-c c-alert">${ic('warning','sm fill')}1 xung đột tuần này</div>
-      <div class="small" style="margin-top:4px">T7 17/10: Thi giữa kỳ KTL (08:00–09:30) đè Ca sáng (07:00–11:00). Bấm để nhờ đồng nghiệp trực thay.</div>
-    </button>`;
+      <div class="small" style="margin-top:4px">T7 17/10: Thi giữa kỳ KTL (08:00–09:30) đè Khám răng (07:30–09:00). Chỉ cảnh báo, bạn quyết định dời bên nào.</div>
+    </div>`;
   }};
 
 function layoutDay(evs){
@@ -966,10 +989,10 @@ function calDay(){
 }
 
 SC.course = {title:'Kinh tế lượng', sub:'Môn học · lặp hằng tuần', tab:'calendar',
-  spec:{n:'Màn 8 / 17', name:'Chi tiết môn hoặc ca', codes:['A1','B1','B3'],
+  spec:{n:'Màn 8 / 13', name:'Chi tiết môn hoặc ca', codes:['V1','D1','D3'],
     desc:'Phòng, cơ sở, giờ, quy tắc lặp, lịch sử thay đổi và ảnh nguồn của một môn. Hoàn tác một thay đổi là xóa đúng một dòng ngoại lệ.',
     algo:'events(ktl): kind=class, rrule=FREQ=WEEKLY;BYDAY=TH;UNTIL=20270103\nexceptions: 15/10 move, 22/10 cancel, 25/10 extra\nTên viết tắt (courses.aliases) dùng cho Jaccard ở 17D.',
-    states:['Ca làm dùng cùng màn, đổi “tiết” thành giờ và “phòng” thành chi nhánh.'],
+    states:['Sự kiện không có tiết thì hiện giờ thay cho “tiết”.'],
     tries:['Bấm vào ảnh nguồn để mở lại khung chữ đã đọc.']},
   render(){
     return `
@@ -999,140 +1022,25 @@ SC.course = {title:'Kinh tế lượng', sub:'Môn học · lặp hằng tuần'
     </div>`;
   }};
 
-SC.tasks = {title:'Việc', sub:'Theo hạn · đã nhân hệ số k', tab:'tasks', root:true,
-  spec:{n:'Màn 9 / 17', name:'Việc', codes:['A3','A5','E1','E2'],
-    desc:'Danh sách theo hạn, kèm ước lượng đã chỉnh theo thói quen riêng. Quá hạn tô đỏ và kèm chữ, không chỉ dựa vào màu.',
-    algo:'Ước lượng theo thói quen (17H):\n  k ← (1 − λ)·k + λ·actual/estimate,  λ = 0,3\nLần gần nhất: 0,7·1,14 + 0,3·1,35 = 1,20\nThời gian dùng cho E1, E2 = k × ước lượng ban đầu.',
-    states:['Quá hạn → đỏ, có chữ “Quá hạn”.','Không có việc → gợi ý chia sẻ ảnh đề bài hoặc gõ nhanh.'],
-    tries:['Bấm vòng tròn để đánh dấu xong.','Lọc “Nhóm” để thấy việc của dự án.']},
-  render(){
-    const f = S.taskFilter;
-    const list = TASKS.filter(t => f === 'all' ? !t.other : f === 'team' ? t.team : !t.team);
-    const groups = ['Quá hạn','Tuần này','Sau'];
-    return `
-    <div class="card t-suggest">
-      <div class="row top" style="gap:12px"><span class="lead suggest" style="background:var(--surface)">${ic('speed')}</span>
-      <div class="grow small"><b>Hệ số ước lượng k = 1,2.</b> Bạn thường làm lâu hơn dự kiến khoảng 20%. App cộng phần này khi xếp lịch, và cập nhật mỗi lần bạn bấm Bắt đầu rồi Xong.</div></div>
-    </div>
-    <div class="row" style="gap:8px;margin:12px 0 0;overflow-x:auto">
-      ${[['all','Của bạn'],['self','Cá nhân'],['team','Nhóm']].map(([v, l]) => `<button class="chip" data-act="task-filter" data-v="${v}" aria-pressed="${f===v}">${l}</button>`).join('')}
-      <button class="chip" data-act="open-quickadd">${ic('add')}Gõ nhanh</button>
-    </div>
-    ${groups.map(g => { const it = list.filter(t => t.group === g); if (!it.length) return '';
-      return `<div class="sec">${g}</div><div class="list">${it.map(t => { const dn = S.done.has(t.id);
-        return `<div class="li"><button class="iconbtn" style="width:40px;height:40px" data-act="task-toggle" data-v="${t.id}" aria-label="Đánh dấu xong">${ic(dn ? 'check_circle' : 'radio_button_unchecked', dn ? 'fill c-group' : 'faint')}</button>
-        <span class="body"><span class="t ${dn ? 'strike' : ''}">${t.title}</span><span class="s" style="display:block">${t.course}${t.est ? ` · ${Math.floor(t.est/60) ? Math.floor(t.est/60) + ' giờ ' : ''}${t.est%60 ? t.est%60 + ' phút' : ''} → ${Math.round(t.est*1.2)} phút` : ''}</span></span>
-        <span class="chip ${t.cls}">${t.due.split(' · ')[0]}</span></div>`; }).join('')}</div>`; }).join('')}
-    <div class="row" style="gap:8px;margin-top:14px"><button class="btn tonal grow" data-go="now">${ic('bolt')}Bây giờ làm gì?</button><button class="btn outline grow" data-go="plan">${ic('bar_chart')}Kế hoạch tuần</button></div>`;
-  }};
-
-SC.now = {title:'Bây giờ làm gì?', tab:'tasks',
-  spec:{n:'Màn 10 / 17', name:'Bây giờ làm gì?', codes:['E1'],
-    desc:'Tìm khoảng trống kế tiếp trong giờ thức, rồi xếp hạng việc vừa khít khoảng đó theo ưu tiên, độ gấp và độ vừa. Việc dài hơn khoảng trống được gợi ý làm một khối.',
-    algo:'U(t,s) = w_p·p_t + w_u·e^(−(D_t − now)/τ) + w_f·(1 − (L_s − d̂_t)/L_s)\nw_p = 0,4  w_u = 0,4  w_f = 0,2  τ = 48 giờ\nKhoảng trống ≥ 20 phút; L_s = 115 phút (chừa 30 phút ăn trưa, đi lại).',
-    states:['Không có khoảng trống → gợi ý tối nay.'],
-    tries:['Bấm “Bắt đầu” trên việc đầu tiên.']},
-  render(){
-    const rows = [
-      ['Nộp minh chứng hoạt động','18 phút · quá hạn 1 ngày',.90,[.24,.63,.03],'alert'],
-      ['Slide nhóm Marketing · khối 1','97 phút trong 144 · hạn T6 18:00',.78,[.40,.21,.17],'deadline'],
-      ['Ôn thi giữa kỳ KTL · khối 1','97 phút trong 288 · hạn T7 08:00',.72,[.40,.16,.17],'deadline']];
-    return `
-    <div class="card t-suggest">
-      <div class="eyebrow-c c-suggest">${ic('schedule','sm')}Khoảng trống kế tiếp</div>
-      <div class="title-l num">10:20 – 12:15</div>
-      <div class="small muted">1 giờ 55 phút trước Kinh tế lượng (12:45, B2-402)</div>
-      <div class="bar" style="margin-top:10px;height:10px"><i style="width:16%;background:var(--alert)"></i></div>
-      <div class="row between xs muted num" style="margin-top:4px"><span>18 phút</span><span>+ 97 phút = vừa khít 115</span></div>
-    </div>
-    <div class="sec">3 việc vừa khít</div>
-    <div class="stack tight">
-    ${rows.map((r, i) => `
-      <div class="card">
-        <div class="row between"><span class="chip ${r[4]}">#${i+1}</span><span class="mono small">U = ${vn(r[2].toFixed(2))}</span></div>
-        <div class="title-m" style="margin:6px 0 2px">${r[0]}</div>
-        <div class="small muted">${r[1]}</div>
-        <div class="row xs muted num" style="gap:12px;margin-top:8px"><span>ưu tiên ${vn(r[3][0].toFixed(2))}</span><span>độ gấp ${vn(r[3][1].toFixed(2))}</span><span>độ vừa ${vn(r[3][2].toFixed(2))}</span></div>
-        ${i === 0 ? `<button class="btn purple block" style="margin-top:10px" data-act="start-now">${ic('play_arrow')}Bắt đầu</button>` : ''}
-      </div>`).join('')}
-    </div>
-    <div class="note" style="margin-top:12px">${ic('info')}Cùng thứ tự với Kế hoạch tuần: minh chứng quá hạn trước, rồi slide có hạn T6.</div>`;
-  }};
-
-SC.plan = {title:'Kế hoạch tuần', tab:'tasks',
-  spec:{n:'Màn 11 / 17', name:'Kế hoạch tuần và tính lùi', codes:['E2','E3'],
-    desc:'So giờ cần làm với giờ trống trước từng hạn, theo thứ tự hạn sớm nhất. Vi phạm ở hạn nào thì báo quá tải kèm số giờ thiếu. Tab Tính lùi chia một kỳ thi lớn thành các mốc theo tuần.',
-    algo:'EDF (17G, Liu & Layland 1973):\n  R(D_i) = Σ_{j: D_j ≤ D_i} r_j  ≤  A(now, D_i)   ∀i\nThiếu = R(D_i) − A(now, D_i)\nXếp từng việc theo EDF vào khoảng trống sớm nhất, khối ≥ 25 phút.',
-    states:['Không quá tải → “Tuần này ổn”.'],
-    tries:['Chuyển sang tab Tính lùi.']},
-  render(){
-    const edf = S.planTab === 'edf';
-    return `
-    <div class="seg" role="group" aria-label="Kiểu kế hoạch" style="margin-bottom:12px">
-      <button data-act="plan-tab" data-v="edf" aria-pressed="${edf}">Tuần này · EDF</button>
-      <button data-act="plan-tab" data-v="back" aria-pressed="${!edf}">Tính lùi</button>
-    </div>
-    ${edf ? planEDF() : planBack()}`;
-  }};
-function planEDF(){
-  const max = 14, rows = [['Slide Marketing','T6 18:00',2.7,5.0],['Thi giữa kỳ KTL','T7 08:00',7.5,6.4],['Bài tập KTL ch.4','CN 23:59',11.1,12.4]];
-  const p = v => (v / max * 100).toFixed(1) + '%';
-  return `
-    <div class="card t-alert">
-      <div class="eyebrow-c c-alert">${ic('warning','sm fill')}Tuần quá tải</div>
-      <div class="title-m" style="margin-top:4px">Thiếu 1,1 giờ trước Thi giữa kỳ KTL</div>
-      <div class="small muted">Cần 7,5 giờ, chỉ còn 6,4 giờ trống từ bây giờ đến T7 08:00.</div>
-    </div>
-    <div class="sec">Giờ cần so với giờ trống</div>
-    <div class="card">
-      ${rows.map(r => `<div class="chart-row">
-        <div class="row between small"><b>${r[0]}</b><span class="muted num">${r[1]}</span></div>
-        <div class="hbar" title="Cần"><i class="need ${r[2] > r[3] ? 'over' : ''}" style="width:${p(r[2])}"></i></div>
-        <div class="hbar" title="Trống"><i class="have" style="width:${p(r[3])}"></i></div>
-        <div class="row between xs num"><span class="${r[2] > r[3] ? 'c-alert b' : 'muted'}">Cần ${vn(r[2])} giờ</span><span class="muted">Trống ${vn(r[3])} giờ</span></div>
-      </div>`).join('')}
-      <div class="axis">${[0,4,8,12].map(t => `<span style="left:${p(t)}">${t} giờ</span>`).join('')}</div>
-      <div class="row xs muted" style="gap:12px;margin-top:6px"><span class="row" style="gap:4px"><i class="dot" style="width:10px;height:10px;border-radius:3px;background:var(--deadline)"></i>Cần (cộng dồn, × k)</span><span class="row" style="gap:4px"><i style="width:10px;height:10px;border-radius:3px;background:var(--group)"></i>Trống</span></div>
-    </div>
-    <div class="sec">Xếp theo EDF</div>
-    <div class="card">
-      ${[['T5 10:20','Nộp minh chứng · 18 phút','alert'],['T5 10:38','Slide Marketing · 97 phút','deadline'],['T5 18:00','Slide Marketing · 47 phút','deadline'],['T5 19:00','Ôn thi KTL · 180 phút','deadline'],['T6 07:30','Ôn thi KTL · 42 phút','deadline']].map(b => `<div class="blk"><time>${b[0]}</time><span class="pillx" style="background:var(--${b[2]}-soft);color:var(--${b[2]}-ink)">${b[1]}</span></div>`).join('')}
-      <div class="blk"><time class="c-alert">Chưa có chỗ</time><span class="pillx" style="border:1px dashed var(--alert);color:var(--alert-ink)">Ôn thi KTL · 66 phút</span></div>
-    </div>
-    <div class="sec">Cách gỡ</div>
-    <div class="list">
-      <button class="li" data-go="projects"><span class="lead group">${ic('handshake')}</span><span class="body"><span class="t">Xin dời hạn nội bộ slide sang T6 21:00</span><span class="s" style="display:block">Hạn chính của nhóm vẫn là 25/10</span></span></button>
-      <button class="li" data-go="calendar"><span class="lead klass">${ic('lunch_dining')}</span><span class="body"><span class="t">Dùng giờ trưa T6 12:00–13:00</span><span class="s" style="display:block">Bù 60 trong 66 phút</span></span></button>
-    </div>`;
-}
-function planBack(){
-  const ms = [['15/11','Chương 1–2 · hồi quy đơn',4.0],['29/11','Chương 3–4 · hồi quy bội',5.0],['13/12','Chương 5–6 · đa cộng tuyến, phương sai',5.0],['22/12','Chương 7–8 · tự tương quan, chọn mô hình',5.0],['31/12','Giải 3 đề năm trước',6.0],['04/01','Ôn nhẹ, xem lại lỗi',3.8]];
-  return `
-    <div class="card t-deadline">
-      <div class="eyebrow-c c-deadline">${ic('flag','sm')}Thi cuối kỳ Kinh tế lượng</div>
-      <div class="title-l num">05/01/2027 · còn 82 ngày</div>
-      <div class="small muted">24 giờ ôn × k 1,2 = 28,8 giờ · chia lùi từ ngày thi, mỗi mốc kết thúc trước một tuần bận.</div>
-    </div>
-    <div class="sec">Các mốc (tính lùi)</div>
-    <div class="list">${ms.map((m, i) => `<div class="li"><span class="lead ${i === 0 ? 'deadline' : ''}"><b class="num small">${m[0]}</b></span><span class="body"><span class="t">${m[1]}</span><span class="s num" style="display:block">${vn(m[2])} giờ</span><span class="bar" style="display:block;margin-top:6px;height:6px"><i style="width:${m[2]/6*100}%;background:var(--deadline)"></i></span></span></div>`).join('')}</div>
-    <button class="btn filled block" style="margin-top:12px" data-act="snack" data-v="Đã đặt 6 mốc vào Việc và lịch">${ic('event_available')}Thêm 6 mốc vào Việc</button>`;
-}
-
 SC.groups = {title:'Nhóm', tab:'groups', root:true,
   actions:() => `<button class="iconbtn" data-go="answer" aria-label="Quét mã">${ic('qr_code_scanner')}</button><button class="iconbtn" data-go="settings" aria-label="Cài đặt"><span class="avatar">M</span></button>`,
-  spec:{n:'Màn 12 / 17', name:'Nhóm', codes:['C8','C1','C6','C7','C9','C3'],
-    desc:'Danh sách nhóm, mức chia sẻ của từng nhóm và yêu cầu đang chờ. Không có chat, không có lịch dùng chung, không chia tiền: những thứ đó Zalo và TimeTree đã làm tốt.',
-    algo:'C8: khi lịch mình đổi, máy kiểm lại mọi buổi hẹn đã chốt.\nNếu trùng → gợi ý gửi mã “xin dời” (vài byte), không gửi lý do.',
+  spec:{n:'Màn 9 / 13', name:'Nhóm', codes:['H6','H1','H5','H2'],
+    desc:'Danh sách nhóm, mức chia sẻ của từng nhóm và yêu cầu đang chờ. Không có chat trong app, không có lịch dùng chung, không chia tiền: những thứ đó Zalo và TimeTree đã làm tốt. Nhắn nhanh trong buổi hẹn chỉ mở Zalo với tin soạn sẵn.',
+    algo:'H6: khi lịch mình đổi, máy kiểm lại mọi buổi hẹn đã chốt.\nNếu trùng → gợi ý gửi mã “xin dời” (vài byte), không gửi lý do.',
     states:['Chưa có nhóm → “Tạo nhóm từ QR”.'],
     tries:['Bấm “Gửi mã xin dời”.','Mở lời hỏi của Lan để trả lời.']},
   render(){
     return `
     <div class="card t-alert">
-      <div class="eyebrow-c c-alert">${ic('event_repeat','sm')}Buổi hẹn tự kiểm lại · C8</div>
-      <div class="title-m" style="margin:6px 0 2px">Buổi chốt slide T3 20/10, 15:20 trùng ca mới</div>
-      <div class="small muted">Bảng ca tuần sau có Ca chiều T3 14:00–18:00. Nhóm sẽ không thấy lý do.</div>
+      <div class="eyebrow-c c-alert">${ic('event_repeat','sm')}Buổi hẹn tự kiểm lại · H6</div>
+      <div class="title-m" style="margin:6px 0 2px">Buổi chốt slide T3 20/10, 15:20 trùng lịch hẹn mới</div>
+      <div class="small muted">Bạn vừa thêm Khám răng T3 14:30–16:00. Nhóm sẽ không thấy lý do.</div>
       <button class="btn sm danger" style="margin-top:10px" data-act="xin-doi">${ic('send')}Gửi mã xin dời</button>
     </div>
+    <div class="card t-group" style="margin-bottom:12px"><div class="row" style="gap:12px">${mascot('wink',48)}<div class="grow"><div class="title-m">Hội cấp 3 đã 47 ngày chưa gặp</div><div class="small muted">Rủ cả hội chọn giờ nhé.</div></div><button class="btn sm filled" data-go="ask">Hỏi giờ</button></div></div>
+    <div class="card" style="margin-bottom:12px"><div class="eyebrow-c c-group">${ic('chat','sm')}Nhắn nhanh · Họp nhóm Marketing 16:00</div>
+      <div class="row wrap" style="gap:6px;margin-top:8px"><button class="chip" data-act="snack" data-v="Mở Zalo với tin: Mình đến trễ 10 phút">Mình đến trễ 10 phút</button><button class="chip" data-act="snack" data-v="Mở Zalo với tin: Mình đến rồi">Mình đến rồi</button><button class="chip" data-act="snack" data-v="Mở Zalo với tin: Dời 30 phút được không?">Dời 30 phút được không?</button></div>
+      <div class="xs muted" style="margin-top:6px">Mở Zalo với tin đã soạn. MyFlow không lưu hay chuyển tin nhắn.</div></div>
     <div class="sec">Đang chờ bạn</div>
     <button class="card t-group" data-go="answer">
       <div class="row"><span class="avatar g">L</span><div class="grow"><div class="title-m">Lan hỏi giờ: Họp chốt slide</div><div class="small muted">3 khung · 3 lựa chọn kèo · hết hạn sau 22 giờ</div></div>${ic('chevron_right')}</div>
@@ -1140,23 +1048,21 @@ SC.groups = {title:'Nhóm', tab:'groups', root:true,
     <div class="row" style="gap:8px;margin-top:12px;overflow-x:auto">
       <button class="chip" data-go="ask">${ic('how_to_vote')}Hỏi giờ</button>
       <button class="chip" data-go="quick">${ic('bolt')}Hỏi nhanh</button>
-      <button class="chip" data-go="swap">${ic('swap_horiz')}Nhờ đổi ca</button>
       <button class="chip" data-go="freemap">${ic('grid_view')}Giờ rảnh</button>
     </div>
     <div class="sec">Nhóm của bạn <button class="link" data-act="snack" data-v="Mở camera để quét mã nhóm">Tạo nhóm từ QR</button></div>
     <div class="list">
-      <button class="li" data-go="freemap"><span class="lead group">${ic('campaign')}</span><span class="body"><span class="t">Nhóm Marketing</span><span class="s" style="display:block">5 người · Bận/rảnh làm mờ · họp T6 19:30</span></span><span class="dotrow"><i class="y">M</i><i class="y">L</i><i class="y">H</i></span></button>
-      <button class="li" data-act="ask-class"><span class="lead klass">${ic('school')}</span><span class="body"><span class="t">Lớp Kinh tế lượng</span><span class="s" style="display:block">48 người · Chỉ trả lời · ẩn danh bắt buộc</span></span>${ic('chevron_right','faint')}</button>
-      <button class="li" data-go="quick"><span class="lead suggest">${ic('diversity_3')}</span><span class="body"><span class="t">Hội bạn cấp 3</span><span class="s" style="display:block">6 người · đi làm giờ hành chính · lịch điện thoại</span></span>${ic('chevron_right','faint')}</button>
-      <button class="li" data-go="swap"><span class="lead shift">${ic('local_cafe')}</span><span class="body"><span class="t">Quán Mây · CN Q3</span><span class="s" style="display:block">8 người · Chỉ trả lời · 1 yêu cầu đổi ca</span></span><span class="chip alert">1</span></button>
+      <button class="li" data-go="freemap"><span class="lead group">${ic('campaign')}</span><span class="body"><span class="t">Nhóm Marketing</span><span class="s" style="display:block">5 người · bận/rảnh làm mờ</span></span></button>
+      <button class="li" data-go="ask"><span class="lead suggest">${ic('diversity_3')}</span><span class="body"><span class="t">Hội bạn cấp 3</span><span class="s" style="display:block">6 người · 47 ngày chưa gặp · chỉ trả lời</span></span></button>
+      <button class="li" data-go="quick"><span class="lead klass">${ic('home')}</span><span class="body"><span class="t">Gia đình</span><span class="s" style="display:block">4 người · chỉ trả lời</span></span></button>
     </div>`;
   }};
 
 SC.ask = {title:'Hỏi giờ', tab:'groups',
-  spec:{n:'Màn 13 / 17', name:'Hỏi giờ', codes:['C1','C2','C5','C6'],
+  spec:{n:'Màn 10 / 13', name:'Hỏi giờ', codes:['H1','H4','H5'],
     desc:'Trưởng nhóm không xin lịch của ai. Máy mỗi người tự so 3–5 khung với lịch trên máy và chỉ gửi lại vài bit. Có thể kèm tối đa 3 lựa chọn kèo để chốt cùng lúc giờ và nơi.',
     algo:'a_{m,i} = 1[s_i ∩ B_m = ∅]     c_i = Σ_m a_{m,i}\ns* = argmax_i c_i   (hòa → khung sớm hơn)\nk ≤ 5 khung, ≤ 3 lần hỏi một nhóm mỗi ngày (giới hạn suy ngược, F48)',
-    states:['Chưa ai trả lời.','Mã hết hạn → tạo lại.','Nhóm lớn (C6) → chỉ hiện số người.'],
+    states:['Chưa ai trả lời.','Mã hết hạn → tạo lại.','Nhóm đông → chỉ hiện số người.'],
     tries:['Bật “Ẩn danh” để thấy tên biến mất.','Bấm “Chốt” để lấy tin mời dán Zalo.']},
   render(){
     const res = S.askTab === 'result';
@@ -1213,7 +1119,7 @@ function askResult(){
 }
 
 SC.answer = {title:'Trả lời Hỏi giờ', tab:'groups',
-  spec:{n:'Màn 14 / 17', name:'Trả lời Hỏi giờ', codes:['C1','A7','C3'],
+  spec:{n:'Màn 11 / 13', name:'Trả lời Hỏi giờ', codes:['H1','V5','H2'],
     desc:'Mã mời mở thẳng màn này. Máy đề xuất “được/không” cho từng khung từ lịch trên máy, kể cả giờ bận đọc từ lịch điện thoại. Lý do chỉ chủ máy thấy. Bạn đổi ý được và không cần giải thích.',
     algo:'Đề xuất: a_i = 1[s_i ∩ B_m = ∅], B_m = lịch MyFlow ∪ khung bận điện thoại (17O)\nMã trả lời = 3 bit khung + 2 bit kèo + đầu mã ≈ 6 ký tự\nCho phép trả lời không thật (F57) làm tăng riêng tư.',
     states:['Không có lịch → trả lời tay.','Mã hết hạn → báo trưởng nhóm tạo lại.'],
@@ -1237,9 +1143,9 @@ SC.answer = {title:'Trả lời Hỏi giờ', tab:'groups',
   }};
 
 SC.freemap = {title:'Giờ rảnh & mức chia sẻ', tab:'groups',
-  spec:{n:'Màn 15 / 17', name:'Bản đồ giờ rảnh & mức chia sẻ', codes:['C4','C3'],
+  spec:{n:'Màn 12 / 13', name:'Bản đồ giờ rảnh & mức chia sẻ', codes:['H3','H2'],
     desc:'Ba mức chia sẻ: chỉ trả lời, bận/rảnh làm mờ, bận/rảnh đầy đủ. “Xem như nhóm thấy” hiện đúng thứ sẽ được gửi trước khi gửi. Ô càng đậm càng nhiều người rảnh; chạm vào ô để Hỏi giờ đúng vùng đó.',
-    algo:'Mã lịch (17K): ô nửa giờ 7h–22h\n  n = 7 · (22 − 7) / 0,5 = 210 bit ≈ 27 byte\n  + đầu (phiên bản, tuần, mức, hạn, checksum) → base64url\nLàm mờ: gộp thành khối 2 giờ; khung riêng tư luôn là bận.\nBản đồ (17M): h(t) = (1/M)·Σ_m free_m(t)',
+    algo:'Mã lịch (10F): ô nửa giờ 7h–22h\n  n = 7 · (22 − 7) / 0,5 = 210 bit ≈ 27 byte\n  + đầu (phiên bản, tuần, mức, hạn, checksum) → base64url\nLàm mờ: gộp thành khối 2 giờ; khung riêng tư luôn là bận.\nBản đồ (17M): h(t) = (1/M)·Σ_m free_m(t)',
     states:['Nhóm ở mức chỉ trả lời → ẩn bản đồ.','Mã đã thu hồi → nhóm thấy “hết hiệu lực”.'],
     tries:['Gạt qua ba mức chia sẻ.','Chạm vào ô đậm nhất của bản đồ.']},
   render(){
@@ -1282,7 +1188,7 @@ SC.freemap = {title:'Giờ rảnh & mức chia sẻ', tab:'groups',
   }};
 
 SC.quick = {title:'Hỏi nhanh', tab:'groups',
-  spec:{n:'Bổ sung · C7', name:'Hỏi nhanh', codes:['C7','A7','C2'],
+  spec:{n:'Bổ sung · H5', name:'Hỏi nhanh', codes:['H5','V5','H1'],
     desc:'Một câu, một khung giờ, đếm ngay. Máy từng người tự trả lời từ lịch, kể cả bạn đã đi làm chỉ có Google Calendar hay Outlook trên điện thoại. Kết quả mặc định ẩn danh.',
     algo:'Giống Hỏi giờ với k = 1 khung.\nNgười đi làm: B_m lấy từ device_calendar.retrieveEvents (chỉ start, end).',
     states:['Bạn chưa cài app → trả lời tay trong Zalo, người hỏi tick.'],
@@ -1306,72 +1212,8 @@ SC.quick = {title:'Hỏi nhanh', tab:'groups',
       <button class="btn filled block" style="margin-top:14px" data-act="quick-send">${ic('send')}Hỏi “${t[0]}”</button>`}`;
   }};
 
-SC.swap = {title:'Nhờ đổi ca', tab:'groups',
-  spec:{n:'Bổ sung · C9', name:'Nhờ đổi ca hoặc trực thay', codes:['C9','B2','A6'],
-    desc:'Đăng một ca cần người thay. Máy mỗi đồng nghiệp tự xét ca đó có chạm lịch bận của họ không, cộng điều kiện cùng vị trí. Người nhờ chỉ thấy ai đồng ý, không ai phải gửi bảng ca. App chỉ tìm người thay; đổi ca chính thức theo quy định chỗ làm.',
-    algo:'Máy đồng nghiệp n: ok_n = 1[s ∩ B_n = ∅] ∧ 1[vị trí_n = vị trí_s]\nChỉ chủ máy thấy đề xuất của máy mình; người nhờ nhận danh sách đồng ý.',
-    states:['Không ai nhận được → gợi ý đổi lại một ca khác.'],
-    tries:['Bấm Gửi nhờ đổi ca.','Xem yêu cầu Huy gửi tới máy bạn.']},
-  render(){
-    return `
-    <div class="card t-alert">
-      <div class="eyebrow-c c-alert">${ic('warning','sm fill')}Ca cần người thay</div>
-      <div class="title-m" style="margin:6px 0 2px">T7 17/10 · Ca sáng 07:00–11:00 · Pha chế</div>
-      <div class="small muted">Trùng Thi giữa kỳ KTL 08:00. Lý do này không được gửi đi.</div>
-    </div>
-    <div class="field" style="margin-top:12px">Đổi lại (tùy chọn)
-      <div class="row wrap" style="gap:6px"><button class="chip" aria-pressed="true">CN 18/10 · Ca chiều</button><button class="chip" aria-pressed="false">Không cần đổi lại</button></div>
-    </div>
-    ${S.swapSent ? `
-      <div class="sec">Phản hồi · 6/8 máy đã xét</div>
-      <div class="list">
-        <div class="li"><span class="avatar g">L</span><span class="body"><span class="t">Lan</span><span class="s" style="display:block">Có thể nhận · cùng vị trí Pha chế</span></span><button class="btn sm green" data-act="snack" data-v="Đã báo Lan. Nhớ báo quản lý theo quy định quán.">Chọn</button></div>
-        <div class="li"><span class="avatar o">Đ</span><span class="body"><span class="t">Đức</span><span class="s" style="display:block">Có thể nhận · muốn đổi lại CN</span></span><button class="btn sm outline" data-act="snack" data-v="Đã báo Đức">Chọn</button></div>
-        <div class="li"><span class="avatar n">+4</span><span class="body"><span class="t">4 người không nhận được</span><span class="s" style="display:block">Không hiện lý do</span></span></div>
-      </div>` : `<button class="btn danger block" style="margin-top:14px" data-act="swap-send">${ic('send')}Gửi nhờ đổi ca tới Quán Mây · 8 người</button>`}
-    <div class="note" style="margin-top:12px">${ic('gavel')}App chỉ giúp tìm người thay. Đổi ca chính thức vẫn theo quy định của chỗ làm.</div>
-    <div class="sec">Gửi tới bạn</div>
-    <div class="card">
-      <div class="row"><span class="avatar p">H</span><div class="grow"><div class="b small">Huy nhờ thay ca</div><div class="xs muted num">T2 19/10 · 18:00–22:00 · Pha chế</div></div></div>
-      <div class="note" style="margin-top:10px;background:var(--group-soft);color:var(--group-ink)">${ic('lock')}Máy bạn xét: <b>Có thể nhận</b>. Bạn rảnh tối T2 ngoài khung riêng tư 19:00–20:00.</div>
-      ${S.swapIn ? `<div class="chip ${S.swapIn === 'y' ? 'group' : ''}" style="margin-top:10px">${S.swapIn === 'y' ? 'Đã đồng ý' : 'Đã từ chối, không kèm lý do'}</div>` :
-      `<div class="row" style="gap:8px;margin-top:10px"><button class="btn sm outline grow" data-act="swap-in" data-v="n">Không</button><button class="btn sm green grow" data-act="swap-in" data-v="y">Đồng ý</button></div>`}
-    </div>`;
-  }};
-
-SC.projects = {title:'Việc nhóm', sub:'Marketing căn bản', tab:'tasks',
-  spec:{n:'Màn 16 / 17', name:'Việc nhóm', codes:['D1','D2','D3'],
-    desc:'Ảnh đề bài thành một dự án có hạn chính. Chia việc cho từng người; hạn nội bộ tính lùi từ hạn chính để còn thời gian ghép bài. Dùng được cho bài nhóm, dự án ở chỗ làm hay chuẩn bị chuyến đi.',
-    algo:'Hạn nội bộ_i = hạn chính − Σ thời gian các bước sau i − đệm\nVí dụ: nộp 25/10 → ghép 23/10 (−2) → nội dung 21/10 (−4) → khảo sát 18/10 (−7) → nháp slide 16/10 (−9)',
-    states:['D3 chụp ghi chú buổi họp: cắt đầu tiên nếu trễ.'],
-    tries:['Bấm vào việc của bạn.']},
-  render(){
-    const steps = [['16/10','Nháp slide',0,'Minh','deadline'],['18/10','Khảo sát',30,'Lan','group'],['21/10','Nội dung',60,'Huy, Thảo',''],['23/10','Ghép',80,'Cả nhóm',''],['25/10','Nộp',100,'','alert']];
-    return `
-    <div class="card t-shift">
-      <div class="eyebrow-c c-shift">${ic('image','sm')}Từ ảnh đề bài · chụp 05/10</div>
-      <div class="title-l">Kế hoạch ra mắt sản phẩm</div>
-      <div class="small muted num">Hạn chính CN 25/10, 23:59 · 5 người · còn 10 ngày</div>
-      <div class="timeline">
-        <div class="track"></div>
-        ${steps.map(s => `<span class="mk" style="left:${s[2]}%;background:var(--${s[4] || 'ink-3'})"></span><span class="lab" style="left:${Math.min(92, Math.max(8, s[2]))}%">${s[0]}</span>`).join('')}
-      </div>
-    </div>
-    <div class="sec">Việc con · hạn nội bộ tính lùi</div>
-    <div class="list">
-      <button class="li" data-go="tasks"><span class="avatar">M</span><span class="body"><span class="t">Nháp slide phần 2–3 (của bạn)</span><span class="s num" style="display:block">T6 16/10 18:00 · −9 ngày · 2 giờ</span></span><span class="chip deadline">1 ngày</span></button>
-      <div class="li"><span class="avatar g">L</span><span class="body"><span class="t">Khảo sát 30 khách hàng</span><span class="s num" style="display:block">CN 18/10 · −7 ngày</span></span><span class="chip group">${ic('check')}Xong</span></div>
-      <div class="li"><span class="avatar o">H</span><span class="body"><span class="t">Phân tích và nội dung</span><span class="s num" style="display:block">T4 21/10 · −4 ngày · Huy, Thảo</span></span><span class="chip">Đang làm</span></div>
-      <div class="li"><span class="avatar n">5</span><span class="body"><span class="t">Ghép bài và tập thuyết trình</span><span class="s num" style="display:block">T6 23/10 · −2 ngày · cả nhóm</span></span></div>
-    </div>
-    <div class="card" style="margin-top:12px;border-style:dashed">
-      <div class="row between"><span class="b small">${ic('note_stack','sm')} Chụp ghi chú buổi họp → việc</span><span class="lvl cut">Cắt đầu tiên</span></div>
-      <div class="xs muted" style="margin-top:4px">D3 nằm cuối thứ tự ưu tiên; chỉ làm khi còn thời gian sau G3.</div>
-    </div>`;
-  }};
-
 SC.phonecal = {title:'Lịch điện thoại', tab:null,
-  spec:{n:'Bổ sung · A7', name:'Đọc khung bận từ lịch điện thoại', codes:['A7','F2'],
+  spec:{n:'Bổ sung · V5', name:'Đọc khung bận từ lịch điện thoại', codes:['V5','H4'],
     desc:'Cửa vào cho người đi làm không chụp ảnh. App chỉ đọc giờ bắt đầu và kết thúc của các lịch bạn chọn. Tiêu đề, địa điểm, người tham dự không được lưu và không được gửi.',
     algo:'device_calendar.retrieveCalendars() → người dùng chọn lịch\nretrieveEvents(start, end) → chỉ giữ (start_at, end_at)\nCache vào external_busy; xóa khi tắt nguồn.',
     states:['Quyền Lịch bị từ chối → giải thích + nút mở cài đặt.','Fallback: nhập tay khung bận.'],
@@ -1388,41 +1230,28 @@ SC.phonecal = {title:'Lịch điện thoại', tab:null,
       ${S.cals.work || S.cals.personal ? [['T2','09:00–10:30'],['T4','12:00–13:00'],['T6','14:00–15:00']].map(b => `<div class="row" style="padding:6px 0;gap:12px"><b class="small" style="width:28px">${b[0]}</b><span class="grow" style="height:22px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--surface-3) 0 4px,var(--surface-2) 4px 8px)"></span><span class="mono xs">${b[1]}</span></div>`).join('') : '<div class="small muted">Không đọc lịch nào.</div>'}
       <div class="xs muted" style="margin-top:6px">Chỉ có giờ. Không có chữ “Họp sprint” hay “Khám răng”.</div>
     </div>
-    <div class="sec">Ghi ngược sang điện thoại · F2</div>
+    <div class="sec">Ghi ngược sang điện thoại · H4</div>
     <button class="card" data-act="export-cal"><div class="row"><span class="lead klass">${ic('ios_share')}</span><div class="grow"><div class="b small">Ghi buổi học và buổi hẹn</div><div class="xs muted">Vào lịch “MyFlow” trên máy, từ rrule</div></div>${ic('chevron_right','faint')}</div></button>`;
   }};
 
 SC.settings = {title:'Cài đặt & riêng tư', tab:null,
-  spec:{n:'Màn 17 / 17', name:'Cài đặt & quyền riêng tư', codes:['F3','F4','B3','B4','C3'],
-    desc:'Hồ sơ người dùng và nơi học, làm; bảng giờ tiết và mã ca; cơ sở và giờ di chuyển; nhắc; mã đã phát; xóa dữ liệu. Mỗi lần chia sẻ là một lần đồng ý rõ, có hạn dùng và thu hồi được (Luật BVDLCN 91/2025/QH15).',
-    algo:'Cùng một engine; hồ sơ chỉ đổi 4 thứ: nguồn mặc định, từ ngữ, hồ sơ nơi học/làm, trụ hiện ra.\nGiờ tiết khác nhau giữa các trường (F53) nên bảng tiết luôn sửa được.',
+  spec:{n:'Màn 13 / 13', name:'Cài đặt & quyền riêng tư', codes:['V5','H2','D3','D2'],
+    desc:'Giờ tiết hoặc giờ ca (tùy chọn); nhắc; lịch nhớ; mã đã phát; đọc lịch điện thoại; xóa dữ liệu. Mỗi lần chia sẻ là một lần đồng ý rõ, có hạn dùng và thu hồi được (Luật BVDLCN 91/2025/QH15).',
+    algo:'Không có hồ sơ người dùng. Giờ tiết khác nhau giữa các trường (F53) nên bảng tiết là bảng nhập tay, luôn sửa được.',
     states:['Quyền bị từ chối → giải thích + nút mở cài đặt hệ thống.'],
-    tries:['Đổi hồ sơ để thấy từ ngữ đổi theo.','Bấm Xóa toàn bộ dữ liệu (có bước xác nhận).']},
+    tries:['Bấm Xóa toàn bộ dữ liệu (có bước xác nhận).']},
   render(){
-    const P = [['Sinh viên','school','Thời khóa biểu','tiết · buổi học','Cả 6 trụ'],['Vừa học vừa làm','work_history','TKB tối + lịch công việc','tiết · buổi học','Chụp, Nhóm, Kịp hạn'],['Đi làm theo ca','local_cafe','Bảng ca','ca · chi nhánh','Bảng ca, Báo trùng, Đổi ca'],['Giờ hành chính','business_center','Lịch điện thoại','giờ · cuộc hẹn','Hỏi giờ, Hỏi nhanh']];
-    const p = P[S.profile];
     const tog = (k, l, s) => `<div class="li"><span class="body"><span class="t">${l}</span><span class="s" style="display:block">${s}</span></span><button class="switch" role="switch" aria-label="${l}" aria-checked="${S.rem[k]}" data-act="rem-toggle" data-v="${k}"></button></div>`;
     return `
-    <div class="sec">Hồ sơ · F3</div>
-    <div class="grid2">${P.map((x, i) => `<button class="choice" style="padding:10px" data-act="profile" data-v="${i}" aria-pressed="${S.profile===i}">${ic(x[1], S.profile===i ? 'c-klass' : 'faint')}<span class="small b" style="text-align:left">${x[0]}</span></button>`).join('')}</div>
-    <div class="card" style="margin-top:8px"><dl class="kv"><dt>Nguồn mặc định</dt><dd>${p[2]}</dd><dt>Từ ngữ</dt><dd>${p[3]}</dd><dt>Trụ hiện ra</dt><dd>${p[4]}</dd></dl></div>
-
-    <div class="sec">Bảng giờ tiết · UEH (mẫu, sửa được)</div>
+    <div class="sec">Giờ tiết hoặc giờ ca · tùy chọn · bảng giờ tiết UEH (mẫu, sửa được)</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tiết</th><th>Bắt đầu</th><th>Kết thúc</th></tr></thead><tbody>
       ${[['1–3','07:10','09:30'],['4–6','09:45','12:00'],['7–9','12:45','15:05'],['10–12','15:20','17:40'],['13–15','17:45','20:05']].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
     </tbody></table></div>
-    <div class="sec">Cơ sở và giờ di chuyển · B4</div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Từ → đến</th><th>Phút</th><th>Mã phòng</th></tr></thead><tbody>
-      <tr><td>B ↔ N</td><td><input class="input" style="min-height:32px;width:64px;padding:4px 8px" id="tt-bn" value="35" inputmode="numeric" aria-label="Phút B đến N"></td><td class="mono">B*, N*</td></tr>
-      <tr><td>A ↔ B</td><td><input class="input" style="min-height:32px;width:64px;padding:4px 8px" id="tt-ab" value="15" inputmode="numeric" aria-label="Phút A đến B"></td><td class="mono">A.*, B*</td></tr>
-      <tr><td>A ↔ N</td><td><input class="input" style="min-height:32px;width:64px;padding:4px 8px" id="tt-an" value="40" inputmode="numeric" aria-label="Phút A đến N"></td><td class="mono">A.*, N*</td></tr>
-    </tbody></table></div>
-
-    <div class="sec">Nhắc · B3</div>
+    <div class="sec">Nhắc · D3</div>
     <div class="list">
       ${tog('klass','Trước giờ học','30 phút trước')}
       ${tog('exam','Trước giờ thi','1 ngày và 60 phút trước')}
-      ${tog('shift','Trước ca làm','45 phút trước')}
+      ${tog('shift','Trước buổi hẹn','45 phút trước')}
       ${tog('room','Khi đổi phòng','Báo ngay, nhắc lại 30 phút trước')}
     </div>
 
@@ -1432,7 +1261,7 @@ SC.settings = {title:'Cài đặt & riêng tư', tab:null,
       <button class="li" data-go="widget"><span class="lead">${ic('widgets')}</span><span class="body"><span class="t">Widget màn hình chính</span><span class="s" style="display:block">Lớp hoặc ca kế tiếp</span></span>${ic('chevron_right','faint')}</button>
     </div>
 
-    <div class="sec">Mã đã phát · F4</div>
+    <div class="sec">Mã đã phát · H2</div>
     <div class="list">
       <div class="li"><span class="lead group">${ic('qr_code_2')}</span><span class="body"><span class="t">Bận/rảnh làm mờ · Nhóm Marketing</span><span class="s" style="display:block">Hết hạn 22/10</span></span>${S.revoked ? '<span class="chip alert">Đã thu hồi</span>' : '<button class="btn sm danger-t" data-act="revoke">Thu hồi</button>'}</div>
       <div class="li"><span class="lead">${ic('reply')}</span><span class="body"><span class="t">Trả lời Hỏi giờ · Lan</span><span class="s" style="display:block">5 bit · hết hạn sau 22 giờ</span></span></div>
@@ -1453,40 +1282,38 @@ SC.settings = {title:'Cài đặt & riêng tư', tab:null,
 
 SC.onboarding = {title:'Bắt đầu', tab:null, noNav:true,
   actions:() => `<button class="btn text" data-act="ob-skip">Bỏ qua</button>`,
-  spec:{n:'Màn 1 / 17', name:'Onboarding (3 trang)', codes:['F3','A7','F4'],
-    desc:'Hỏi “Bạn là…” rồi đổi cấu hình, không tách app. Nói rõ từng quyền xin để làm gì. Bỏ qua được; mọi thứ sửa lại trong Cài đặt.',
-    algo:'Hồ sơ → {nguồn mặc định, từ ngữ, bảng giờ tiết/giờ ca, trụ hiện ra}',
-    states:['Bỏ qua → dùng mặc định Sinh viên, sửa sau.'],
-    tries:['Chọn “Đi làm theo ca” rồi bấm Tiếp.']},
+  spec:{n:'Màn 1 / 13', name:'Onboarding (2 trang)', codes:['V5','H2'],
+    desc:'Giới thiệu một câu, hỏi có đọc giờ bận từ lịch điện thoại không, rồi nói rõ từng quyền xin để làm gì. Không hỏi “Bạn là ai”. Bỏ qua được; mọi thứ sửa lại trong Cài đặt.',
+    algo:'Không có hồ sơ người dùng. Giờ tiết hoặc giờ ca là bảng nhập tay tùy chọn trong Cài đặt.',
+    states:['Bỏ qua → dùng mặc định, sửa sau.'],
+    tries:['Bấm Tiếp qua hai trang.']},
   render(){
     const pg = S.obPage;
-    const P = [['Sinh viên','school','Thời khóa biểu, lịch thi, hạn nộp'],['Vừa học vừa làm','work_history','Lịch học tối, cuối tuần và lịch công việc'],['Đi làm theo ca','local_cafe','Bảng ca do quản lý gửi qua nhóm chat'],['Đi làm giờ hành chính','business_center','Google Calendar, Outlook trên điện thoại']];
     const body = pg === 0 ? `
-      <div class="ob-hero">${ic('waving_hand','lg')}<h3>Bạn là…</h3><span class="small" style="color:var(--ink-2)">App dùng cùng một bộ máy cho mọi người, chỉ đổi cách nói và nguồn lịch mặc định.</span></div>
-      <div class="stack tight">${P.map((x, i) => `<button class="choice" data-act="profile" data-v="${i}" aria-pressed="${S.profile===i}"><span class="lead ${S.profile===i ? 'klass' : ''}">${ic(x[1])}</span><span class="grow" style="text-align:left"><b>${x[0]}</b><br><span class="xs muted">${x[2]}</span></span></button>`).join('')}</div>`
-    : pg === 1 ? `
-      <div class="ob-hero" style="background:var(--shift-soft);color:var(--shift-ink)">${ic('apartment','lg')}<h3>Nơi học hoặc làm</h3><span class="small" style="color:var(--ink-2)">Giờ tiết khác nhau giữa các trường, nên bạn đặt một lần.</span></div>
-      <label class="field" for="ob-school">Trường<select class="input" id="ob-school"><option>Đại học Kinh tế TP.HCM (UEH) · thí điểm</option><option>Trường khác, tự nhập giờ tiết</option></select></label>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tiết</th><th>Giờ</th></tr></thead><tbody><tr><td>1–3</td><td>07:10–09:30</td></tr><tr><td>7–9</td><td>12:45–15:05</td></tr><tr><td>13–15</td><td>17:45–20:05</td></tr></tbody></table></div>
-      <div class="row wrap" style="gap:6px"><span class="chip">Cơ sở A</span><span class="chip">Cơ sở B</span><span class="chip">Cơ sở N · Bình Hưng</span><span class="chip out">${ic('add')}Thêm</span></div>`
+      <div class="ob-hero">${mascot('happy',72)}<h3>Lịch nằm trong ảnh và tin nhắn</h3><span class="small" style="color:var(--ink-2)">Mình là Ghim. Bạn chụp hoặc chia sẻ, MyFlow xếp vào lịch. Mọi thứ xử lý ngay trên máy của bạn.</span></div>
+      <div class="list">
+        <div class="li"><span class="lead klass">${ic('photo_camera')}</span><span class="body"><span class="t">Ảnh có ngày giờ</span><span class="s" style="display:block">Thời khóa biểu, bảng ca, vé, giao hàng, thiệp mời</span></span></div>
+        <div class="li"><span class="lead suggest">${ic('published_with_changes')}</span><span class="body"><span class="t">Tin đổi lịch</span><span class="s" style="display:block">Tự sửa đúng buổi, không tạo sự kiện trùng</span></span></div>
+        <div class="li"><span class="lead group">${ic('groups')}</span><span class="body"><span class="t">Hẹn bạn bè</span><span class="s" style="display:block">Mỗi máy tự trả lời được hay không, không ai lộ lịch</span></span></div>
+      </div>`
     : `
       <div class="ob-hero" style="background:var(--group-soft);color:var(--group-ink)">${ic('verified_user','lg')}<h3>Ba quyền, nói rõ từng cái</h3><span class="small" style="color:var(--ink-2)">Mọi xử lý nằm trên máy. Không cần tài khoản, không cần mạng.</span></div>
       <div class="list">
         <div class="li"><span class="lead">${ic('notifications')}</span><span class="body"><span class="t">Thông báo</span><span class="s" style="display:block">Nhắc trước giờ học, giờ thi, ca làm, khi đổi phòng</span></span><span class="chip group">Cho phép</span></div>
-        <div class="li"><span class="lead">${ic('calendar_month')}</span><span class="body"><span class="t">Lịch</span><span class="s" style="display:block">Đọc giờ bận (không đọc tiêu đề), ghi buổi học</span></span><span class="chip group">Cho phép</span></div>
-        <div class="li"><span class="lead">${ic('photo_camera')}</span><span class="body"><span class="t">Camera</span><span class="s" style="display:block">Chỉ hỏi khi bạn quét mã QR</span></span><span class="chip">Để sau</span></div>
+        <div class="li"><span class="lead">${ic('calendar_month')}</span><span class="body"><span class="t">Lịch điện thoại</span><span class="s" style="display:block">Chỉ đọc giờ bắt đầu và kết thúc, không đọc tiêu đề. Ghi buổi hẹn đã chốt</span></span><span class="chip group">Cho phép</span></div>
+        <div class="li"><span class="lead">${ic('photo_camera')}</span><span class="body"><span class="t">Camera</span><span class="s" style="display:block">Chỉ hỏi khi bạn chụp ảnh hoặc quét mã QR</span></span><span class="chip">Hỏi khi cần</span></div>
       </div>
       <p class="xs muted" style="margin:0">Ảnh nhận qua Chia sẻ hoặc Photo Picker, nên app không cần quyền đọc toàn bộ thư viện ảnh.</p>`;
     return `<div class="stack" style="padding-top:4px">${body}
-      <div class="dots" style="margin-top:6px">${[0,1,2].map(i => `<i class="${i===pg ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="row" style="gap:8px">${pg > 0 ? `<button class="btn outline grow" data-act="ob-prev">Quay lại</button>` : ''}<button class="btn filled grow" data-act="ob-next">${pg < 2 ? 'Tiếp' : 'Chia sẻ thời khóa biểu đầu tiên'}</button></div></div>`;
+      <div class="dots" style="margin-top:6px">${[0,1].map(i => `<i class="${i===pg ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row" style="gap:8px">${pg > 0 ? `<button class="btn outline grow" data-act="ob-prev">Quay lại</button>` : ''}<button class="btn filled grow" data-act="ob-next">${pg < 1 ? 'Tiếp' : 'Chọn ảnh lịch đầu tiên'}</button></div></div>`;
   }};
 
 SC.widget = {title:'Widget', sub:'Màn hình chính Android', tab:null, noFab:true,
-  spec:{n:'Bổ sung · F5', name:'Widget màn hình chính', codes:['F5','F1'],
-    desc:'Lớp hoặc ca kế tiếp ngay trên màn hình chính, kèm phòng mới nếu vừa đổi. Phần duy nhất cần Kotlin/Java là layout nhỏ cho home_widget.',
+  spec:{n:'Bổ sung · N4', name:'Widget màn hình chính', codes:['N4','N5'],
+    desc:'Sự kiện kế tiếp ngay trên màn hình chính, kèm phòng mới nếu vừa đổi. Phần duy nhất cần Kotlin/Java là layout nhỏ cho home_widget.',
     algo:'home_widget 0.10.0: app ghi {title, time, room, changed} sau mỗi lần dữ liệu đổi; widget chỉ đọc.',
-    states:['Không có lớp hôm nay → ca làm hoặc hạn gần nhất.'],
+    states:['Không có lớp hôm nay → sự kiện hoặc hạn gần nhất.'],
     tries:['Bấm widget để mở Hôm nay.']},
   render(){
     return `<div class="home">
@@ -1498,8 +1325,8 @@ SC.widget = {title:'Widget', sub:'Màn hình chính Android', tab:null, noFab:tr
         <div class="row between xs muted" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><span>Hạn gần nhất</span><b class="c-deadline">Slide Marketing · T6 18:00</b></div>
       </button>
       <div class="grid2">
-        <button class="wg" data-go="now" style="text-align:left"><div class="eyebrow-c c-suggest">${ic('bolt','xs')}Bây giờ</div><div class="small b" style="margin-top:4px">Nộp minh chứng</div><div class="xs muted">18 phút</div></button>
-        <button class="wg" data-go="calendar" style="text-align:left"><div class="eyebrow-c c-alert">${ic('warning','xs')}T7</div><div class="small b" style="margin-top:4px">Thi trùng ca</div><div class="xs muted">08:00</div></button>
+        <button class="wg" data-go="freemap" style="text-align:left"><div class="eyebrow-c c-suggest">${ic('speed','xs')}Tuần này</div><div class="small b" style="margin-top:4px">Khá nặng</div><div class="xs muted">Rảnh nhất: T4</div></button>
+        <button class="wg" data-go="calendar" style="text-align:left"><div class="eyebrow-c c-alert">${ic('warning','xs')}T7</div><div class="small b" style="margin-top:4px">Thi trùng Khám răng</div><div class="xs muted">08:00</div></button>
       </div>
       <div class="apps">${[['call','Điện thoại'],['chat','Tin nhắn'],['photo_library','Ảnh'],['photo_camera','MyFlow']].map(a => `<span class="app"><i>${ic(a[0])}</i>${a[1]}</span>`).join('')}</div>
     </div>`;
@@ -1508,7 +1335,7 @@ SC.widget = {title:'Widget', sub:'Màn hình chính Android', tab:null, noFab:tr
 /* ================= BOTTOM SHEETS ================= */
 const SH = {};
 SH.capture = {
-  spec:{n:'Thu nhận', name:'Đưa lịch vào app', codes:['A1','A3','A5','C1'],
+  spec:{n:'Thu nhận', name:'Đưa lịch vào app', codes:['V1','V2','V3','H1'],
     desc:'Bốn cửa vào, đều do người dùng chủ động: chia sẻ từ app khác, chọn ảnh qua Photo Picker, gõ nhanh, quét mã của bạn cùng nhóm.',
     algo:'receive_sharing_intent: image/*, text/plain\nimage_picker (Photo Picker) · google_mlkit_text_recognition · mobile_scanner.analyzeImage',
     states:['Ảnh mờ → gợi ý chụp lại.','Lỗi một ảnh không chặn các ảnh khác.'], tries:['Chọn “Chọn ảnh”.']},
@@ -1523,9 +1350,9 @@ SH.capture = {
       </div>`;
   }};
 SH.reading = {
-  spec:{n:'Màn 3 / 17', name:'Đang đọc', codes:['A1','A3','A4'],
+  spec:{n:'Bottom sheet', name:'Đang đọc', codes:['V1','V2','V4'],
     desc:'Bottom sheet hiện tiến độ đọc trên máy: OCR, phân loại ảnh, trích xuất. Skeleton thay cho vòng quay trống. Không cần mạng ở bước nào.',
-    algo:'OCR ML Kit → khối chữ + khung\nPhân loại: TKB 0,92 · lịch thi 0,04 · thông báo 0,03 …\nTrích xuất: lưới TKB (17C), ngày giờ tiếng Việt neo theo anchor_at (17B).',
+    algo:'OCR ML Kit → khối chữ + khung\nPhân loại: TKB 0,92 · lịch thi 0,04 · thông báo 0,03 …\nTrích xuất: lưới TKB (10C), ngày giờ tiếng Việt neo theo anchor_at (10B).',
     states:['Skeleton khi đang đọc.','Ảnh mờ → gợi ý chụp lại.'], tries:['Đợi xong rồi bấm “Duyệt 5 mục”.']},
   render(){
     return `<h3>Đang đọc ảnh</h3><p class="small muted" style="margin:0">IMG_0907_2114.png · trên máy, không cần mạng</p>
@@ -1548,9 +1375,9 @@ SH.reading = {
     tick();
   }};
 SH.quickadd = {
-  spec:{n:'Bổ sung · A5', name:'Gõ nhanh bằng câu tự nhiên', codes:['A5'],
+  spec:{n:'Bổ sung · V3', name:'Gõ nhanh bằng câu tự nhiên', codes:['V3'],
     desc:'Gõ như nhắn tin. Bộ phân tích ngày giờ tiếng Việt chạy trên máy, neo theo lúc bạn gõ hoặc lúc ảnh được chụp, nên “mai” trong ảnh tuần trước vẫn đúng ngày. Thẻ duyệt luôn hiện ngày tuyệt đối.',
-    algo:'Luật mẫu (17B): dd/mm, “thứ 6 (này)”, “CN”, “tuần sau”, “mai”, “mốt”,\n“14h”, “14:30”, “23h59”, “sáng/chiều/tối”, “tiết 1–3” → tra bảng tiết.\nMốc = anchor_at, không phải lúc app xử lý.',
+    algo:'Luật mẫu (10B): dd/mm, “thứ 6 (này)”, “CN”, “tuần sau”, “mai”, “mốt”,\n“14h”, “14:30”, “23h59”, “sáng/chiều/tối”, “tiết 1–3” → tra bảng tiết.\nMốc = anchor_at, không phải lúc app xử lý.',
     states:['Không đoán được ngày → hỏi lại.'], tries:['Thử “mai 7h tối họp nhóm ở thư viện”.']},
   render(){
     return `<h3>Gõ nhanh</h3><p class="small muted" style="margin:0 0 10px">Neo theo: Thứ Năm 15/10/2026, 10:20</p>
@@ -1562,7 +1389,7 @@ SH.quickadd = {
   },
   mount(){ const inp = $('#qa-in'); const up = () => $('#qa-out').innerHTML = quickParse(inp.value); inp.addEventListener('input', up); up(); }};
 SH.edit = {
-  spec:{n:'Màn 4 · Sửa', name:'Sửa một mục', codes:['A4'],
+  spec:{n:'Màn 4 · Sửa', name:'Sửa một mục', codes:['V4'],
     desc:'Vuốt lên để sửa. Lần sửa của bạn quay lại cập nhật trọng số phân loại, nên ảnh sau đọc đúng hơn.',
     algo:'w_k ← w_k + η(1[k = y] − p(k|x))·x', states:[], tries:['Chọn tiết 4–6 rồi Lưu.']},
   render(){
@@ -1576,7 +1403,7 @@ SH.edit = {
       <button class="btn filled block" data-act="edit-save">${ic('check')}Lưu và nhận</button></div>`;
   }};
 SH.askcode = {
-  spec:{n:'Màn 13 · Mã mời', name:'Mã mời Hỏi giờ', codes:['C1','C3'],
+  spec:{n:'Màn 13 · Mã mời', name:'Mã mời Hỏi giờ', codes:['H1','H2'],
     desc:'Mã mời chỉ chứa các khung được hỏi và lựa chọn kèo. Đi qua QR hoặc một dòng chữ dán vào Zalo. Không có server.',
     algo:'Mã mời = phiên bản · nhóm · hạn dùng · k khung (bắt đầu, độ dài) · nhãn kèo → base64url\nmobile_scanner quét camera hoặc analyzeImage đọc QR từ ảnh (F58).', states:['Mã hết hạn → tạo lại.'], tries:['Bấm Sao chép.']},
   render(){
@@ -1587,8 +1414,8 @@ SH.askcode = {
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn outline grow" data-act="copy" data-v="${code}">${ic('content_copy')}Sao chép</button><button class="btn filled grow" data-act="to-result">Xem kết quả</button></div>`;
   }};
 SH.invite = {
-  spec:{n:'Màn 13 · Chốt', name:'Chốt buổi hẹn', codes:['C5','F2'],
-    desc:'Chốt tạo buổi hẹn trong lịch, soạn sẵn tin mời để dán Zalo, và ghi sang lịch điện thoại nếu bạn muốn. Từ lúc này buổi hẹn tự kiểm lại khi lịch bạn đổi (C8).',
+  spec:{n:'Màn 13 · Chốt', name:'Chốt buổi hẹn', codes:['H4'],
+    desc:'Chốt tạo buổi hẹn trong lịch, soạn sẵn tin mời để dán Zalo, và ghi sang lịch điện thoại nếu bạn muốn. Từ lúc này buổi hẹn tự kiểm lại khi lịch bạn đổi (H6).',
     algo:'events: kind=meeting, group_id=mkt, source=ask#42', states:[], tries:['Bấm Sao chép tin mời.']},
   render(){
     const t = 'Chốt họp slide Marketing: Thứ Ba 20/10, 15:20–17:00 tại Quán cà phê gần cơ sở N. 5/5 bạn được. Mã thêm vào lịch: MF1E-Kq3x8Z';
@@ -1601,7 +1428,7 @@ SH.invite = {
       </div>`;
   }};
 SH.xindoi = {
-  spec:{n:'Màn 12 · C8', name:'Mã xin dời', codes:['C8'],
+  spec:{n:'Màn 12 · H6', name:'Mã xin dời', codes:['H6'],
     desc:'Mã xin dời chỉ nói “buổi này cần dời”, không nói vì sao. Trưởng nhóm có thể mở Hỏi giờ mới từ mã này.',
     algo:'MF1D = phiên bản · id buổi hẹn · cờ “xin dời”', states:[], tries:[]},
   render(){
@@ -1646,13 +1473,11 @@ function quickParse(txt){
 
 /* ================= DRAWER ================= */
 const DRAWER = [
-  {label:null, items:[['today','wb_sunny','Hôm nay','F1'],['calendar','calendar_month','Lịch','B2'],['groups','groups','Nhóm','C'],['tasks','checklist','Việc','E']]},
-  {label:'Chụp là vào lịch', items:[['review','inbox','Hộp duyệt nhanh','A4','rv'],['@reading','document_scanner','Đang đọc ảnh','A1'],['source','image','Ảnh gốc & bảng ca','A6'],['@quickadd','keyboard','Gõ nhanh','A5'],['phonecal','calendar_today','Lịch điện thoại','A7']]},
-  {label:'Thay đổi & xung đột', items:[['change','published_with_changes','Đối chiếu thay đổi','B1',1],['course','school','Chi tiết môn','B3']]},
-  {label:'Nhóm riêng tư', items:[['ask','how_to_vote','Hỏi giờ','C1'],['answer','reply','Trả lời Hỏi giờ','C1',1],['freemap','grid_view','Giờ rảnh & mức chia sẻ','C4'],['quick','bolt','Hỏi nhanh','C7'],['swap','swap_horiz','Nhờ đổi ca','C9']]},
-  {label:'Việc nhóm', items:[['projects','folder_shared','Dự án nhóm','D1']]},
-  {label:'Kịp hạn', items:[['now','timer','Bây giờ làm gì?','E1'],['plan','bar_chart','Kế hoạch tuần','E2']]},
-  {label:'Hồ sơ', items:[['onboarding','flag','Bắt đầu','F3'],['settings','settings','Cài đặt & riêng tư','F4'],['widget','widgets','Widget','F5']]},
+  {label:null, items:[['today','wb_sunny','Hôm nay','F1'],['calendar','calendar_month','Lịch','B2'],['groups','groups','Nhóm','C']]},
+  {label:'Chụp là vào lịch', items:[['review','inbox','Hộp duyệt nhanh','A4','rv'],['@reading','document_scanner','Đang đọc ảnh','A1'],['source','image','Ảnh gốc & bảng lịch','A6'],['@quickadd','keyboard','Gõ nhanh','A5'],['phonecal','calendar_today','Lịch điện thoại','A7']]},
+  {label:'Đổi thì sửa', items:[['change','published_with_changes','Đối chiếu thay đổi','B1',1],['course','school','Chi tiết môn','B3']]},
+  {label:'Nhóm riêng tư', items:[['ask','how_to_vote','Hỏi giờ','C1'],['answer','reply','Trả lời Hỏi giờ','C1',1],['freemap','grid_view','Giờ rảnh & mức chia sẻ','C4'],['quick','bolt','Hỏi nhanh','C7']]},
+  {label:'Khác', items:[['onboarding','flag','Bắt đầu','V5'],['settings','settings','Cài đặt & riêng tư','H2'],['widget','widgets','Widget','N4']]},
 ];
 function renderDrawer(){
   $('#drawer-body').innerHTML = DRAWER.map(g => `${g.label ? `<div class="dr-label">${g.label}</div>` : '<div style="height:8px"></div>'}
@@ -1694,7 +1519,6 @@ function navTo(target){
   if (target.startsWith('@')){ openSheet(target.slice(1)); return; }
   const [id, param] = target.split(':');
   if (id === 'source') S.srcTab = param === 'shift' ? 'shift' : 'tt';
-  if (id === 'plan') S.planTab = param === 'back' ? 'back' : 'edf';
   if (id === 'ask' && param === 'class'){ S.askGroup = 'class'; S.anon = true; S.askTab = 'create'; }
   if (SC[id] === SC[S.screen] && !S.sheet){ render(); closeDrawer(); return; }
   go(id);
@@ -1714,8 +1538,9 @@ function render(){
   sc.mount && sc.mount();
   document.querySelectorAll('.nav-item').forEach(b => b.dataset.tab === sc.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#navbar').hidden = !!sc.noNav;
-  $('#fab').hidden = !!sc.noFab || !!sc.noNav;
-  $('#fab-badge').textContent = S.review.length; $('#fab-badge').hidden = !S.review.length;
+  $('#fab').hidden = true;
+  $('#fab-badge').textContent = S.review.length;
+  $('#nav-review-badge').textContent = S.review.length; $('#nav-review-badge').hidden = !S.review.length;
   appbar.classList.remove('scrolled');
   renderDrawer(); renderSpec(sc.spec);
 }
@@ -1733,7 +1558,7 @@ function renderSpec(sp){
     ${sp.states && sp.states.length ? `<h4>Trạng thái đáng chú ý</h4><ul>${sp.states.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}
     ${sp.tries && sp.tries.length ? `<h4>Thử ngay</h4><ul>${sp.tries.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}
     <h4>Màu ngữ nghĩa</h4>
-    <div class="legend"><span class="chip klass">Buổi học</span><span class="chip shift">Ca làm</span><span class="chip deadline">Hạn, thi</span><span class="chip group">Nhóm, “được”</span><span class="chip suggest">Gợi ý</span><span class="chip alert">Xung đột</span></div>`;
+    <div class="legend"><span class="chip klass">Buổi học</span><span class="chip shift">Cuộc hẹn</span><span class="chip deadline">Hạn, thi</span><span class="chip group">Nhóm, “được”</span><span class="chip suggest">Gợi ý</span><span class="chip alert">Xung đột</span></div>`;
   document.querySelectorAll('#index .feat').forEach(b => b.classList.toggle('on', codes.includes(b.dataset.code)));
 }
 const lvl = l => `<span class="lvl ${l === 'MVP' ? 'mvp' : l === 'Nên làm' ? 'should' : 'cut'}">${l}</span>`;
@@ -1836,9 +1661,9 @@ function act(a, el){
     case 'task-toggle': S.done.has(v) ? S.done.delete(v) : S.done.add(v); render(); if (S.done.has(v)) snack('Xong. Thời gian thật đã cập nhật hệ số k.'); break;
     case 'start-now': snack('Đã bắt đầu “Nộp minh chứng”. Bấm Xong khi làm xong để app học thời gian thật.'); break;
     case 'profile': S.profile = +v; render(); break;
-    case 'ob-next': if (S.obPage < 2){ S.obPage++; render(); } else { S.obPage = 0; go('today'); openSheet('capture'); } break;
+    case 'ob-next': if (S.obPage < 1){ S.obPage++; render(); } else { S.obPage = 0; go('today'); openSheet('capture'); } break;
     case 'ob-prev': S.obPage = Math.max(0, S.obPage - 1); render(); break;
-    case 'ob-skip': S.obPage = 0; go('today'); snack('Dùng hồ sơ mặc định. Sửa lại trong Cài đặt.'); break;
+    case 'ob-skip': S.obPage = 0; go('today'); snack('Dùng cài đặt mặc định. Sửa lại trong Cài đặt.'); break;
     case 'cal-toggle': S.cals[v] = !S.cals[v]; render(); break;
     case 'rem-toggle': S.rem[v] = !S.rem[v]; render(); break;
     case 'demo': S.demo = !S.demo; render(); break;

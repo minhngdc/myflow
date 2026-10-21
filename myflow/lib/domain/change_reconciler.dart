@@ -13,6 +13,7 @@ class ChangeNotice {
     this.newEnd,
     this.newLocation,
     this.context,
+    this.newDate,
   });
   final ChangeAction action;
   final String text;
@@ -23,6 +24,9 @@ class ChangeNotice {
   final DateTime? newStart;
   final DateTime? newEnd;
   final String? newLocation;
+
+  /// Dời sang ngày khác ("chuyển từ Thứ Ba 27/10 sang Thứ Năm 29/10"): ngày mới, giờ giữ nguyên nếu tin không nói.
+  final DateTime? newDate;
 }
 
 /// Thành phần điểm khớp, để hiện bảng "Khớp với buổi nào?".
@@ -52,7 +56,9 @@ class ChangeReconciler {
 
   static final RegExp _room = RegExp(r'(?:phong|p\.)\s*:?\s*([a-z]{0,3}\d{0,2}\s*[-.]?\s*\d{2,4})');
   static final RegExp _extra = RegExp(r'hoc bu|day bu');
-  static final RegExp _move = RegExp(r'doi phong|chuyen phong|doi sang|chuyen sang|doi gio|doi lich|doi ca');
+  static final RegExp _move =
+      RegExp(r'doi phong|chuyen phong|doi sang|chuyen sang|chuyen tu|doi tu|doi ngay|doi gio|doi lich|doi ca|lui sang');
+  static final RegExp _fromTo = RegExp(r'\btu\b(.+?)\bsang\b(.+)');
   static final RegExp _cancel = RegExp(r'nghi hoc|nghi day|tam nghi|huy buoi|huy lop|tam hoan|\bnghi\b');
 
   static final RegExp _sentence = RegExp(r'(?<!\bp)\.(?=\s)|[;!\n]+');
@@ -101,10 +107,22 @@ class ChangeReconciler {
     final rm = _room.firstMatch(n);
     final room = rm?.group(1)?.toUpperCase().replaceAll(' ', '');
     final s = when.start;
+    DateTime? date = (when.hasDate && s != null) ? DateTime(s.year, s.month, s.day) : null;
+    DateTime? newDate;
+    final ft = action == ChangeAction.move ? _fromTo.firstMatch(n) : null;
+    if (ft != null) {
+      final a = parser.parse(ft.group(1)!, anchor);
+      final b = parser.parse(ft.group(2)!, anchor);
+      if (a.hasDate && b.hasDate && a.start != null && b.start != null) {
+        date = DateTime(a.start!.year, a.start!.month, a.start!.day);
+        newDate = DateTime(b.start!.year, b.start!.month, b.start!.day);
+      }
+    }
     return ChangeNotice(
       action: action,
       text: text,
-      date: (when.hasDate && s != null) ? DateTime(s.year, s.month, s.day) : null,
+      newDate: newDate,
+      date: date,
       newStart: (action != ChangeAction.cancel && when.hasTime) ? s : null,
       newEnd: (action != ChangeAction.cancel && when.hasTime) ? when.end : null,
       newLocation: room,
@@ -156,13 +174,14 @@ class ChangeReconciler {
       return EventException(id: id, eventId: o.event.id, originalDate: day, action: 'cancel', sourceId: sourceId);
     }
     if (n.action == ChangeAction.move) {
-      DateTime ns = o.start;
-      DateTime ne = o.end;
+      final to = n.newDate ?? day;
+      DateTime ns = DateTime(to.year, to.month, to.day, o.start.hour, o.start.minute);
+      DateTime ne = ns.add(dur);
       final t = n.newStart;
-      if (t != null) {
-        ns = DateTime(day.year, day.month, day.day, t.hour, t.minute);
+      if (t != null && n.newDate == null) {
+        ns = DateTime(to.year, to.month, to.day, t.hour, t.minute);
         final te = n.newEnd;
-        ne = te != null ? DateTime(day.year, day.month, day.day, te.hour, te.minute) : ns.add(dur);
+        ne = te != null ? DateTime(to.year, to.month, to.day, te.hour, te.minute) : ns.add(dur);
       }
       return EventException(
         id: id,

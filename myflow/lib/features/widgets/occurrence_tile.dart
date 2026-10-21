@@ -8,7 +8,7 @@ import 'kind_style.dart';
 import 'ui.dart';
 
 /// Một buổi trong danh sách lịch: cột giờ, vạch màu theo loại, tên và phòng.
-/// Đỏ khi trùng giờ hoặc không kịp di chuyển, tím khi vừa đổi theo thông báo.
+/// Đỏ khi trùng giờ, tím khi vừa đổi theo thông báo. Hạn nộp chỉ có một mốc giờ.
 class OccurrenceTile extends StatelessWidget {
   const OccurrenceTile({
     super.key,
@@ -34,8 +34,8 @@ class OccurrenceTile extends StatelessWidget {
     final private = o.event.isPrivate;
     final tone = private ? Tone.neutral : kindTone(o.event.kind);
     final t = now ?? DateTime.now();
-    final live = !o.start.isAfter(t) && o.end.isAfter(t);
-    final past = !o.end.isAfter(t);
+    final live = !o.event.isDeadline && !o.start.isAfter(t) && o.end.isAfter(t);
+    final past = o.event.isDeadline ? o.start.isBefore(t) : !o.end.isAfter(t);
     final moved = o.changed && !o.extra && (o.location ?? '') != (o.event.location ?? '');
     final meta = <String>[
       if (showDate) dayLabel(o.start, t),
@@ -57,7 +57,7 @@ class OccurrenceTile extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: past ? p.ink3 : p.ink,
                         fontFeatures: const [FontFeature.tabularFigures()])),
-                Text(hm(o.end),
+                Text(o.event.isDeadline ? 'hạn' : hm(o.end),
                     style:
                         TextStyle(fontSize: 12.5, color: p.ink3, fontFeatures: const [FontFeature.tabularFigures()])),
               ]),
@@ -94,12 +94,19 @@ class OccurrenceTile extends StatelessWidget {
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(private ? LucideIcons.lock : kindIcon(o.event.kind), size: 14, color: p.ink3),
                         const SizedBox(width: 4),
-                        Text(meta.isEmpty ? eventKindLabel(o.event.kind) : meta.join(' · '),
-                            style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2)),
+                        Flexible(
+                          child: Text(meta.isEmpty ? eventKindLabel(o.event.kind) : meta.join(' · '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2)),
+                        ),
                       ]),
                       if (moved) ChangePair(before: o.event.location, after: o.location ?? ''),
                       if (conflict) const ToneChip('Trùng giờ', icon: LucideIcons.triangleAlert, tone: Tone.alert),
                       if (o.extra) const ToneChip('Học bù', tone: Tone.suggest),
+                      if (o.event.lunar) const ToneChip('Âm lịch', icon: LucideIcons.moon),
+                      if (o.event.isDeadline && !past)
+                        ToneChip(untilText(o.start.difference(t).inMinutes), tone: Tone.deadline),
                       if (o.changed && !o.extra && !moved) const ToneChip('Đổi giờ', tone: Tone.suggest),
                     ]),
                   ]),

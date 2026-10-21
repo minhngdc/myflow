@@ -1,34 +1,50 @@
 # Checklist giao diện
 
-Bố cục học từ TickTick (danh sách gom nhóm, mục thu gọn, ô tick tròn, nút "+" tròn), màu và chữ theo bộ nhận diện MyFlow.
-Token màu ở `lib/core/theme.dart` (`Brand`, `FlowPalette` sáng và tối), thành phần dùng chung ở `lib/features/widgets/ui.dart`.
+Tinh thần "sổ tay tự viết" trên Material 3: nền trung tính, nội dung là thẻ, màu chỉ để mang nghĩa.
+Token màu ở `lib/core/theme.dart` (`Brand`, `FlowPalette` sáng và tối), thành phần dùng chung ở `lib/features/widgets/ui.dart`, mascot ở `lib/features/widgets/mascot.dart`.
 
 ## Quy ước
 
-- Màu thương hiệu: nền Ice Blue `#F5F8FF` (khoảng 60%), xanh chính `#3298FF` (25%), xám trung tính (10%), vàng `#FFD95A` để nhấn (5%). Chữ `#243247`, chữ phụ `#8B98AA`.
-- Chữ trên nền vàng, xanh ngọc, mint dùng xanh đậm (`FlowPalette.onBase`) để dễ đọc.
+- Màu ngữ nghĩa, mỗi màu một nghĩa và luôn đi kèm chữ hoặc biểu tượng: họ xanh dương là sự kiện (xanh buổi học, xanh ngọc ca làm, xanh chàm sự kiện đời sống), cam là thi và hạn nộp, xanh lá là nhóm và câu trả lời "được", tím là gợi ý của app, đỏ là xung đột.
 - Font nhúng sẵn (OFL): Manrope cho tiêu đề, nút; Nunito Sans cho nội dung. Cả hai đủ dấu tiếng Việt.
-- Mỗi màu một nghĩa: xanh dương buổi học, xanh ngọc ca làm, vàng cam thi và hạn, mint nhóm và "được", tím gợi ý, đỏ xung đột. Màu luôn đi kèm chữ hoặc biểu tượng.
-- Câu chữ: tiếng Việt đời thường, không lộ mã nội bộ (A1, C8…), không công thức (U, k, EDF) trên giao diện.
-- Vùng chạm tối thiểu 40–48 dp.
-- Thành phần chính: `FlowCard`, `HeroCard`, `PageTitle`, `SectionHeader`, `CollapsibleSection`, `ListGroup` + `ListRow`, `TaskCheck`, `TaskTile`, `OccurrenceTile`, `ToneChip`, `PillButton`, `FlowSegmented`, `EmptyState`, `NoteBox`, `AvatarStack`, `SuggestionTile`.
+- Câu chữ: tiếng Việt đời thường ("Mai có hạn nộp báo cáo", không "Deadline: 1 task"), không lộ mã nội bộ (V1, H5…) hay công thức trên giao diện.
+- Vùng chạm tối thiểu 44–48 dp. Tôn trọng cài đặt giảm chuyển động (Ghim chỉ lắc khi đang đọc ảnh).
+- Empty state luôn có một hành động; lỗi một ảnh không chặn các ảnh khác.
+
+## Mascot Ghim
+
+Tờ giấy note vàng, góc gập, ghim đỏ; năm biểu cảm vẽ bằng `CustomPainter`, đọc rõ ở cỡ 40 px và chế độ tối. Tắt được trong Cài đặt → Lịch nhớ (khi tắt chỉ còn chữ).
+
+| Trạng thái | Biểu cảm | Câu mẫu | Ở đâu |
+|---|---|---|---|
+| Hôm nay trống, Hộp duyệt về 0 | Thong thả, vui | "Hôm nay thong thả nha." | Hôm nay, Hộp duyệt |
+| Đang đọc ảnh | Nheo mắt đọc | "Để mình đọc xíu…" | Bảng Đang đọc |
+| Tuần nặng | Lo nhẹ | "Thứ 5 hơi chật, chỉ còn 2 giờ trống." | Hôm nay |
+| Chuỗi nghỉ hoặc đứt | Động viên | "Chuỗi nghỉ một nhịp, kỷ lục 5 tuần vẫn còn đó." | Hôm nay, bảng Streak |
+| Nhắc rủ hội | Nháy mắt | "Lâu rồi hội mình chưa gặp. Hỏi giờ không?" | Hôm nay, Nhóm |
+
+Không đặt Ghim ở màn quyền riêng tư, mã chia sẻ, xoá dữ liệu. Thẻ lịch tuần có Ghim nhỏ ở góc, tắt được.
 
 ## Luồng vào app
 
-Splash gốc Android (nền Ice Blue + logo) → Splash có hoạt ảnh → Tạo hồ sơ (lần đầu) → Khoá PIN (nếu bật) → Onboarding 3 bước → Khung chính.
+Splash gốc Android → Splash có hoạt ảnh → Onboarding 2 trang (lần đầu) → Khung chính: 3 tab Hôm nay · Lịch · Nhóm, nút Chụp ở giữa thanh dưới, Hộp duyệt có số đếm ở góc phải thanh dưới, cài đặt ở ảnh đại diện.
 
 ## Từng màn
 
 | Màn | Sáng | Tối | Trống | Lỗi / đang tải |
 |---|---|---|---|---|
-| Splash, Tạo hồ sơ, Khoá PIN | ☐ | ☐ | — | ☐ sai PIN |
-| Hôm nay (dải tuần, Cần chú ý, Tiếp theo) | ☐ | ☐ | ☐ theo hồ sơ | ☐ |
-| Lịch: tháng, tuần, 3 ngày, ngày, dải 0h–6h | ☐ | ☐ | ☐ "Ngày trống" | ☐ |
-| Việc (mục thu gọn, vuốt xong/xoá) | ☐ | ☐ | ☐ | ☐ |
-| Hộp duyệt | ☐ | ☐ | ☐ "Đã xếp xong!" | ☐ |
-| Nhóm, chi tiết nhóm (giờ hẹn hợp nhất) | ☐ | ☐ | ☐ chưa có nhóm | ☐ |
-| Hẹn nhóm, trả lời, kết quả | ☐ | ☐ | ☐ không có gợi ý | ☐ mã hết hạn |
-| Bây giờ làm gì, kế hoạch tuần, ôn thi | ☐ | ☐ | ☐ | ☐ |
-| Cài đặt và các trang con | ☐ | ☐ | — | ☐ |
+| Onboarding 2 trang | ☐ | ☐ | — | ☐ từ chối quyền Lịch |
+| Hôm nay (xung đột, kế tiếp, từ ảnh, đếm ngược, nhắc rủ, khoảnh khắc, tuần nhẹ/nặng, streak) | ☐ | ☐ | ☐ "Hôm nay thong thả nha" | ☐ |
+| Bảng Đang đọc | ☐ | ☐ | ☐ không đọc ra mục nào | ☐ ảnh lỗi |
+| Hộp duyệt | ☐ | ☐ | ☐ "Đã xếp xong" | ☐ |
+| Ảnh gốc, bảng ca | ☐ | ☐ | — | ☐ OCR lỗi, chữ thô |
+| Đối chiếu thay đổi | ☐ | ☐ | ☐ không khớp buổi nào | ☐ |
+| Lịch: tuần, ngày, tháng (tường ảnh) | ☐ | ☐ | ☐ "Ngày trống" | ☐ |
+| Chi tiết sự kiện (đếm ngược, âm lịch, khoảnh khắc, nhắn nhanh) | ☐ | ☐ | — | ☐ |
+| Nhóm, chi tiết nhóm | ☐ | ☐ | ☐ chưa có nhóm | ☐ |
+| Hỏi giờ, trả lời, kết quả, Hỏi nhanh | ☐ | ☐ | ☐ chưa ai trả lời | ☐ mã hết hạn |
+| Giờ rảnh và mức chia sẻ | ☐ | ☐ | ☐ mức chỉ trả lời thì ẩn bản đồ | ☐ mã đã thu hồi |
+| Thẻ lịch tuần | ☐ | ☐ | — | ☐ không mở được bảng Chia sẻ |
+| Cài đặt, Lịch nhớ, Kiểm tra OCR | ☐ | ☐ | — | ☐ |
 
 `test/screens_smoke_test.dart` mở mọi màn với dữ liệu mẫu và font thật để bắt lỗi dựng giao diện; vẫn cần xem bằng mắt trên điện thoại.

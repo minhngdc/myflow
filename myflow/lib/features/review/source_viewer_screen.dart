@@ -115,7 +115,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
           title: e.title,
           subtitle: e.weekly
               ? 'Lặp hằng tuần · ${weekdayName(e.start)} ${hm(e.start)}'
-              : '${weekdayName(e.start)} ${dm(e.start)} ${hm(e.start)}',
+              : '${e.isDeadline ? 'Hạn ' : ''}${weekdayName(e.start)} ${dm(e.start)} ${hm(e.start)}',
           chevron: true,
           onTap: () => pushScreen(context, EventDetailScreen(eventId: e.id)),
         ),
@@ -126,12 +126,6 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
           subtitle: 'Dòng ngoại lệ đã ghi',
           chevron: true,
           onTap: () => pushScreen(context, EventDetailScreen(eventId: x.eventId)),
-        ),
-      for (final t in data.tasks.where((t) => t.sourceId == src.id))
-        ListRow(
-          lead: const LeadIcon(LucideIcons.clipboardList, tone: Tone.deadline),
-          title: t.title,
-          subtitle: t.due == null ? 'Việc' : 'Hạn ${weekdayName(t.due!)} ${dm(t.due!)} ${hm(t.due!)}',
         ),
       for (final x in _extractions.where((x) => x.state == 'pending'))
         ListRow(

@@ -1,0 +1,34 @@
+file,nguon,anh_goc,mo_ta_ngan,nhom_noi_dung,split,ghi_chu
+tkb_01.png,claude_dung_lai,thay tkb_01 cũ và ảnh #13 đợt 2,TKB HK1 2026-2027 sinh viên lớp Kinh tế 1A (lưới tiết x thứ),the-gioi-K46,dev,lịch chuẩn để đối chiếu các thông báo K46; họ tên đã che
+tkb_02.png,claude_them,ảnh bổ sung,TKB dạng danh sách theo ngày của sinh viên trường khác (tiết 45 phút),the-gioi-B,test,độc lập với K46; dùng để thử bố cục khác
+exam_01.png,claude_dung_lai,nửa trái ảnh #11 đợt 2,Lịch thi giữa kỳ HK1 dạng bảng (6 môn),lich-thi-K46,dev,họ tên và SBD đã che; thứ-ngày đã sửa đúng
+exam_02.png,claude_them,ảnh bổ sung,"Cô gửi lịch thi giữa kỳ dạng tin nhắn văn bản (viết tắt T6 T7 và DN, không ghi năm)",lich-thi-K46,test,cùng dữ liệu exam_01 nhưng bố cục khác
+exam_03.png,claude_them,ảnh bổ sung,Thông báo đổi giờ và phòng thi Marketing căn bản,lich-thi-K46,dev,đổi lịch của dòng Marketing trong exam_01
+change_01.png,nhom,ảnh #1 đợt 2,K46: Kinh tế lượng 12/10 tiết 4-6 đổi phòng B1-305 sang B2-403,KTL-12/10,dev,
+change_02.png,claude_dung_lai,thay ảnh #2 đợt 2,K46: Phân tích dữ liệu thứ Sáu 23/10 đổi giờ học (13:00 sang 07:00),,test,kịch bản đổi giờ
+change_03.png,nhom,change_03,K46: Kinh tế lượng 12/10 đổi phòng và tin nhiễu hẹn cafe,KTL-12/10,dev,
+change_04.png,claude_dung_lai,thay change_04 cũ,K46: Marketing nghỉ thứ Tư 21/10 và học bù thứ Bảy 24/10,,dev,kịch bản nghỉ và học bù
+change_05.png,claude_dung_lai,thay change_05 cũ,K46: Tài chính doanh nghiệp dời từ thứ Ba 27/10 sang thứ Năm 29/10,,dev,kịch bản dời ngày
+change_06.png,claude_dung_lai,thay ảnh #3 đợt 2,K46: Xác suất thống kê dời từ thứ Năm 29/10 sang thứ Bảy 31/10 (tin tách nhiều bong bóng),,dev,cùng ngày poster_event_02
+change_07.png,nhom,ảnh #4 đợt 2,K46: Quản trị học 02/11 đổi phòng C2-204 rồi đính chính thành C2-205,,test,kịch bản đính chính
+change_08.png,claude_dung_lai,thay change_08 cũ,K46: lớp trưởng cập nhật lịch tuần sau (3 mục),KTL-12/10,dev,
+change_09.png,nhom,change_09,K46: Update lịch dùng viết tắt KT lượng và Marketing CB,KTL-12/10,dev,change_10 trùng hoàn toàn đã xóa
+change_11.png,claude_dung_lai,thay change_11 cũ,K46: cô gửi ảnh đính kèm thông báo thay đổi lịch học,KTL-12/10,dev,
+change_12.png,claude_dung_lai,thay change_12 cũ,Team 5 PTDL: cô gia hạn deadline project từ 20/10 sang 22/10 23:59,team5-PTDL,test,
+change_13.png,claude_dung_lai,thay ảnh #8 đợt 2,Team 5 PTDL: chat dài nhiều nhiễu và ngày tương đối (mai),team5-PTDL,test,có ngày neo Thứ Sáu 16/10/2026
+change_14.png,nhom,change_14,Team 5 KTL: chốt họp thứ Bảy 24/10 16:00 phòng C2-203,,dev,
+change_15.png,nhom,change_15,Team 5 KTL: họp 14/10 đổi giờ và đổi phòng,,dev,
+deadline_01.png,claude_dung_lai,thay ảnh #5 đợt 2,Team 5 PTDL: nhắc deadline từng phần và hạn nộp chung 20/10,team5-PTDL,test,
+deadline_02.png,claude_dung_lai,thay ảnh #6 đợt 2,LMS web: danh sách 3 bài tập cần nộp,LMS-bai-tap,dev,
+deadline_03.png,nhom,ảnh #7 đợt 2,LMS: popup nhắc hạn nộp Bài thực hành Python số 3,LMS-bai-tap,dev,
+deadline_04.png,nhom,deadline_04,Team 5 PTDL: hạn nội bộ phần xử lý dữ liệu dời 18/10 sang 19/10,team5-PTDL,test,
+deadline_05.png,nhom,deadline_05,LMS: Quản trị học Bài tập tuần 5 hạn 25/10 23:59,,dev,
+deadline_06.png,nhom,ảnh #9 đợt 2 (ảnh #10 trùng đã xóa),LMS di động: Xác suất thống kê Bài tập chương 5 hạn 30/10 22:00,,test,
+deadline_07.png,nhom_cat,nửa phải ảnh #11 đợt 2,LMS di động: Kinh tế lượng Bài tập nhóm 2 hạn 18/10 23:59,LMS-bai-tap,dev,cắt từ ảnh ghép
+poster_event_01.png,nhom,poster_event_01,Poster Workshop Phân tích dữ liệu cho sinh viên 17/10,poster-workshop,dev,
+poster_event_02.png,nhom,poster_event_02,Poster cuộc thi Phân tích dữ liệu 2026 vòng sơ loại 31/10,,test,
+poster_event_03.png,nhom,ảnh #12 đợt 2,Ảnh chụp poster Workshop Phân tích dữ liệu trên bảng tin,poster-workshop,dev,ảnh chụp thật; cùng sự kiện poster_event_01
+shift_change_01.png,nhom,shift_change_01,Chat ca làm (6 thành viên): đổi ca S với ca C ngày mai,,dev,
+shift_change_02.png,nhom,shift_change_02,Chat ca làm (8 thành viên): thứ Bảy ca C thiếu người,,test,
+shift_change_03.png,nhom,shift_change_03,Chat ca làm: bảng phân ca nằm trong chat và đổi ca thứ Tư,roster-tuan-12/10,dev,tên trong chat không khớp tên trong bảng
+shift_schedule.png,nhom,shift_schedule,Bảng phân ca tuần 12/10-18/10 (ảnh riêng),roster-tuan-12/10,dev,
