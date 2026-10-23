@@ -1,0 +1,11 @@
+id,nhom,anh_a,muc_a,ngay_a,anh_b,muc_b,ngay_b,ky_vong,ghi_chu
+D2-01,D2_trung_gio,exam_04.png,Kinh tế lượng,2026-10-17,appointment_01.png,Khám răng,2026-10-17,trung,thi 08:00-09:30 đè khám răng 07:30-09:00 (đoạn 08:00-09:00); đúng cảnh báo trong demo
+D2-02,D2_trung_gio,exam_04.png,Kinh tế lượng,2026-10-17,shift_schedule_02.png,hàng 3@T7,2026-10-17,trung,thi 08:00-09:30 nằm trong ca S 07:00-11:00 của người dùng demo (hàng 3)
+D2-03,D2_trung_gio,appointment_02.png,Khám bệnh,2026-10-30,tkb_01.png,Phân tích dữ liệu,2026-10-30,trung,hẹn khám 14:30-15:00 rơi vào buổi học lặp hằng tuần thứ Sáu 13:00-16:15 (hẹn đè lớp)
+D2-04,D2_khong_trung,shift_schedule_02.png,hàng 3@CN,2026-10-18,invite_02.png,Sinh nhật,2026-10-18,khong_trung,ca C 13:00-17:00 và tiệc 18:00-21:00 sát nhau nhưng không giao nhau (đối chứng: không được báo trùng)
+D2-05,D2_khong_trung,exam_04.png,Quản trị học,2026-10-24,exam_04.png,Marketing căn bản,2026-10-24,khong_trung,hai kỳ thi cùng ngày 08:00-09:30 và 13:00-14:30 (đối chứng)
+D2-06,D2_nguon_mau_thuan,change_18.png,Marketing căn bản|C2-206,2026-10-28,change_18.png,Marketing căn bản|C2-208,2026-10-28,mau_thuan_nguon,hai nguồn nói hai phòng khác nhau cho cùng buổi: cảnh báo và hỏi người dùng; không tự ghi đè
+D1-01,D1_sua_dung_buoi,tkb_03.png,Kinh tế lượng,,change_16.png,Kinh tế lượng,,ghi_ngoai_le,event_exceptions: (KTL 2026-10-15 move phòng B2-402) (KTL 2026-10-22 cancel) (KTL 2026-10-25 extra 07:10-09:30 N2-201); không tạo sự kiện mới cho thông báo đổi phòng
+D1-02,D1_khong_du_do_tin_cay,tkb_01.png,Quản trị học|Kinh tế lượng,,change_17.png,Không nêu môn,,hoi_nguoi_dung,thứ Hai 26/10 có hai môn (Quản trị học và Kinh tế lượng) và tin không nêu môn: điểm khớp dưới ngưỡng nên hỏi người dùng chọn
+D1-03,D1_ngay_tuong_doi,tkb_01.png,Xác suất thống kê|Phân tích dữ liệu,,change_19.png,mai và mốt,,ghi_ngoai_le,anchor_at=2026-10-21 21:06: mai=22/10 (Xác suất thống kê đổi sang tiết 4-5) và mốt=23/10 (Phân tích dữ liệu 07:00; đã có từ change_02 nên không tạo ngoại lệ trùng)
+D1-04,D1_o_thieu_tiet,tkb_03.png,Tài chính doanh nghiệp,,,,,hoi_nguoi_dung,ô Thứ 3 buổi Sáng không ghi tiết: đưa vào hộp duyệt với độ tin cậy thấp thay vì đoán tiết

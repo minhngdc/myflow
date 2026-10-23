@@ -8,7 +8,7 @@ class AppDb {
   AppDb._(this.db);
   final Database db;
 
-  static const int version = 4;
+  static const int version = 5;
 
   static Future<AppDb> open({String? path}) async {
     final db = await openDatabase(
@@ -31,12 +31,17 @@ class AppDb {
           }
         }
         if (from < 4) await _upgradeToV4(db);
+        if (from < 5) {
+          for (final s in _upgradeV5) {
+            await db.execute(s);
+          }
+        }
       },
     );
     return AppDb._(db);
   }
 
-  /// Schema hiện tại (bản 4), dùng khi cài mới.
+  /// Schema hiện tại (bản 5), dùng khi cài mới.
   static const List<String> schema = [
     '''CREATE TABLE sources(
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, uri TEXT, anchor_at INTEGER NOT NULL,
@@ -49,7 +54,7 @@ class AppDb {
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, location TEXT,
       start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, weekly INTEGER NOT NULL DEFAULT 0,
       until_at INTEGER, source_id TEXT, team_id TEXT, is_private INTEGER NOT NULL DEFAULT 0,
-      lunar INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0)''',
+      lunar INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, place TEXT)''',
     'CREATE INDEX idx_events_start ON events(start_at)',
     '''CREATE TABLE event_exceptions(
       id TEXT PRIMARY KEY, event_id TEXT NOT NULL, original_date INTEGER NOT NULL, action TEXT NOT NULL,
@@ -78,6 +83,20 @@ class AppDb {
       id TEXT PRIMARY KEY, event_id TEXT, day INTEGER NOT NULL, photo_uri TEXT, emoji TEXT, note TEXT,
       created_at INTEGER NOT NULL)''',
     'CREATE INDEX idx_moments_day ON moments(day)',
+    ..._weekLabels,
+  ];
+
+  /// Nhãn tự báo "tuần này đúng là vậy không?" (mục 10K2): chỉ trên máy, để chỉnh ngưỡng và đo độ khớp κ.
+  static const List<String> _weekLabels = [
+    '''CREATE TABLE week_labels(
+      week TEXT PRIMARY KEY, app_state TEXT NOT NULL, user_label TEXT NOT NULL,
+      theta_before REAL NOT NULL, theta_after REAL NOT NULL, created_at INTEGER NOT NULL)''',
+  ];
+
+  /// Bản 5 (vòng 10–11): điểm đến của chuyến đi, nhãn tuần.
+  static const List<String> _upgradeV5 = [
+    'ALTER TABLE events ADD COLUMN place TEXT',
+    ..._weekLabels,
   ];
 
   static const List<String> _upgradeV2 = [
@@ -174,5 +193,6 @@ class AppDb {
     'ask_options',
     'external_busy',
     'moments',
+    'week_labels',
   ];
 }

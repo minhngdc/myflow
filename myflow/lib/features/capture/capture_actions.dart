@@ -49,6 +49,8 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                     () => pickAndCapture(context, ref)),
                 item(LucideIcons.keyboard, Tone.event, 'Gõ nhanh', '“mai 7h tối họp nhóm ở thư viện”',
                     () => showQuickAddSheet(context, ref)),
+                item(LucideIcons.mic, Tone.group, 'Nói nhanh', 'Nói một câu có ngày giờ · giữ nút Chụp cũng được',
+                    () => showQuickAddSheet(context, ref, voice: true)),
                 item(LucideIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
                 item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',

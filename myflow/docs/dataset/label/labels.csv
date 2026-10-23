@@ -1,0 +1,163 @@
+file,loai,mon_hoac_tieu_de,thu,tiet_hoac_gio,phong,han,split,ghi_chu
+tkb_01.png,timetable,Quản trị học,2,tiết 1-3,A3-401,,dev,tuan=1-15; gio=07:00-12:00; bang_tiet=1:07:00-08:30 2:08:45-10:15 3:10:30-12:00 4:13:00-14:30 5:14:45-16:15 6:16:30-18:00 7:18:15-19:45 8:20:00-21:30; họ tên đã che
+tkb_01.png,timetable,Kinh tế lượng,2,tiết 4-6,B1-305,,dev,tuan=1-15; gio=13:00-18:00
+tkb_01.png,timetable,Tiếng Anh 2,3,tiết 1-2,C2-301,,dev,tuan=1-15; gio=07:00-10:15
+tkb_01.png,timetable,Tài chính doanh nghiệp,3,tiết 4-6,B2-402,,dev,tuan=1-15; gio=13:00-18:00; chu_trong_anh=Tài chính DN
+tkb_01.png,timetable,Marketing căn bản,4,tiết 1-3,C2-204,,dev,tuan=1-15; gio=07:00-12:00
+tkb_01.png,timetable,Xác suất thống kê,5,tiết 2-3,A3-401,,dev,tuan=1-15; gio=08:45-12:00
+tkb_01.png,timetable,Phân tích dữ liệu,6,tiết 4-5,C1-201,,dev,tuan=1-15; gio=13:00-16:15
+tkb_02.png,timetable,Kinh tế vi mô,2,tiết 1-3,B1-201,,test,tuan=1-15; gio=07:00-09:25; trường khác tkb_01 (Đại học Kinh doanh B); bố cục danh sách theo ngày; tiết 45 phút; họ tên đã che
+tkb_02.png,timetable,Toán cao cấp,3,tiết 7-9,A2-305,,test,tuan=1-15; gio=12:30-14:55
+tkb_02.png,timetable,Pháp luật đại cương,4,tiết 4-6,B2-101,,test,tuan=1-15; gio=09:35-12:00
+tkb_02.png,timetable,Tiếng Anh 2,5,tiết 1-2,C2-302,,test,tuan=1-15; gio=07:00-08:35
+tkb_02.png,timetable,Lịch sử Đảng Cộng sản Việt Nam,6,tiết 7-8,A1-204,,test,tuan=1-15; gio=12:30-14:05
+tkb_02.png,timetable,Nguyên lý thống kê,7,tiết 1-3,B1-203,,test,tuan=1-15; gio=07:00-09:25
+exam_01.png,exam,Kinh tế lượng,6,07:30,A1-302,,dev,ngay=2026-11-06; ca=Ca 1; họ tên và SBD đã che; tiêu đề LỊCH THI GIỮA KỲ HK1 2026-2027
+exam_01.png,exam,Xác suất thống kê,7,07:30,B1-305,,dev,ngay=2026-11-07; ca=Ca 1
+exam_01.png,exam,Marketing căn bản,5,13:00,B2-405,,dev,ngay=2026-11-12; ca=Ca 3
+exam_01.png,exam,Quản trị học,6,09:45,A3-401,,dev,ngay=2026-11-13; ca=Ca 2
+exam_01.png,exam,Tài chính doanh nghiệp,7,13:00,C1-207,,dev,ngay=2026-11-14; ca=Ca 3
+exam_01.png,exam,Phân tích dữ liệu,7,15:30,C2-204,,dev,ngay=2026-11-14; ca=Ca 4
+exam_02.png,exam,Kinh tế lượng,6,07:30,A1-302,,test,ngay=2026-11-06; dòng chỉ ghi T6 dd/mm không ghi năm (suy từ HK1 2026-2027); nguon=tin nhắn của cô trong nhóm lớp; nhiễu=dòng nhắc mang thẻ sinh viên và đến trước 15 phút
+exam_02.png,exam,Xác suất thống kê,7,07:30,B1-305,,test,ngay=2026-11-07; dòng chỉ ghi T7 dd/mm không ghi năm (suy từ HK1 2026-2027)
+exam_02.png,exam,Marketing căn bản,5,13:00,B2-405,,test,ngay=2026-11-12; dòng chỉ ghi T5 dd/mm không ghi năm (suy từ HK1 2026-2027)
+exam_02.png,exam,Quản trị học,6,09:45,A3-401,,test,ngay=2026-11-13; dòng chỉ ghi T6 dd/mm không ghi năm (suy từ HK1 2026-2027)
+exam_02.png,exam,Tài chính doanh nghiệp,7,13:00,C1-207,,test,ngay=2026-11-14; dòng chỉ ghi T7 dd/mm không ghi năm (suy từ HK1 2026-2027); chu_trong_anh=Tài chính DN
+exam_02.png,exam,Phân tích dữ liệu,7,15:30,C2-204,,test,ngay=2026-11-14; dòng chỉ ghi T7 dd/mm không ghi năm (suy từ HK1 2026-2027)
+exam_03.png,exam,Marketing căn bản,5,15:30,B2-406,,dev,hanh_dong=doi_gio_phong_thi; ngay=2026-11-12; gio_cu=13:00 (Ca 3); gio_moi=15:30 (Ca 4); phong_cu=B2-405; đổi lịch của dòng Marketing trong exam_01 và exam_02
+change_01.png,change,Kinh tế lượng,2,tiết 4-6,B2-403,,dev,hanh_dong=doi_phong; ngay=2026-10-12; phong_cu=B1-305; giờ học giữ nguyên; đăng 09:45 cùng ngày; cùng nội dung change_03 và change_09
+change_02.png,change,Phân tích dữ liệu,6,07:00-10:15,C1-201,,test,hanh_dong=doi_gio; ngay=2026-10-23; gio_cu=13:00-16:15 (tiết 4-5); phòng và thông tin khác giữ nguyên
+change_03.png,change,Kinh tế lượng,2,tiết 4-6,B2-403,,dev,hanh_dong=doi_phong; ngay=2026-10-12; phong_cu=B1-305; giờ học giữ nguyên; nhiễu=hẹn cafe 16h không phải lịch học
+change_04.png,change,Marketing căn bản,4,,,,dev,hanh_dong=nghi; ngay=2026-10-21
+change_04.png,change,Marketing căn bản,7,07:30-09:45,C1-205,,dev,hanh_dong=hoc_bu; ngay=2026-10-24; bù cho buổi nghỉ 21/10
+change_05.png,change,Tài chính doanh nghiệp,5,tiết 4-6,B2-402,,dev,hanh_dong=doi_ngay; ngay_cu=2026-10-27 (Thứ 3); ngay_moi=2026-10-29 (Thứ 5); gio=13:00-18:00 giữ nguyên; phòng giữ nguyên
+change_06.png,change,Xác suất thống kê,7,08:45-12:00,A3-401,,dev,hanh_dong=doi_ngay; ngay_cu=2026-10-29 (Thứ 5); ngay_moi=2026-10-31 (Thứ 7); giờ và phòng giữ nguyên; tin tách thành 3 bong bóng liên tiếp; luu_y=cùng ngày poster_event_02 (08:30)
+change_07.png,change,Quản trị học,2,,C2-205,,test,hanh_dong=doi_phong; ngay=2026-11-02 (thứ suy từ ngày); phong_cu=A3-401 (theo tkb_01); dinh_chinh=thông báo đầu ghi C2-204 rồi cô đính chính thành C2-205; chỉ lấy C2-205; chu_trong_anh=khổng (lỗi gõ của không)
+change_08.png,change,Kinh tế lượng,2,tiết 4-6,B2-403,,dev,hanh_dong=doi_phong; ngay=2026-10-12; phong_cu=B1-305; tin lớp trưởng cập nhật lịch tuần sau
+change_08.png,change,Marketing căn bản,4,tiết 1-3,C2-205,,dev,hanh_dong=doi_phong; ngay=2026-10-14; phong_cu=C2-204
+change_08.png,change,Phân tích dữ liệu,6,tiết 4-5,C1-201,,dev,hanh_dong=giu_nguyen; ngay=2026-10-16
+change_09.png,change,Kinh tế lượng,2,tiết 4-6,B2-403,,dev,hanh_dong=doi_phong; ngay=2026-10-12; phong_cu=B1-305; chu_trong_anh=KT lượng; giờ học giữ nguyên
+change_09.png,change,Marketing căn bản,4,tiết 1-3,C2-205,,dev,hanh_dong=doi_phong; ngay=2026-10-14; phong_cu=C2-204; chu_trong_anh=Marketing CB
+change_11.png,change,Kinh tế lượng,2,13:00-18:00,B2-403,,dev,hanh_dong=doi_phong; ngay=2026-10-12; phong_cu=B1-305; thông báo nằm trong ảnh đính kèm thongbao_lichhoc.png trong chat
+change_12.png,change,Project Phân tích dữ liệu,,,,2026-10-22 23:59,test,hanh_dong=doi_han; han_chinh; han_cu=2026-10-20 23:59; cô gia hạn và báo trên LMS (theo hội thoại)
+change_12.png,change,Project Phân tích dữ liệu - phần cá nhân gửi nhóm trưởng,,,,2026-10-20,test,hanh_dong=doi_han; han_noi_bo; chỉ ghi trước tối 20/10 không có giờ; han_cu=theo hạn từng phần đã nhắc (18/10 hoặc 19/10 xem deadline_01)
+change_13.png,change,Họp nhóm Project Phân tích dữ liệu,7,19:30,thư viện tầng 3,,test,ngay=2026-10-17 (suy từ chữ mai và tiêu đề ngày Thứ Sáu 16/10/2026); nhiễu=link tài liệu và hỏi dataset
+change_13.png,change,Project Phân tích dữ liệu - phần xử lý dữ liệu,,,,2026-10-19,test,han_noi_bo; khớp deadline_04 (dời từ 18/10 sang 19/10)
+change_13.png,change,Project Phân tích dữ liệu - phần biểu đồ,,,,2026-10-19,test,han_noi_bo; khớp deadline_01
+change_13.png,change,Project Phân tích dữ liệu - phần thu thập dữ liệu,,,,2026-10-18,test,han_noi_bo; khớp deadline_01
+change_14.png,change,Họp nhóm Project Kinh tế lượng,7,16:00,C2-203,,dev,hanh_dong=chot_hop; ngay=2026-10-24 (suy ra từ thứ Bảy 24/10); ban_dau=14:00 thư viện tầng 2; đã đổi giờ và nơi trong hội thoại
+change_15.png,change,Họp nhóm Project Kinh tế lượng,4,19:00,C2-204,,dev,hanh_dong=chot_hop; ngay=2026-10-14 (suy ra từ thứ Tư 14/10); ban_dau=18:00 B1-205; đã đổi giờ rồi đổi phòng vì B1-205 có lớp
+deadline_01.png,deadline,Project Phân tích dữ liệu - phần thu thập dữ liệu,,,,2026-10-18,test,han_noi_bo
+deadline_01.png,deadline,Project Phân tích dữ liệu - phần xử lý dữ liệu,,,,2026-10-18,test,han_noi_bo; sau đó dời sang 19/10 (deadline_04)
+deadline_01.png,deadline,Project Phân tích dữ liệu - phần biểu đồ,,,,2026-10-19,test,han_noi_bo
+deadline_01.png,deadline,Project Phân tích dữ liệu - phần viết báo cáo,,,,2026-10-19,test,han_noi_bo
+deadline_01.png,deadline,Project Phân tích dữ liệu - nộp bài chung,,,,2026-10-20 23:59,test,han_chinh; sau đó gia hạn sang 22/10 23:59 (change_12)
+deadline_02.png,deadline,Kinh tế lượng - Bài tập nhóm 2 - Phân tích hồi quy,,,,2026-10-18 23:59,dev,han_chinh; trang_thai=Chưa nộp; khớp deadline_07
+deadline_02.png,deadline,Phân tích dữ liệu - Bài thực hành Python số 3,,,,2026-10-21 23:59,dev,han_chinh; trang_thai=Chưa nộp; khớp deadline_03
+deadline_02.png,deadline,Marketing căn bản - Bài cá nhân 1,,,,2026-10-22 23:59,dev,han_chinh; trang_thai=Đã mở
+deadline_03.png,deadline,Phân tích dữ liệu - Bài thực hành Python số 3,,,,2026-10-21 23:59,dev,han_chinh; đăng 2026-10-19 10:24; còn 2 ngày để nộp; hình thức upload file .ipynb lên LMS; popup nhắc hạn trên trang chủ
+deadline_04.png,deadline,Project Phân tích dữ liệu - phần xử lý dữ liệu,,,,2026-10-19,test,han_noi_bo; han_cu=2026-10-18; chỉ phần này đổi; các phần khác giữ hạn cũ
+deadline_04.png,deadline,Project Phân tích dữ liệu - phần biểu đồ,,,,2026-10-19,test,han_noi_bo; han giữ nguyên (khớp deadline_01); người gửi xác nhận vẫn gửi trước 19/10
+deadline_05.png,deadline,Quản trị học - Bài tập tuần 5,,,,2026-10-25 23:59,dev,han_chinh; đăng LMS 2026-10-10 09:15; 25/10 là Chủ nhật
+deadline_06.png,deadline,Xác suất thống kê - Bài tập chương 5,,,,2026-10-30 22:00,test,han_chinh; đăng LMS 2026-10-15 10:24; hình thức nộp trực tuyến; có file đính kèm Hướng dẫn nộp bài.pdf; giờ hạn 22:00 không phải 23:59
+deadline_07.png,deadline,Kinh tế lượng - Bài tập nhóm 2 - Phân tích hồi quy,,,,2026-10-18 23:59,dev,han_chinh; đăng LMS 2026-10-14 10:24; nộp file PDF trên LMS; nộp trễ bị trừ điểm; ảnh cắt từ ảnh ghép; có file đính kèm Hướng dẫn làm bài.pdf
+poster_event_01.png,poster_event,Workshop Phân tích dữ liệu cho sinh viên,7,09:00-11:30,B2-301,,dev,ngay=2026-10-17; địa điểm ghi Hội trường B2-301; đối tượng sinh viên năm 1-4
+poster_event_01.png,poster_event,Workshop Phân tích dữ liệu cho sinh viên - Đăng ký,,,,2026-10-15 23:59,dev,han_dang_ky; đăng ký trực tuyến qua cổng sự kiện
+poster_event_02.png,poster_event,Cuộc thi Phân tích dữ liệu 2026 - Vòng sơ loại,7,08:30,B2-301,,test,ngay=2026-10-31; địa điểm ghi Phòng máy B2-301; đối tượng sinh viên tất cả các ngành; có mã QR đăng ký
+poster_event_02.png,poster_event,Cuộc thi Phân tích dữ liệu 2026 - Đăng ký,,,,2026-10-27 23:59,test,han_dang_ky; đăng ký bằng quét mã QR
+poster_event_03.png,poster_event,Workshop Phân tích dữ liệu,7,09:00-11:30,B2-301,,dev,ngay=2026-10-17 (thu suy từ ngày; ảnh không ghi thứ); địa điểm ghi Hội trường B2-301; đối tượng sinh viên năm 1-4; ảnh chụp thật trên bảng tin; nghiêng; nền tối; cùng sự kiện poster_event_01
+poster_event_03.png,poster_event,Workshop Phân tích dữ liệu - Đăng ký,,,,2026-10-15 23:59,dev,han_dang_ky; ghi Trước 15/10/2026 - 23:59; có mã QR và nút ĐĂNG KÝ THAM GIA
+shift_change_01.png,shift_change,Đổi ca - người xin đổi,,ca S 07:00-15:00,,,dev,hanh_dong=doi_ca; truoc=ca C 13:00-21:00; ngay=mai (ảnh không có mốc ngày); nhiễu=kiểm tra thẻ nhân viên; dọn quầy 3 lúc 16h
+shift_change_01.png,shift_change,Đổi ca - đồng nghiệp nhận,,ca C 13:00-21:00,,,dev,hanh_dong=doi_ca; truoc=ca S 07:00-15:00; ngay=mai; có thẻ Cập nhật lịch ca xác nhận sau khi đổi
+shift_change_02.png,shift_change,Ca C thiếu người,7,ca C 13:00-21:00,,,test,hanh_dong=nhan_ca_trong; ngay_suy_ra=2026-10-17 (nhóm Ca làm tuần 12/10); quản lý chốt 1 người nhận; có 2 người xin nhận và 1 người từ chối; người còn lại giữ ca S như lịch
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 1,,T2:S T3:S T4:C T5:C T6:T T7:OFF CN:S,,,dev,ma_ca: S=sáng C=chiều T=tối OFF=nghỉ; bảng nằm trong ảnh chat; tên nhân viên không đưa vào nhãn
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 2,,T2:C T3:C T4:C T5:T T6:T T7:S CN:S,,,dev,bảng nằm trong ảnh chat
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 3,,T2:T T3:T T4:S T5:S T6:C T7:C CN:OFF,,,dev,bảng nằm trong ảnh chat
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 4,,T2:S T3:C T4:T T5:T T6:S T7:C CN:C,,,dev,bảng nằm trong ảnh chat
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 5,,T2:C T3:T T4:T T5:C T6:C T7:T CN:S,,,dev,bảng nằm trong ảnh chat
+shift_change_03.png,shift_change,Lịch phân ca tuần 12/10-18/10/2026 - hàng 6,,T2:OFF T3:S T4:C T5:C T6:T T7:T CN:OFF,,,dev,bảng nằm trong ảnh chat
+shift_change_03.png,shift_change,Đổi ca Thứ Tư,4,ca S <-> ca C,,,dev,hanh_dong=doi_ca; ngay=2026-10-14 (tuần 12/10); quản lý ghi Đã cập nhật; tên trong chat không khớp tên trong bảng; tin nhắn đổi ca bị lặp trong ảnh; nhiễu=hỏi đồng phục và giờ đóng cửa
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 1,,T2:S T3:S T4:C T5:C T6:T T7:OFF CN:S,,,dev,ma_ca: S=sáng C=chiều T=tối OFF=nghỉ; ảnh riêng của bảng; trùng nội dung shift_change_03.png
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 2,,T2:C T3:C T4:C T5:T T6:T T7:S CN:S,,,dev,ảnh riêng của bảng
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 3,,T2:T T3:T T4:S T5:S T6:C T7:C CN:OFF,,,dev,ảnh riêng của bảng
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 4,,T2:S T3:C T4:T T5:T T6:S T7:C CN:C,,,dev,ảnh riêng của bảng
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 5,,T2:C T3:T T4:T T5:C T6:C T7:T CN:S,,,dev,ảnh riêng của bảng
+shift_schedule.png,shift_schedule,Lịch phân ca tuần 12/10-18/10/2026 - hàng 6,,T2:OFF T3:S T4:C T5:C T6:T T7:T CN:OFF,,,dev,ảnh riêng của bảng
+tkb_03.png,timetable,Quản trị học,2,tiết 1-3,B1-201,,dev,tuan=08/09/2026-03/01/2027; gio=07:10-09:30; bang_tiet=1-3:07:10-09:30 4-6:09:45-12:00 7-9:12:45-15:05 10-12:15:20-17:40; bố cục lưới Sáng/Chiều/Tối x Thứ; the_gioi=D (khớp prototype); họ tên đã che
+tkb_03.png,timetable,Tiếng Anh thương mại,2,tiết 7-9,N2-105,,dev,tuan=08/09/2026-03/01/2027; gio=12:45-15:05
+tkb_03.png,timetable,Tài chính doanh nghiệp,3,,B1-305,,dev,thieu=tiet; buoi=Sáng (ô không ghi tiết nên có thể là tiết 1-3 hoặc 4-6); ky_vong_app=do_tin_cay_thap_dua_vao_hop_duyet; tiet_that=4-6 (biết từ dữ liệu demo và không có trong ảnh); chu_trong_anh=Tài chính DN
+tkb_03.png,timetable,Marketing căn bản,4,tiết 1-3,N2-201,,dev,tuan=08/09/2026-03/01/2027; gio=07:10-09:30
+tkb_03.png,timetable,Kinh tế lượng,5,tiết 7-9,B1-305,,dev,tuan=08/09/2026-03/01/2027; gio=12:45-15:05; hai môn xếp dọc trong cùng một ô Thứ 5 buổi Chiều
+tkb_03.png,timetable,Kỹ năng thuyết trình,5,tiết 10-12,N2-105,,dev,tuan=08/09/2026-03/01/2027; gio=15:20-17:40; xếp dưới Kinh tế lượng trong cùng ô
+tkb_04.png,timetable,Nguyên lý kế toán,2,tiết 1-3,A2.101,,test,tuan=1-15 (07/09/2026-19/12/2026); gio=07:00-09:30; bang_tiet=1:07:00-07:50 2:07:50-08:40 3:08:40-09:30 4:09:45-10:35 5:10:35-11:25 6:11:25-12:15 7:13:00-13:50 8:13:50-14:40 9:14:40-15:30 10:15:45-16:35; bố cục bảng tính có ô gộp theo tiết; the_gioi=T (lớp QT47A)
+tkb_04.png,timetable,Tin học ứng dụng,2,tiết 7-9,Phòng máy 2,,test,tuan=1-15; gio=13:00-15:30
+tkb_04.png,timetable,Hành vi tổ chức,3,tiết 4-6,A2.103,,test,tuan=1-15; gio=09:45-12:15
+tkb_04.png,timetable,Luật kinh doanh,4,tiết 1-3,B3.204,,test,tuan=1-15; gio=07:00-09:30
+tkb_04.png,timetable,Giao tiếp kinh doanh,5,tiết 7-9,B3.101,,test,tuan=1-15; gio=13:00-15:30
+tkb_04.png,timetable,Hành vi tổ chức,6,tiết 1-2,A2.103,,test,tuan=1-15; gio=07:00-08:40; cùng môn với dòng thứ Ba nhưng khác tiết
+tkb_04.png,timetable,Giáo dục thể chất,7,tiết 1-3,Sân tập C,,test,tuan=1-15; gio=07:00-09:30; địa điểm là sân tập không phải phòng
+tkb_05.png,timetable,Giải tích 1,2,tiết 1-3,A1-301,,dev,tuan=1-15; gio=07:00-09:30; bang_tiet=1:07:00-07:50 2:07:50-08:40 3:08:40-09:30 4:09:40-10:30 5:12:30-13:20 6:13:20-14:10 7:14:10-15:00 8:15:10-16:00; ảnh chụp tờ giấy in (nghiêng nền gỗ); bố cục lưới Sáng/Chiều x Thứ; the_gioi=P (lớp KT25A)
+tkb_05.png,timetable,Tin học đại cương,3,tiết 6-8,P.máy 3,,dev,tuan=1-15; gio=13:20-16:00
+tkb_05.png,timetable,Triết học Mác-Lênin,4,tiết 1-3,A1-205,,dev,tuan=1-15; gio=07:00-09:30; chu_trong_anh=Triết học Mác–Lênin (dấu gạch dài)
+tkb_05.png,timetable,Tiếng Anh 1,5,tiết 5-6,C1-102,,dev,tuan=1-15; gio=12:30-14:10
+tkb_05.png,timetable,Giải tích 1,6,tiết 2-3,A1-301,,dev,tuan=1-15; gio=07:50-09:30; cùng môn với dòng thứ Hai nhưng khác tiết
+tkb_05.png,timetable,Giáo dục thể chất,7,tiết 1-3,Sân E,,dev,tuan=1-15; gio=07:00-09:30
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 1,,T2:S T3:S T4:- T5:C T6:T T7:- CN:-,,,dev,ma_ca: S=07:00-11:00 C=13:00-17:00 T=18:00-22:00 -=nghỉ; bố cục bảng tính tên x thứ có hàng ngày dd/mm; the_gioi=D (Quán Mây CN Q3 khớp prototype); tên nhân viên không đưa vào nhãn
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 2,,T2:T T3:- T4:S T5:S T6:- T7:C CN:C,,,dev,
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 3,,T2:- T3:T T4:T T5:- T6:- T7:S CN:C,,,dev,hang_demo=3 (người dùng chạm vào tên mình); T7 ca S 07:00-11:00 trùng exam_04 Kinh tế lượng 17/10 08:00-09:30 và appointment_01 Khám răng 17/10 07:30-09:00; CN ca C 13:00-17:00 không trùng invite_02
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 4,,T2:C T3:C T4:- T5:T T6:S T7:- CN:S,,,dev,
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 5,,T2:- T3:S T4:C T5:- T6:T T7:T CN:-,,,dev,
+shift_schedule_02.png,shift_schedule,Bảng ca Quán Mây CN Q3 tuần 12/10-18/10/2026 - hàng 6,,T2:T T3:- T4:- T5:S T6:C T7:C CN:T,,,dev,
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 1,,T2:07:00-11:00 T3:07:00-11:00 T4:OFF T5:13:00-17:00 T6:13:00-17:00 T7:OFF CN:07:00-11:00,,,test,giờ ghi sẵn trong ô (không dùng mã ca); bố cục poster có ngày dd/mm; ca sáng 7h-11h chiều 13h-17h tối 17h-22h; ô ghi 7h–11h nghĩa là 07:00-11:00; tên nhân viên không đưa vào nhãn
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 2,,T2:13:00-17:00 T3:OFF T4:17:00-22:00 T5:17:00-22:00 T6:OFF T7:13:00-17:00 CN:13:00-17:00,,,test,
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 3,,T2:OFF T3:17:00-22:00 T4:07:00-11:00 T5:OFF T6:07:00-11:00 T7:07:00-11:00 CN:OFF,,,test,
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 4,,T2:17:00-22:00 T3:13:00-17:00 T4:13:00-17:00 T5:07:00-11:00 T6:17:00-22:00 T7:OFF CN:17:00-22:00,,,test,
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 5,,T2:07:00-11:00 T3:OFF T4:17:00-22:00 T5:13:00-17:00 T6:07:00-11:00 T7:17:00-22:00 CN:OFF,,,test,
+shift_schedule_03.png,shift_schedule,Lịch làm việc tiệm cà phê tuần 19/10-25/10/2026 - hàng 6,,T2:OFF T3:07:00-11:00 T4:OFF T5:17:00-22:00 T6:13:00-17:00 T7:13:00-17:00 CN:07:00-11:00,,,test,
+shift_schedule_04.png,shift_schedule,Lịch trực phòng thực hành tuần 02/11-08/11/2026 - hàng 1,,T2:18:00-21:00 T5:18:00-21:00 CN:08:00-11:30,,,test,lịch trực (không phải ca làm); dấu X = có ca trực; ca tối 18:00-21:00 (T2-T6) ca sáng 08:00-11:30 (T7 và CN) ghi ở chú thích; ngày 02/11-08/11 ở tiêu đề cột; tên người trực không đưa vào nhãn
+shift_schedule_04.png,shift_schedule,Lịch trực phòng thực hành tuần 02/11-08/11/2026 - hàng 2,,T2:18:00-21:00 T6:18:00-21:00,,,test,
+shift_schedule_04.png,shift_schedule,Lịch trực phòng thực hành tuần 02/11-08/11/2026 - hàng 3,,T3:18:00-21:00 T6:18:00-21:00,,,test,
+shift_schedule_04.png,shift_schedule,Lịch trực phòng thực hành tuần 02/11-08/11/2026 - hàng 4,,T4:18:00-21:00 T7:08:00-11:30,,,test,
+shift_schedule_04.png,shift_schedule,Lịch trực phòng thực hành tuần 02/11-08/11/2026 - hàng 5,,T4:18:00-21:00 T7:08:00-11:30,,,test,
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 1,,T2:S T3:S T4:S T5:OFF T6:C T7:C CN:OFF,,,dev,ma_ca: S=06:00-14:00 C=14:00-22:00 Đ=22:00-06:00 ngày hôm sau (ca qua đêm tính cho ngày bắt đầu) OFF=nghỉ; ảnh chụp giấy dán (nghiêng nền gỗ) có nét dạ quang; tên nhân viên không đưa vào nhãn
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 2,,T2:C T3:C T4:OFF T5:S T6:S T7:OFF CN:Đ,,,dev,
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 3,,T2:Đ T3:Đ T4:Đ T5:OFF T6:OFF T7:S CN:S,,,dev,
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 4,,T2:OFF T3:S T4:C T5:C T6:C T7:OFF CN:S,,,dev,hang_demo=4 (hàng tô dạ quang vàng; người dùng chạm vào tên mình)
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 5,,T2:S T3:OFF T4:Đ T5:Đ T6:OFF T7:C CN:C,,,dev,
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 6,,T2:C T3:Đ T4:OFF T5:S T6:S T7:S CN:OFF,,,dev,
+shift_schedule_05.png,shift_schedule,Bảng phân ca cửa hàng 24h tuần 26/10-01/11/2026 - hàng 7,,T2:OFF T3:C T4:S T5:S T6:OFF T7:Đ CN:Đ,,,dev,
+exam_04.png,exam,Kinh tế lượng,7,08:00-09:30,A.116,,dev,ngay=2026-10-17; thông báo lịch thi giữa kỳ đăng 2026-10-05; the_gioi=D; họ tên và SBD đã che; xung_dot_voi=appointment_01 (Khám răng 07:30-09:00) và shift_schedule_02 hàng 3 (ca S T7)
+exam_04.png,exam,Quản trị học,7,08:00-09:30,A.116,,dev,ngay=2026-10-24
+exam_04.png,exam,Marketing căn bản,7,13:00-14:30,A.204,,dev,ngay=2026-10-24
+exam_05.png,exam,Nguyên lý kế toán,2,07:30,A2.101,,test,ngay=2026-12-21; lịch dự kiến gửi qua email ngày 2026-10-12; viết 7h30; the_gioi=T (lớp QT47A khớp tkb_04); câu văn xuôi không có bảng
+exam_05.png,exam,Hành vi tổ chức,4,13:30,A2.103,,test,ngay=2026-12-23; viết 13h30
+exam_05.png,exam,Luật kinh doanh,6,09:00,B3.204,,test,ngay=2026-12-25; viết 9:00 (khác kiểu viết giờ với các dòng khác)
+exam_05.png,exam,Tin học ứng dụng,7,07:30,Phòng máy 2,,test,ngay=2026-12-26; viết 7h30
+change_16.png,change,Kinh tế lượng,5,,B2-402,,dev,hanh_dong=doi_phong; ngay=2026-10-15; phong_cu=B1-305 (theo tkb_03); tiết giữ nguyên 7-9 (theo tkb_03); thông báo viết thứ Năm hôm nay (15/10); the_gioi=D; một tin có 3 hành động
+change_16.png,change,Kinh tế lượng,5,,,,dev,hanh_dong=nghi; ngay=2026-10-22 (thứ Năm tuần sau); cùng tin với dòng đổi phòng
+change_16.png,change,Kinh tế lượng,8,tiết 1-3,N2-201,,dev,hanh_dong=hoc_bu; ngay=2026-10-25; gio=07:10-09:30 (suy từ bang_tiet của tkb_03); bù cho buổi nghỉ 22/10; học bù sáng Chủ nhật
+change_17.png,change,Không nêu môn (thứ Hai có Quản trị học và Kinh tế lượng),2,,,,dev,hanh_dong=nghi; ngay=2026-10-26; mon_khong_ro=true; ung_vien=Quản trị học|Kinh tế lượng; ky_vong_app=hoi_nguoi_dung_chon_buoi; học bù chưa có thông tin; nguồn=lớp trưởng nói lại lời cô
+change_18.png,change,Marketing căn bản,4,,C2-206,,test,hanh_dong=doi_phong; ngay=2026-10-28; phong_cu=C2-204; nguon=lớp trưởng chép từ tin cô nhắn riêng; mau_thuan=true với dòng sau; ky_vong_app=canh_bao_khong_tu_ghi_de
+change_18.png,change,Marketing căn bản,4,,C2-208,,test,hanh_dong=doi_phong; ngay=2026-10-28; phong_cu=C2-204; nguon=bảng phòng trên cổng sinh viên (một bạn nói lại); mau_thuan=true; chưa được xác nhận
+change_19.png,change,Xác suất thống kê,5,tiết 4-5,A3-401,,test,hanh_dong=doi_gio; ngay=2026-10-22 (mai); gio_cu=08:45-12:00 (tiết 2-3 theo tkb_01); gio_moi=13:00-16:15; anchor_at=2026-10-21 21:06; ảnh không có ngày nào nên bắt buộc dùng mốc anchor_at
+change_19.png,change,Phân tích dữ liệu,6,07:00,C1-201,,test,hanh_dong=doi_gio; ngay=2026-10-23 (mốt); gio_cu=13:00-16:15 (tiết 4-5 theo tkb_01); gio_moi=07:00-10:15 (giờ kết thúc theo change_02); anchor_at=2026-10-21 21:06; nhắc lại thông báo change_02
+deadline_08.png,deadline,Kinh tế lượng - Bài tập chương 4,,,,2026-10-18 23:59,dev,han_chinh; the_gioi=D; viết 23h59 CN này; mốc là Thứ Tư 14/10/2026 (ngăn cách ngày trong ảnh) nên CN này là 18/10; nộp file PDF lên LMS; không gia hạn
+deadline_09.png,deadline,Marketing căn bản - Báo cáo nhóm,,,,2026-10-30 17:00,dev,han_chinh; nộp bằng cách trả lời email; nộp trễ bị trừ 20% điểm; email gửi 2026-10-21 09:12; viết 17h00 thứ Sáu 30/10/2026
+deadline_09.png,deadline,Marketing căn bản - Slide thuyết trình,,,,2026-11-02 08:00,dev,han_chinh; gửi trước 08h00 sáng thứ Hai 02/11/2026; mỗi nhóm thuyết trình 10 phút
+ticket_01.png,ticket,Vé xem phim - Mưa Trên Phố Cũ,7,19:30,Rạp Sao Mai Quận 3 - Rạp 4,,dev,ngay=2026-10-17; ghe=H7 H8; ma_ve=SM4829K; thoi_luong=118 phút; có mã QR; the_gioi=D
+ticket_02.png,ticket,Vé xe khách TP. Hồ Chí Minh - Đà Lạt,6,21:30,Văn phòng Hoa Mai 12 đường Số 5,,test,ngay=2026-10-30; ma_dat_cho=HM7K29Q; ghe=A12 A13; gio_don=21:00 (trước giờ khởi hành 30 phút); den_du_kien=2026-10-31 04:30; sự kiện chính là giờ khởi hành
+ticket_03.png,ticket,Vé máy bay SGN-HAN chuyến MX214,7,06:15,Cổng 12,,dev,ngay=2026-11-07; ma_dat_cho=K7M2QX; ghe=14C; gio_len_may_bay=05:35; khuyến nghị đến sân bay trước 90 phút; thẻ lên máy bay điện tử có mã vạch
+ticket_04.png,ticket,Đêm nhạc Cuối Thu,7,19:00,Trung tâm Văn hóa Hoa Phượng - Khu B hàng 5 ghế 12,,test,ngay=2026-11-14; cua_mo=18:00; bat_dau=19:00 (lấy giờ bắt đầu làm sự kiện); ma_ve=CN-5530-8841; có mã QR lớn; nền tối
+ticket_05.png,ticket,Khách sạn Biển Xanh - nhận phòng,6,14:00,Khách sạn Biển Xanh Vũng Tàu,,dev,ngay=2026-11-20; tu=14:00; ngay_tra_phong=2026-11-22 (Chủ Nhật) trước 12:00; 2 đêm; ma_dat_phong=BX-58213947; sự kiện kéo dài nhiều ngày
+ticket_05.png,ticket,Khách sạn Biển Xanh - hạn hủy miễn phí,,,,2026-11-18 12:00,dev,han_huy_mien_phi; sau thời điểm này tính phí đêm đầu tiên
+delivery_01.png,delivery,Giao hàng - Đơn Chợ Sen (Tai nghe không dây Bluetooth),5,15:30-17:30,,,dev,ngay=2026-10-15; hôm nay kèm ngày Thứ Năm 15/10 trong ảnh; the_gioi=D; mã vận đơn đã che; đơn vị vận chuyển Giao Nhanh Express
+delivery_02.png,delivery,Giao hàng - Đơn Giao Nhanh (tin nhắn SMS),5,14:00-16:00,,,test,ngay=2026-10-22 (HOM NAY theo ngày ngăn cách tin nhắn); khong_dau=true (SMS không dấu); anchor_at=2026-10-22 08:02; câu giao lại vào ngay mai là điều kiện không phải sự kiện; số điện thoại shipper đã che
+delivery_03.png,delivery,Nhận bưu kiện tại tủ A07,,,Tủ Nhận Hàng Sen tòa B tầng trệt,2026-10-24 20:00,dev,han_nhan_hang; anchor_at=2026-10-21 10:42; ảnh chụp thông báo điện thoại có 2 thông báo nhiễu; mã mở tủ đã che; quá hạn thì hoàn về kho
+bill_01.png,bill,Hóa đơn tiền điện kỳ 09/2026,,,,2026-10-25,test,han_thanh_toan; không có giờ (tính hết ngày); tong_tien=842.300 đ; tam_ngung_cap_dien_tu=2026-10-30 nếu chưa thanh toán; 25/10/2026 là Chủ Nhật; mã khách hàng đã che
+bill_02.png,bill,Tạm ngừng cung cấp điện - hẻm 12-40 đường Hoa Lan Phường 5,4,07:30-11:30,hẻm 12-40 đường Hoa Lan Phường 5,,dev,ngay=2026-10-28; bảo trì lưới điện; thời gian có thể thay đổi; đăng 2026-10-21
+appointment_01.png,appointment,Khám răng - Nha khoa Việt,7,07:30-09:00,Nha khoa Việt CS Quận 3 tầng 2,,dev,ngay=2026-10-17; giờ kết thúc suy từ dự kiến 90 phút; ảnh tin nhắn SMS gửi 2026-10-14 08:41; the_gioi=D; xung_dot_voi=exam_04 (Kinh tế lượng 08:00-09:30) và shift_schedule_02 hàng 3 (ca S); hotline đã che
+appointment_02.png,appointment,Khám bệnh - Phòng khám Đa khoa An Phúc,6,14:30-15:00,Khoa Nội tổng quát phòng 204 tầng 2,,test,ngay=2026-10-30; giờ kết thúc suy từ dự kiến 30 phút; tin nhắn tài khoản chính thức gửi 2026-10-21 07:45; xung_dot_voi=tkb_01 (Phân tích dữ liệu thứ Sáu 13:00-16:15 phòng C1-201)
+appointment_03.png,appointment,Tái khám - Phòng khám Tai Mũi Họng Bình An,5,sáng (sau 07:30),112,,dev,ngay=2026-11-05; buoi=sang; tu=07:30; thieu=gio_chinh_xac (chỉ ghi buổi và đến sau 7h30); ky_vong_app=the_duyet_hoi_gio; phiếu giấy chụp nghiêng nền gỗ; viết tay màu xanh; họ tên đã che
+invite_01.png,invite,Lễ thành hôn - tiệc cưới,8,17:30,Trung tâm Tiệc cưới Hoa Hồng Sảnh Mẫu Đơn 45 đường Hoa Lan,,test,ngay=2026-11-15; am_lich=07/10 Bính Ngọ; don_khach=17:00; ngày viết dạng 15.11.2026 (dấu chấm); thiệp cưới số; tên cô dâu chú rể không đưa vào nhãn
+invite_02.png,invite,Sinh nhật bạn - Nhà hàng Sen Vàng,8,18:00-21:00,Nhà hàng Sen Vàng,,dev,ngay=2026-10-18 (CN này; mốc là ngày ngăn cách Thứ Hai 12/10/2026 trong ảnh); the_gioi=D; viết 6h chiều = 18:00; giờ kết thúc suy từ ăn tới khoảng 9h tối; tên chủ tiệc không đưa vào nhãn
+invite_03.png,invite,Buổi gặp mặt định hướng thực tập doanh nghiệp,7,08:00,Hội trường B1-201,,dev,ngay=2026-11-14; giấy mời trang trọng viết 8 giờ 00 phút ngày 14 tháng 11 năm 2026; đến trước 15 phút; số văn bản 45/GM-KQT không cần trích; chữ ký đã che

@@ -9,6 +9,7 @@ import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
+import '../../domain/week_load.dart';
 import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
 import '../capture/quick_add_sheet.dart';
@@ -18,12 +19,14 @@ import '../widgets/occurrence_tile.dart';
 import '../widgets/phone_calendar_write.dart';
 import '../memory/memory_actions.dart';
 import '../widgets/mascot.dart';
+import '../widgets/scene_svg.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'event_detail_screen.dart';
 
-enum CalView { week, day, month }
+enum CalView { week, day, month, agenda }
 
-const _viewLabels = ['Tuần', 'Ngày', 'Tháng'];
+const _viewLabels = ['Tuần', 'Ngày', 'Tháng', 'Lịch trình'];
 
 /// Lịch (màn 7): dòng thời gian tuần hoặc ngày, và tháng dạng tường ảnh (khoảnh khắc sau buổi hẹn).
 /// Lịch lưu đủ 24 giờ: dòng thời gian hiện 6h–24h, khoảng 0h–6h thu gọn thành một dải bấm để mở.
@@ -58,11 +61,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// Ngày đầu của dải đang xem trên dòng thời gian.
   DateTime get _rangeStart => switch (_view) {
-        CalView.week => startOfWeek(_selected),
+        CalView.week || CalView.agenda => startOfWeek(_selected),
         _ => _selected,
       };
 
-  int get _rangeDays => switch (_view) { CalView.week => 7, _ => 1 };
+  int get _rangeDays => switch (_view) { CalView.week || CalView.agenda => 7, _ => 1 };
 
   void _move(int dir) => setState(() {
         switch (_view) {
@@ -73,6 +76,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               _selected = dateOnly(DateTime.now());
             }
           case CalView.week:
+          case CalView.agenda:
             _selected = addDays(_selected, 7 * dir);
           case CalView.day:
             _selected = addDays(_selected, dir);
@@ -162,12 +166,91 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final v = d.primaryVelocity ?? 0;
                 if (v.abs() > 350) _move(v < 0 ? 1 : -1);
               },
-              child: _view == CalView.month ? _monthBody(data) : _timelineBody(data),
+              child: switch (_view) {
+                CalView.month => _monthBody(data),
+                CalView.agenda => _agendaBody(data),
+                _ => _timelineBody(data),
+              },
             ),
           ),
         ]);
       },
     );
+  }
+
+  // ---------------- Lịch trình: danh sách theo ngày ----------------
+
+  Widget _agendaBody(AppData data) {
+    final now = DateTime.now();
+    final start = startOfWeek(_selected);
+    final occ = data.occurrences(start, addDays(start, 7))..sort((a, b) => a.start.compareTo(b.start));
+    final load = WeekLoad.of(data.busyOccurrences(start, addDays(start, 7)).map((o) => o.range).toList(), start,
+        threshold: data.theta);
+    final flagged = {
+      for (final c in ConflictDetector().find(occ)) ...[c.a, c.b]
+    };
+    final p = context.flow;
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 120), children: [
+      for (var i = 0; i < 7; i++)
+        Builder(builder: (context) {
+          final day = addDays(start, i);
+          final list = occ.where((o) => sameDay(o.start, day)).toList();
+          final isToday = sameDay(day, now);
+          final l = load.days[i].load;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                child: Row(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isToday ? p.base(Tone.klass) : p.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: isToday ? null : p.cardShadow,
+                    ),
+                    child: Text('${day.day}',
+                        style:
+                            TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: isToday ? p.onAccent : p.ink)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${weekdayName(day)}${isToday ? ' · hôm nay' : ''}',
+                          style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: isToday ? p.strong(Tone.klass) : p.ink)),
+                      Muted(list.isEmpty ? 'Trống' : '${list.length} mục · bận ${(l * 100).round()}% giờ thức',
+                          size: 12.5),
+                    ]),
+                  ),
+                  SizedBox(
+                    width: 54,
+                    child: FlowBar(
+                        value: l,
+                        height: 6,
+                        color: l > data.theta ? p.base(Tone.deadline) : p.base(Tone.klass).withValues(alpha: 0.55)),
+                  ),
+                ]),
+              ),
+              if (list.isNotEmpty)
+                ListGroup(inset: 72, children: [
+                  for (final o in list)
+                    OccurrenceTile(
+                      o: o,
+                      now: now,
+                      conflict: flagged.contains(o),
+                      onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
+                    ),
+                ]),
+            ]),
+          );
+        }),
+    ]);
   }
 
   // ---------------- Tháng: tường ảnh ----------------
@@ -200,7 +283,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final monthMoments = data.moments.where((m) => !m.day.isBefore(first) && m.day.isBefore(monthEnd)).toList();
     final monthMeets = occ
         .where((o) =>
-            o.event.kind == EventKind.meeting && !o.start.isBefore(first) && o.start.isBefore(monthEnd) && o.end.isBefore(now))
+            o.event.kind == EventKind.meeting &&
+            !o.start.isBefore(first) &&
+            o.start.isBefore(monthEnd) &&
+            o.end.isBefore(now))
         .toList();
     final teamsMet = {for (final o in monthMeets) o.event.teamId}..remove(null);
     final momentByDay = <DateTime, Moment>{};
@@ -208,6 +294,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       final k = dateOnly(m.day);
       final cur = momentByDay[k];
       if (cur == null || (cur.photoPath == null && m.photoPath != null)) momentByDay[k] = m;
+    }
+    // Ngày đã qua chưa có ảnh: nhân vật nhỏ theo trạng thái ngày đó, để tường không trống ngay từ tuần đầu (N3).
+    final dayPose = <DateTime, Pose>{};
+    if (data.sceneOn) {
+      for (var w = 0; w < weeks; w++) {
+        final monday = addDays(gridStart, w * 7);
+        if (monday.isAfter(now)) break;
+        final wl = WeekLoad.of(data.busyOccurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday,
+            threshold: data.theta);
+        for (final d in wl.days) {
+          if (d.day.isAfter(now) || d.day.month != _month.month) continue;
+          dayPose[d.day] = d.load > data.theta ? Pose.busy : (d.load < 0.15 ? Pose.chill : Pose.normal);
+        }
+      }
     }
 
     return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 120), children: [
@@ -236,6 +336,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     inMonth: addDays(gridStart, w * 7 + i).month == _month.month,
                     selected: sameDay(addDays(gridStart, w * 7 + i), _selected),
                     today: sameDay(addDays(gridStart, w * 7 + i), now),
+                    pose: dayPose[addDays(gridStart, w * 7 + i)],
+                    species: data.avatarSpecies,
+                    color: data.avatarColor,
                     occ: (byDay[addDays(gridStart, w * 7 + i)] ?? const <Occurrence>[])
                         .where((o) => !o.event.isDeadline)
                         .toList(),
@@ -391,7 +494,13 @@ class _MonthCell extends StatelessWidget {
     required this.clash,
     required this.onTap,
     this.moment,
+    this.pose,
+    this.species = 'cat',
+    this.color = 0,
   });
+  final Pose? pose;
+  final String species;
+  final int color;
   final DateTime day;
   final bool inMonth;
   final bool selected;
@@ -434,7 +543,8 @@ class _MonthCell extends StatelessWidget {
                 left: 4,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(8)),
                   child: Text('${day.day}',
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
@@ -517,6 +627,8 @@ class _MonthCell extends StatelessWidget {
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                         color: dues > 0 ? p.strong(Tone.deadline) : p.ink3)),
+              if (pose != null && inMonth && shown.length < 2)
+                Opacity(opacity: 0.9, child: AvatarHead(species: species, color: color, size: 24, pose: pose!)),
             ]),
           ),
         ),
@@ -879,7 +991,8 @@ class _DeadlineMark extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.clip,
                   softWrap: false,
-                  style: TextStyle(fontSize: wide ? 11 : 9.5, fontWeight: FontWeight.w800, color: p.onBase(Tone.deadline))),
+                  style: TextStyle(
+                      fontSize: wide ? 11 : 9.5, fontWeight: FontWeight.w800, color: p.onBase(Tone.deadline))),
             ),
           ]),
         ),

@@ -4,6 +4,7 @@ import '../domain/models.dart';
 import '../domain/nudges.dart';
 import '../domain/occurrence.dart';
 import '../domain/period_table.dart';
+import '../domain/scene_state.dart';
 import '../domain/shift_parser.dart';
 import '../domain/streaks.dart';
 import '../domain/week_load.dart';
@@ -89,11 +90,84 @@ class AppData {
 
   // ---- Lịch nhớ ----
 
-  /// Tuần nhẹ hay nặng (N5) của tuần chứa [now].
+  /// Tuần nhẹ hay nặng (N5) của tuần chứa [now], theo ngưỡng ngày bận của riêng người dùng.
   WeekLoad weekLoad(DateTime now) {
     final monday = startOfWeek(now);
-    return WeekLoad.of(busyOccurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday);
+    return WeekLoad.of(busyOccurrences(monday, addDays(monday, 7)).map((o) => o.range).toList(), monday,
+        threshold: theta);
   }
+
+  /// Ngưỡng ngày bận của riêng người dùng (10K2, quy tắc 6): mặc định 0,6, chỉnh bằng nút "không đúng".
+  double get theta => double.tryParse(settings['theta_user'] ?? '') ?? 0.6;
+
+  /// Phép đo tuần có căn cứ (10K2): chỉ mục đã duyệt; hạn và thi đếm riêng; so với 4 tuần trước.
+  /// [extraBusy]: khung bận từ lịch điện thoại (V5), nếu có.
+  WeekMetrics weekMetrics(DateTime now, {List<TimeRange> extraBusy = const []}) {
+    final monday = startOfWeek(now);
+    final week = busyOccurrences(monday, addDays(monday, 7));
+    final load = WeekLoad.of([...week.map((o) => o.range), ...extraBusy], monday, threshold: theta);
+    final prev = <double>[];
+    for (var k = 1; k <= 4; k++) {
+      final m = addDays(monday, -7 * k);
+      final occ = busyOccurrences(m, addDays(m, 7));
+      if (occ.isEmpty) continue;
+      prev.add(WeekLoad.of(occ.map((o) => o.range).toList(), m).average);
+    }
+    final dues = occurrences(now, addDays(dateOnly(now), 8))
+        .where((o) => (o.event.isDeadline || o.event.kind == EventKind.exam) && o.start.isAfter(now))
+        .toList();
+    final in3 = dues.where((o) => o.start.isBefore(now.add(const Duration(days: 3)))).toList();
+    final since = DateTime.tryParse(settings['streak_since'] ?? '') ?? dateOnly(now);
+    return WeekMetrics(
+      load: load,
+      theta: theta,
+      chronic: prev.isEmpty ? null : prev.reduce((a, b) => a + b) / prev.length,
+      weeksOfData: prev.length,
+      items: occurrences(monday, addDays(monday, 7)).where((o) => !o.event.isPrivate).length,
+      daysUsing: dateOnly(now).difference(dateOnly(since)).inDays + 1,
+      dues3: in3.length,
+      dues7: dues.length,
+      dueTitles: [for (final o in in3) '${o.event.title} ${shortWeekday(o.start)} ${dm(o.start)}'],
+    );
+  }
+
+  // ---- Khung cảnh tuần (N8) ----
+
+  /// Nhân vật: 'cat' | 'dog' | 'person'.
+  String get avatarSpecies => settings['avatar_species'] ?? 'cat';
+  int get avatarColor => int.tryParse(settings['avatar_color'] ?? '') ?? 0;
+
+  /// Nền "nhà": 'ban_hoc' | 'van_phong' | 'phong_tro'.
+  String get homeBgId => settings['home_bg'] ?? 'ban_hoc';
+  bool get sceneOn => flag('scene_on');
+
+  /// Trạng thái lần trước (để chống nhảy trạng thái, 10K2 quy tắc 4).
+  (SceneMood, DateTime)? get lastScene {
+    final raw = settings['scene_last'];
+    if (raw == null || !raw.contains('|')) return null;
+    final parts = raw.split('|');
+    final mood = SceneMood.values.where((m) => m.name == parts[0]).firstOrNull;
+    final at = DateTime.tryParse(parts[1]);
+    return mood == null || at == null ? null : (mood, at);
+  }
+
+  /// Khung cảnh tuần lúc [now]. [reading]: đang đọc ảnh (OCR).
+  SceneResult scene(DateTime now, {bool reading = false, List<TimeRange> extraBusy = const []}) => SceneEngine.compute(
+        now: now,
+        m: weekMetrics(now, extraBusy: extraBusy),
+        upcoming: occurrences(dateOnly(now), addDays(dateOnly(now), 9)),
+        home: homeBgId,
+        reading: reading,
+        previous: lastScene,
+      );
+
+  /// Hình lửa của streak Hộp duyệt sạch.
+  FlameStage inboxFlame(DateTime now) =>
+      Flames.stage(inboxStreak(now), daysLeft: Flames.daysLeft(now, monthly: false), monthly: false);
+
+  /// Hình lửa hội của một nhóm.
+  FlameStage meetFlame(Team t, DateTime now) =>
+      Flames.stage(meetStreak(t, now), daysLeft: Flames.daysLeft(now, monthly: true), monthly: true);
 
   /// Ngày đạt "Hộp duyệt sạch" (yyyymmdd).
   Set<String> get cleanDays => _set('inbox_days');

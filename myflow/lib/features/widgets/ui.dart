@@ -16,12 +16,13 @@ class FlowCard extends StatelessWidget {
     required this.child,
     this.tone,
     this.onTap,
-    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    this.margin = const EdgeInsets.only(bottom: 12),
+    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
+    this.margin = const EdgeInsets.only(bottom: 14),
     this.borderColor,
     this.borderWidth = 1,
-    this.radius = 18,
+    this.radius = 20,
     this.color,
+    this.flat = false,
   });
 
   final Widget child;
@@ -34,23 +35,31 @@ class FlowCard extends StatelessWidget {
   final double radius;
   final Color? color;
 
+  /// Không đổ bóng (thẻ lồng trong thẻ, bảng phụ).
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
     final t = tone;
     final bg = color ?? (t == null ? p.surface : p.soft(t));
+    final plain = t == null && color == null;
     final side = borderColor != null
         ? BorderSide(color: borderColor!, width: borderWidth)
-        : (t == null && color == null ? BorderSide(color: p.line) : BorderSide.none);
+        : (plain ? p.cardBorder : BorderSide.none);
+    final r = BorderRadius.circular(radius);
     return Padding(
       padding: margin,
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: side),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: r, boxShadow: plain && !flat ? p.cardShadow : null),
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(borderRadius: r, side: side),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );
@@ -71,12 +80,15 @@ class HeroCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: Brand.heroGradient,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: const [BoxShadow(color: Color(0x333298FF), blurRadius: 18, offset: Offset(0, 8))],
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(color: Color(0x1F1A6FD1), blurRadius: 4, offset: Offset(0, 2)),
+            BoxShadow(color: Color(0x383298FF), blurRadius: 28, spreadRadius: -6, offset: Offset(0, 14)),
+          ],
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -100,7 +112,7 @@ class HeroCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                 child: DefaultTextStyle.merge(
                   style: const TextStyle(color: Colors.white),
                   child: IconTheme.merge(data: const IconThemeData(color: Colors.white), child: child),
@@ -183,7 +195,7 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.flow;
     return Padding(
-      padding: EdgeInsets.fromLTRB(4, first ? 4 : 18, 2, 8),
+      padding: EdgeInsets.fromLTRB(4, first ? 4 : 22, 2, 10),
       child: Row(
         children: [
           Expanded(
@@ -473,13 +485,17 @@ class ListGroup extends StatelessWidget {
       if (i > 0) items.add(Divider(height: 1, thickness: 1, color: p.line, indent: inset));
       items.add(children[i]);
     }
+    final r = BorderRadius.circular(20);
     return Padding(
       padding: margin,
-      child: Material(
-        color: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: p.line)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: items),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: r, boxShadow: p.cardShadow),
+        child: Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(borderRadius: r, side: p.cardBorder),
+          clipBehavior: Clip.antiAlias,
+          child: Column(mainAxisSize: MainAxisSize.min, children: items),
+        ),
       ),
     );
   }
@@ -517,9 +533,9 @@ class ListRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: dense ? 48 : 56),
+        constraints: BoxConstraints(minHeight: dense ? 50 : 60),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 8 : 11),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 9 : 12),
           child: Row(
             children: [
               if (lead != null) ...[lead!, const SizedBox(width: 12)],
@@ -619,12 +635,16 @@ class EmptyState extends StatelessWidget {
     this.message,
     this.actions = const [],
     this.tone = Tone.klass,
+    this.art,
   });
   final IconData icon;
   final String title;
   final String? message;
   final List<Widget> actions;
   final Tone tone;
+
+  /// Hình minh hoạ thay cho biểu tượng tròn (ví dụ khung cảnh nhân vật ăn mừng).
+  final Widget? art;
 
   @override
   Widget build(BuildContext context) {
@@ -634,18 +654,22 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(alignment: Alignment.center, children: [
-            Container(width: 104, height: 104, decoration: BoxDecoration(color: p.soft(tone), shape: BoxShape.circle)),
-            Positioned(
-              right: 6,
-              top: 10,
-              child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(color: Brand.yellow.withValues(alpha: 0.9), shape: BoxShape.circle)),
-            ),
-            Icon(icon, size: 44, color: p.strong(tone)),
-          ]),
+          if (art != null)
+            art!
+          else
+            Stack(alignment: Alignment.center, children: [
+              Container(
+                  width: 104, height: 104, decoration: BoxDecoration(color: p.soft(tone), shape: BoxShape.circle)),
+              Positioned(
+                right: 6,
+                top: 10,
+                child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(color: Brand.yellow.withValues(alpha: 0.9), shape: BoxShape.circle)),
+              ),
+              Icon(icon, size: 44, color: p.strong(tone)),
+            ]),
           const SizedBox(height: 16),
           Text(title, textAlign: TextAlign.center, style: context.text.titleLarge),
           if (message != null) ...[
@@ -1060,26 +1084,30 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
-    return Material(
-      color: p.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.line)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value,
-                style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: p.strong(tone),
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink2)),
-          ]),
+    final r = BorderRadius.circular(18);
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: r, boxShadow: p.cardShadow),
+      child: Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: r, side: p.cardBorder),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value,
+                  style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: p.strong(tone),
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink2)),
+            ]),
+          ),
         ),
       ),
     );
@@ -1134,6 +1162,7 @@ class FlowList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
         padding: EdgeInsets.fromLTRB(16, top, 16, bottom),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         children: children,
       );
 }

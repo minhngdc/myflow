@@ -63,4 +63,33 @@ void main() {
     final o = occ(EventKind.klass, DateTime(2026, 10, 6, 9), room: 'B101', changed: true);
     expect(ReminderPlanner.roomChangeKey(o), isNull);
   });
+
+  test('nhắc kiên trì chỉ cho giờ thi và ca làm, tắt được', () {
+    final list = [
+      occ(EventKind.exam, DateTime(2026, 10, 7, 8)),
+      occ(EventKind.shift, DateTime(2026, 10, 6, 13)),
+      occ(EventKind.klass, DateTime(2026, 10, 6, 9)),
+    ];
+    final on = ReminderPlanner.fromSettings(const {}).plan(list, now);
+    expect(on.where((r) => r.insistent).map((r) => r.title), containsAll(['Thi sau 60 phút', 'Ca làm sau 45 phút']));
+    expect(on.where((r) => r.title.startsWith('Buổi học')).single.insistent, isFalse);
+    expect(on.where((r) => r.title == 'Mai thi rồi').single.insistent, isFalse);
+    final off = ReminderPlanner.fromSettings(const {'rem_insist': '0'}).plan(list, now);
+    expect(off.any((r) => r.insistent), isFalse);
+  });
+
+  test('bản tin sáng mặc định tắt; bật thì mỗi ngày có lịch một thông báo lúc 7:00', () {
+    final list = [
+      occ(EventKind.klass, DateTime(2026, 10, 6, 9), room: 'B101'),
+      occ(EventKind.exam, DateTime(2026, 10, 6, 13)),
+      occ(EventKind.klass, DateTime(2026, 10, 8, 7), room: 'B2-402', changed: true, oldRoom: 'B1-305'),
+    ];
+    expect(ReminderPlanner.fromSettings(const {}).briefs(list, now), isEmpty);
+    final b = ReminderPlanner.fromSettings(const {'brief': '1'}).briefs(list, now);
+    expect(b.map((r) => r.at), [DateTime(2026, 10, 6, 7), DateTime(2026, 10, 8, 7)]);
+    expect(b.first.title, 'Hôm nay có 1 buổi học, 1 lịch thi');
+    expect(b.last.body, contains('Vừa đổi: Toán B2-402'));
+    final late = ReminderPlanner.fromSettings(const {'brief': '1', 'brief_at': '1260'}).briefs(list, now);
+    expect(late.first.at, DateTime(2026, 10, 6, 21));
+  });
 }

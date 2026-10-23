@@ -164,7 +164,10 @@ class _Body extends ConsumerWidget {
               if (ev.lunar) ('Lặp', 'Hằng năm · ${LunarCalendar.label(lunarDate)} âm lịch'),
               if (ev.lunar && nextOcc != null) ('Lần tới', '${weekdayName(nextOcc.start)} ${dmy(nextOcc.start)}'),
               if (!ev.weekly && !ev.lunar)
-                (ev.isDeadline ? 'Hạn' : 'Ngày', '${weekdayName(ev.start)} ${dmy(ev.start)}${ev.isDeadline ? ' · ${hm(ev.start)}' : ''}'),
+                (
+                  ev.isDeadline ? 'Hạn' : 'Ngày',
+                  '${weekdayName(ev.start)} ${dmy(ev.start)}${ev.isDeadline ? ' · ${hm(ev.start)}' : ''}'
+                ),
               if (!ev.isDeadline) ('Giờ', '${hm(ev.start)}–${hm(ev.end)}'),
               if (!ev.isDeadline || ev.location != null) (place, ev.location ?? '—'),
               if (ev.weekly) ('Học kỳ', '${dmy(ev.start)} → ${until == null ? '…' : dmy(until)} · $sessions buổi'),
@@ -200,7 +203,9 @@ class _Body extends ConsumerWidget {
           ]),
         ),
         if (ev.kind == EventKind.meeting && nextOcc != null && nextOcc.start.difference(now).inHours < 48)
-          Padding(padding: const EdgeInsets.only(top: 12), child: QuickMessageCard(meeting: nextOcc, margin: EdgeInsets.zero)),
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: QuickMessageCard(meeting: nextOcc, margin: EdgeInsets.zero)),
 
         // ---- Lịch nhớ: đếm ngược (N4), lặp âm lịch (N7) ----
         if (!ev.weekly) ...[
@@ -254,7 +259,8 @@ class _Body extends ConsumerWidget {
               ),
               title: '${weekdayName(o.start)} ${ev.lunar ? dmy(o.start) : dm(o.start)}'
                   '${sameDay(o.start, now) ? ' · hôm nay' : ''}${o.extra ? ' · Học bù' : ''}',
-              subtitle: '${ev.isDeadline ? 'Hạn ${hm(o.start)}' : '${hm(o.start)}–${hm(o.end)}'}${o.location == null ? '' : ' · ${o.location}'}'
+              subtitle:
+                  '${ev.isDeadline ? 'Hạn ${hm(o.start)}' : '${hm(o.start)}–${hm(o.end)}'}${o.location == null ? '' : ' · ${o.location}'}'
                   '${o.changed && !o.extra && o.location != ev.location ? ' thay vì ${ev.location}' : ''}',
               trailing: clash(o)
                   ? ToneChip('Trùng ${clashWith(o) ?? ''}'.trim(), tone: Tone.alert)
@@ -272,7 +278,9 @@ class _Body extends ConsumerWidget {
           if (upcoming.isEmpty && cancels.isEmpty)
             ListRow(
                 title: ev.isDeadline ? 'Hạn đã qua' : 'Không còn buổi nào sắp tới',
-                subtitle: ev.isDeadline ? 'Mốc này nằm lại trong lịch để bạn xem lại' : 'Buổi đã qua hoặc học kỳ đã kết thúc'),
+                subtitle: ev.isDeadline
+                    ? 'Mốc này nằm lại trong lịch để bạn xem lại'
+                    : 'Buổi đã qua hoặc học kỳ đã kết thúc'),
         ]),
         const SectionHeader('Lịch sử thay đổi'),
         ListGroup(children: [
@@ -364,15 +372,15 @@ class _Body extends ConsumerWidget {
               ),
               if (!ev.isDeadline) const SizedBox(width: 8),
               if (!ev.isDeadline)
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final t = await showTimePicker(context: ctx, initialTime: end);
-                    if (t != null) setState(() => end = t);
-                  },
-                  child: Text('Kết thúc ${end.format(ctx)}'),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final t = await showTimePicker(context: ctx, initialTime: end);
+                      if (t != null) setState(() => end = t);
+                    },
+                    child: Text('Kết thúc ${end.format(ctx)}'),
+                  ),
                 ),
-              ),
             ]),
           ]),
           actions: [

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -13,7 +15,8 @@ abstract class NotificationService {
 
   /// Xin quyền POST_NOTIFICATIONS (Android 13+) và quyền thông báo trên iOS. Trả về true nếu được cấp.
   Future<bool> requestPermission();
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at});
+  Future<void> schedule(
+      {required int id, required String title, required String body, required DateTime at, bool insistent = false});
   Future<void> show({required int id, required String title, required String body});
   Future<void> cancel(int id);
   Future<void> cancelAll();
@@ -27,7 +30,12 @@ class NoopNotificationService implements NotificationService {
   Future<bool> requestPermission() async => false;
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {}
+  Future<void> schedule(
+      {required int id,
+      required String title,
+      required String body,
+      required DateTime at,
+      bool insistent = false}) async {}
 
   @override
   Future<void> show({required int id, required String title, required String body}) async {}
@@ -53,6 +61,21 @@ class LocalNotificationService implements NotificationService {
     ),
     iOS: DarwinNotificationDetails(),
     macOS: DarwinNotificationDetails(),
+  );
+
+  /// Nhắc kiên trì: cờ FLAG_INSISTENT (4) của Android, chuông lặp đến khi bấm "Đã thấy" hoặc mở thông báo.
+  static final _insistent = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'myflow_insistent',
+      'Nhắc kiên trì (giờ thi, ca làm)',
+      channelDescription: 'Chuông lặp đến khi bạn bấm "Đã thấy". Tắt trong Cài đặt → Nhắc.',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      additionalFlags: Int32List.fromList(<int>[4]),
+      actions: const [AndroidNotificationAction('seen', 'Đã thấy', cancelNotification: true)],
+    ),
+    iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
   );
 
   @override
@@ -91,7 +114,12 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {
+  Future<void> schedule(
+      {required int id,
+      required String title,
+      required String body,
+      required DateTime at,
+      bool insistent = false}) async {
     await init();
     // tz.local có thể là UTC, nhưng TZDateTime.from giữ đúng thời điểm tuyệt đối.
     await _plugin.zonedSchedule(
@@ -99,7 +127,7 @@ class LocalNotificationService implements NotificationService {
       title,
       body,
       tz.TZDateTime.from(at, tz.local),
-      _details,
+      insistent ? _insistent : _details,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       // Không cần quyền báo thức chính xác; có thể lệch vài phút khi máy ở chế độ tiết kiệm pin.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -145,8 +173,9 @@ class ReminderSync {
     final planner = _planner ?? ReminderPlanner.fromSettings(data.settings);
     await _svc.cancelAll();
     var id = 1;
-    for (final r in planner.plan(occ, t).take(_maxScheduled)) {
-      await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at);
+    final all = [...planner.plan(occ, t), ...planner.briefs(occ, t)]..sort((a, b) => a.at.compareTo(b.at));
+    for (final r in all.take(_maxScheduled)) {
+      await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at, insistent: r.insistent);
     }
 
     // Lần đầu chỉ ghi mốc, không báo, để dữ liệu có sẵn không bắn hàng loạt thông báo.

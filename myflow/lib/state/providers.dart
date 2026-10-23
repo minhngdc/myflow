@@ -63,3 +63,17 @@ class CalendarViewRequest extends Notifier<String?> {
 }
 
 final calendarViewRequest = NotifierProvider<CalendarViewRequest, String?>(CalendarViewRequest.new);
+
+/// Ăn mừng 3 giây (N8): hộp duyệt về 0 hoặc chuỗi chạm mốc. Lưu thời điểm hết ăn mừng.
+class Celebrate extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void fire() => state = DateTime.now().add(const Duration(seconds: 3));
+
+  void clear() => state = null;
+
+  bool get active => state != null && DateTime.now().isBefore(state!);
+}
+
+final celebrateProvider = NotifierProvider<Celebrate, DateTime?>(Celebrate.new);
