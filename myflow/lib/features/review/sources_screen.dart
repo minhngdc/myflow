@@ -28,6 +28,11 @@ class SourcesScreen extends ConsumerWidget {
         DocType.change => LucideIcons.refreshCw,
         DocType.shift => LucideIcons.table,
         DocType.event => LucideIcons.megaphone,
+        DocType.ticket => LucideIcons.ticket,
+        DocType.delivery => LucideIcons.package,
+        DocType.bill => LucideIcons.receipt,
+        DocType.appointment => LucideIcons.stethoscope,
+        DocType.invite => LucideIcons.mailOpen,
         DocType.other => LucideIcons.image,
       };
 
@@ -36,6 +41,8 @@ class SourcesScreen extends ConsumerWidget {
         DocType.exam || DocType.deadline => Tone.deadline,
         DocType.change => Tone.suggest,
         DocType.shift => Tone.shift,
+        DocType.ticket || DocType.delivery || DocType.bill || DocType.appointment || DocType.invite || DocType.event =>
+          Tone.event,
         _ => Tone.neutral,
       };
 

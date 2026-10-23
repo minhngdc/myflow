@@ -8,9 +8,14 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/theme.dart';
+import '../../core/time_utils.dart';
 import '../../domain/dataset_eval.dart';
 import '../../domain/doc_classifier.dart';
+import '../../domain/doc_understanding.dart';
+import '../../domain/models.dart';
+import '../../domain/vn_datetime_parser.dart';
 import '../../services/ocr_service.dart';
+import '../../state/providers.dart';
 import '../../services/picker_service.dart';
 import '../widgets/ui.dart';
 
@@ -19,8 +24,8 @@ import '../widgets/ui.dart';
 class OcrCheckScreen extends ConsumerStatefulWidget {
   const OcrCheckScreen({super.key});
 
-  static const labelsAsset = 'docs/dataset/labels.csv';
-  static const imagePrefix = 'docs/dataset/labels/';
+  static const labelsAsset = 'docs/dataset/label/labels.csv';
+  static const imagePrefix = 'docs/dataset/label/';
 
   @override
   ConsumerState<OcrCheckScreen> createState() => _OcrCheckScreenState();
@@ -78,6 +83,8 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
     });
     final ocr = OcrService();
     final classifier = DocClassifier();
+    final data = await ref.read(appDataProvider.future);
+    final understanding = DocUnderstanding(VnDateTimeParser(periods: data.periods));
     final tmp = await getTemporaryDirectory();
     try {
       for (final a in list) {
@@ -87,19 +94,26 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
         await file.writeAsBytes((await rootBundle.load(a)).buffer.asUint8List());
         final watch = Stopwatch()..start();
         String text;
+        List<OcrBlock> blocks = const [];
         try {
-          text = (await ocr.read(file.path)).text;
+          final r = await ocr.read(file.path);
+          text = r.text;
+          blocks = r.blocks;
         } catch (e) {
           text = '';
         }
-        watch.stop();
         final rows = _labels.where((l) => l.file == name).toList();
+        final cls = classifier.classify(text);
+        final anchor = rows.map((r) => r.anchorAt).whereType<DateTime>().firstOrNull ?? DateTime(2026, 10, 15, 10, 20);
+        final items = understanding.extract(text: text, blocks: blocks, type: cls.type, anchor: anchor);
+        watch.stop();
         final eval = evaluateImage(
           file: name,
           ocrText: text,
           rows: rows,
-          classification: classifier.classify(text),
+          classification: cls,
           millis: watch.elapsedMilliseconds,
+          items: items,
         );
         if (!mounted) return;
         setState(() {
@@ -137,7 +151,8 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
         builder: (ctx) => DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.7,
-          builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+          builder: (_, scroll) =>
+              ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
             Text('Ảnh vừa chụp', style: ctx.text.titleLarge),
             Muted('${r.blocks.length} dòng chữ · ${watch.elapsedMilliseconds} ms · ${docTypeLabel(cls.type)} '
                 '${cls.confidence.toStringAsFixed(2).replaceAll('.', ',')}'),
@@ -166,8 +181,10 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
       body: FlowList(bottom: 32, children: [
         const NoteBox(
           icon: LucideIcons.flaskConical,
-          child: Text('Đọc từng ảnh mẫu bằng ML Kit ngay trên máy, rồi so với nhãn trong docs/dataset/labels.csv: '
-              'loại ảnh có đoán đúng không, tên môn, phòng, giờ, hạn có đọc ra đúng dấu không.'),
+          child: Text(
+              'Đọc từng ảnh mẫu bằng ML Kit ngay trên máy, rồi so với nhãn trong docs/dataset/label/labels.csv: '
+              'loại ảnh có đoán đúng không, tên môn, phòng, giờ, hạn có đọc ra đúng dấu không, và mục đưa vào hộp duyệt '
+              'có đúng ngày giờ không.'),
         ),
         const SizedBox(height: 12),
         if (_error != null)
@@ -209,6 +226,11 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
             Expanded(child: StatTile(value: _pct(summary.looseRate), label: 'Đúng khi bỏ dấu', tone: Tone.deadline)),
           ]),
           const SizedBox(height: 8),
+          StatTile(
+              value: '${summary.eventsFound}/${summary.eventsExpected}',
+              label: 'Mục ra đúng ngày giờ (${_pct(summary.eventRate)})',
+              tone: Tone.suggest),
+          const SizedBox(height: 8),
           Muted(
               '${summary.typeOk}/${summary.images} ảnh đúng loại · ${summary.exact}/${summary.fields} trường đúng dấu · '
               'trung bình ${summary.avgMillis} ms mỗi ảnh',
@@ -236,14 +258,17 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
                 lead: LeadIcon(e.typeOk ? LucideIcons.check : LucideIcons.x, tone: e.typeOk ? Tone.group : Tone.alert),
                 title: e.file,
                 subtitle: '${docTypeLabel(e.predicted)}${e.typeOk ? '' : ' (nhãn: ${docTypeLabel(e.expected)})'} · '
-                    '${e.exact}/${e.fields.length} đúng dấu · ${e.millis} ms',
+                    '${e.exact}/${e.fields.length} đúng dấu'
+                    '${e.itemsExpected == 0 ? '' : ' · ${e.itemsFound}/${e.itemsExpected} mục đúng giờ'} · ${e.millis} ms',
                 chevron: true,
                 onTap: () => _details(e),
               ),
           ]),
           const SizedBox(height: 10),
-          const Muted('Ngưỡng đạt G1 do nhóm tự đặt. Nếu G1 trượt: chuyển trọng tâm sang chữ chia sẻ và gõ nhanh; '
-              'ảnh vẫn nhận nhưng luôn qua màn sửa.', size: 12.5),
+          const Muted(
+              'Ngưỡng đạt G1 do nhóm tự đặt. Nếu G1 trượt: chuyển trọng tâm sang chữ chia sẻ và gõ nhanh; '
+              'ảnh vẫn nhận nhưng luôn qua màn sửa.',
+              size: 12.5),
         ],
       ]),
     );
@@ -257,7 +282,8 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.75,
-        builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+        builder: (_, scroll) =>
+            ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Text(e.file, style: ctx.text.titleLarge),
           Muted('Đoán: ${docTypeLabel(e.predicted)} ${e.confidence.toStringAsFixed(2).replaceAll('.', ',')} · '
               'nhãn: ${docTypeLabel(e.expected)} · ${e.split == 'test' ? 'ảnh giữ riêng' : 'ảnh dev'}'),
@@ -287,6 +313,18 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
                 },
               ),
           ]),
+          if (e.items.isNotEmpty) ...[
+            const SectionHeader('Mục trích được'),
+            ListGroup(children: [
+              for (final x in e.items)
+                ListRow(
+                  dense: true,
+                  title: x.title,
+                  subtitle: '${eventKindLabel(x.kind)} · ${dmy(x.start)} ${hm(x.start)}'
+                      '${x.end == null ? '' : '–${hm(x.end!)}'}${x.location == null ? '' : ' · ${x.location}'}',
+                ),
+            ]),
+          ],
           const SectionHeader('Chữ ML Kit đọc được'),
           CodeBox((_texts[e.file] ?? '').isEmpty ? '(trống)' : _texts[e.file]!, mono: false),
         ]),

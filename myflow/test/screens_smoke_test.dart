@@ -132,7 +132,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('lần đầu mở app: onboarding 2 trang, nhập tên rồi vào app', (tester) async {
+  testWidgets('lần đầu mở app: onboarding 3 trang, nhập tên, chọn bạn đồng hành rồi vào app', (tester) async {
     await tester.runAsync(() => repo.setSetting('onboarded', ''));
     addTearDown(() => tester.runAsync(() => repo.setSetting('onboarded', '1')));
     tester.view.physicalSize = const Size(1080, 2340);
@@ -150,6 +150,11 @@ void main() {
     expect(find.text('Ba quyền, nói rõ từng cái'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'An');
     await tester.pump();
+    await tester.tap(find.text('Tiếp'));
+    await settle(tester);
+    expect(find.text('Chọn bạn đồng hành'), findsOneWidget);
+    await tester.tap(find.text('Cún vàng'));
+    await tester.pump();
     await tester.tap(find.text('Để sau'));
     await settle(tester);
     await settle(tester);
@@ -157,7 +162,9 @@ void main() {
     final st = (await tester.runAsync(() => repo.settings()))!;
     expect(st['my_name'], 'An');
     expect(st['onboarded'], '1');
+    expect(st['avatar_species'], 'dog');
     await tester.runAsync(() => repo.setSetting('my_name', 'Minh'));
+    await tester.runAsync(() => repo.setSetting('avatar_species', 'cat'));
   });
 
   testWidgets('màn chào chạy hết hoạt ảnh rồi vào app', (tester) async {
@@ -226,9 +233,10 @@ void main() {
   for (final v in CalView.values) {
     testWidgets('lịch ${v.name} dựng không lỗi', (tester) async {
       await show(tester, const Scaffold(body: CalendarScreen()));
-      await tester.tap(find.text(const ['Tuần', 'Ngày', 'Tháng'][v.index]));
+      await tester.tap(find.text(const ['Tuần', 'Ngày', 'Tháng', 'Lịch trình'][v.index]));
       await settle(tester);
-      if (v != CalView.month) {
+      if (v == CalView.agenda) expect(find.textContaining('giờ thức'), findsWidgets);
+      if (v == CalView.week || v == CalView.day) {
         await tester.tap(find.textContaining('0:00–6:00'));
         await settle(tester);
       }

@@ -9,7 +9,7 @@ import '../../domain/models.dart';
 Tone kindTone(EventKind k) => switch (k) {
       EventKind.klass => Tone.klass,
       EventKind.shift => Tone.shift,
-      EventKind.event => Tone.event,
+      EventKind.event || EventKind.trip => Tone.event,
       EventKind.exam || EventKind.deadline => Tone.deadline,
       EventKind.meeting => Tone.group,
     };
@@ -17,7 +17,7 @@ Tone kindTone(EventKind k) => switch (k) {
 Color kindColor(EventKind k) => switch (k) {
       EventKind.klass => FlowColors.klass,
       EventKind.shift => FlowColors.shift,
-      EventKind.event => FlowColors.event,
+      EventKind.event || EventKind.trip => FlowColors.event,
       EventKind.exam || EventKind.deadline => FlowColors.deadline,
       EventKind.meeting => FlowColors.group,
     };
@@ -29,4 +29,5 @@ IconData kindIcon(EventKind k) => switch (k) {
       EventKind.meeting => LucideIcons.usersRound,
       EventKind.event => LucideIcons.calendarHeart,
       EventKind.deadline => LucideIcons.hourglass,
+      EventKind.trip => LucideIcons.luggage,
     };

@@ -95,7 +95,8 @@ class Repo {
       _db.update('extractions', {'state': state}, where: 'id = ?', whereArgs: [id]);
 
   // ---- Nhóm ----
-  Future<void> insertTeam(String id, String name, {String role = 'organizer', String kind = 'group', DateTime? createdAt}) =>
+  Future<void> insertTeam(String id, String name,
+          {String role = 'organizer', String kind = 'group', DateTime? createdAt}) =>
       _db.insert(
         'teams',
         {
@@ -191,6 +192,29 @@ class Repo {
   }
 
   Future<void> deleteExtraction(String id) => _db.delete('extractions', where: 'id = ?', whereArgs: [id]);
+
+  /// Nhãn tự báo "tuần này đúng là vậy không?" (10K2, quy tắc 6). Mỗi tuần giữ lần sửa cuối; chỉ trên máy,
+  /// dùng để chỉnh ngưỡng riêng và đo độ khớp Cohen's κ trong pilot (RQ3).
+  Future<void> upsertWeekLabel({
+    required String week,
+    required String appState,
+    required String userLabel,
+    required double thetaBefore,
+    required double thetaAfter,
+  }) =>
+      _db.insert(
+          'week_labels',
+          {
+            'week': week,
+            'app_state': appState,
+            'user_label': userLabel,
+            'theta_before': thetaBefore,
+            'theta_after': thetaAfter,
+            'created_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<List<Map<String, Object?>>> weekLabels() => _db.query('week_labels', orderBy: 'week');
 
   Future<void> clearAll({bool keepSettings = true}) async {
     for (final t in AppDb.tables) {

@@ -63,13 +63,14 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   }
 
   Future<String> once(EventKind kind, String title, DateTime start, DateTime end, String? room,
-      {String? teamId, String? sourceId, bool pinned = false, bool lunar = false}) async {
+      {String? teamId, String? sourceId, bool pinned = false, bool lunar = false, String? place}) async {
     final id = newId();
     await repo.insertEvent(CalEvent(
       id: id,
       kind: kind,
       title: title,
       location: room,
+      place: place,
       start: start,
       end: end,
       teamId: teamId,
@@ -197,11 +198,20 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
       now.subtract(const Duration(days: 2)));
   await once(EventKind.event, 'Xem phim với Vy', td(3, 19, 45), td(3, 21, 50), 'CGV Vincom', sourceId: ticketSrc);
   await once(EventKind.event, 'Sinh nhật Hằng', td(6, 18, 0), td(6, 21, 0), 'Nhà hàng Ngon', pinned: true);
+  // Vé xe đi Đà Lạt trong 7 ngày tới: tuần dày thì nhân vật "chiến và mơ" về đồi thông (N8).
+  final busSrc = await textSource(
+      'Phương Trang · Vé xe khách · TP.HCM → Đà Lạt · Khởi hành 22:00 ${dmy(td(7, 0, 0))} · Ghế B12 · Bến xe Miền Đông mới',
+      'ticket',
+      0.9,
+      now.subtract(const Duration(days: 1)));
+  await once(EventKind.trip, 'Đi Đà Lạt', td(7, 22, 0), td(8, 5, 30), 'Bến xe Miền Đông mới',
+      sourceId: busSrc, pinned: true, place: 'Đà Lạt');
 
   // ---- Hạn nộp: một mốc trên lịch, không chiếm giờ ----
   await due('Bài tập KTL chương 4', td(3, 23, 59));
   await due('Essay Tiếng Anh thương mại', td(6, 23, 59));
   await due('Nộp minh chứng hoạt động', td(0, 17, 0));
+  await due('Báo cáo nhóm Marketing (bản nháp)', td(1, 23, 59));
 
   // ---- Buổi hẹn nhóm: sắp tới và đã qua (cho streak Hội gặp đều, nhắc rủ, tường ảnh) ----
   await once(EventKind.meeting, 'Họp nhóm Marketing', td(1, 19, 30), td(1, 21, 0), 'Google Meet', teamId: mkt);

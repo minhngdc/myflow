@@ -84,7 +84,9 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
   }
 
   Widget _body(BuildContext context, AppData data, SourceDoc src) {
-    final parser = ShiftTableParser(codes: data.shiftCodes);
+    // Mã ca ghi trong chú thích của chính ảnh ("Mã ca: S = 06:00–14:00 · Đ = 22:00–06:00") được ưu tiên.
+    final codes = data.shiftCodes.merge(ShiftCodeTable.fromLegend(src.ocrText));
+    final parser = ShiftTableParser(codes: codes);
     final table = src.blocks.isEmpty ? null : parser.table(src.blocks, src.anchorAt);
     final canShift = table != null && table.$2.isNotEmpty;
     final showShift = _shiftTab && canShift;
@@ -212,7 +214,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
       for (final s in slots)
         if (clashOf(s) != null) s.date
     };
-    final codes = data.shiftCodes.codes.entries.toList();
+    final codes = parser.codes.codes.entries.toList();
     TextStyle cellStyle(bool picked, bool clash) => TextStyle(
           fontSize: 12,
           fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
@@ -278,7 +280,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
                         Container(
                           color: i == row &&
                                   clashDays.contains(cols[c].date) &&
-                                  data.shiftCodes.lookup(rows[i].cells[c]) != null
+                                  parser.codes.lookup(rows[i].cells[c], weekday: cols[c].date.weekday) != null
                               ? const Color(0xFFFBE3E3)
                               : null,
                           child: _tapCell(
@@ -288,7 +290,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
                                   i == row,
                                   i == row &&
                                       clashDays.contains(cols[c].date) &&
-                                      data.shiftCodes.lookup(rows[i].cells[c]) != null)),
+                                      parser.codes.lookup(rows[i].cells[c], weekday: cols[c].date.weekday) != null)),
                         ),
                     ],
                   ),

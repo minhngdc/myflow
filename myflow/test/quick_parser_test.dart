@@ -37,4 +37,59 @@ void main() {
     expect(r.start, isNull);
     expect(r.confidence, lessThan(0.5));
   });
+
+  group('tô ngày, giờ, nơi ngay khi gõ (V3)', () {
+    String part(String t, TextSpanHit s) => t.substring(s.start, s.end);
+
+    test('"mai 7h tối họp nhóm ở thư viện": ba phần được tô đúng chỗ', () {
+      const t = 'mai 7h tối họp nhóm ở thư viện';
+      final r = q.parse(t, anchor);
+      final byKind = {for (final s in r.spans) s.kind: part(t, s)};
+      expect(byKind[SpanKind.date], 'mai');
+      expect(byKind[SpanKind.time], '7h tối');
+      expect(byKind[SpanKind.place], 'thư viện');
+      expect(r.start, DateTime(2026, 10, 16, 19));
+      expect(r.location, 'thư viện');
+      expect(r.title, 'Họp nhóm');
+    });
+
+    test('chạm bỏ phần đọc nhầm: "Mai" là tên bạn, không phải ngày mai', () {
+      const t = 'cafe với Mai thứ 7 lúc 9h';
+      final first = q.parse(t, anchor);
+      expect(first.start, DateTime(2026, 10, 17, 9));
+      const t2 = 'gặp mai 9h';
+      final r = q.parse(t2, anchor);
+      final mai = r.spans.firstWhere((s) => s.kind == SpanKind.date);
+      final fixed = q.parse(t2, anchor, ignored: [mai]);
+      expect(fixed.hasDate, isFalse);
+      expect(fixed.title, 'Gặp mai');
+      expect(fixed.spans.where((s) => s.kind == SpanKind.date), isEmpty);
+    });
+
+    test('nơi đứng trước giờ: "ở thư viện lúc 7 giờ tối" không nuốt giờ vào nơi', () {
+      const t = 'họp nhóm ở thư viện lúc 7 giờ tối thứ 6';
+      final r = q.parse(t, anchor);
+      expect(r.location, 'thư viện');
+      expect(r.start, DateTime(2026, 10, 16, 19));
+    });
+  });
+
+  group('chữ từ giọng nói (V6) đi đúng đường của gõ nhanh', () {
+    test('"thứ 6 này 7 giờ tối họp nhóm ở thư viện" (câu demo mục 14)', () {
+      final r = q.parse('thứ 6 này 7 giờ tối họp nhóm ở thư viện', anchor);
+      expect(r.start, DateTime(2026, 10, 16, 19));
+      expect(r.kind, QuickKind.meeting);
+      expect(r.location, 'thư viện');
+    });
+
+    test('giờ đọc bằng chữ và "rưỡi", "kém"', () {
+      expect(q.parse('bảy giờ tối mai đi ăn', anchor).start, DateTime(2026, 10, 16, 19));
+      expect(q.parse('chủ nhật 8 giờ rưỡi sáng đá bóng', anchor).start, DateTime(2026, 10, 18, 8, 30));
+      expect(q.parse('thứ hai 7 giờ kém 15 học bù', anchor).start, DateTime(2026, 10, 19, 6, 45));
+    });
+
+    test('"ngày 20 tháng 10 lúc 19 giờ 30 phút"', () {
+      expect(q.parse('ngày 20 tháng 10 lúc 19 giờ 30 phút xem phim', anchor).start, DateTime(2026, 10, 20, 19, 30));
+    });
+  });
 }

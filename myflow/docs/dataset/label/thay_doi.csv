@@ -24,3 +24,34 @@ them,ảnh bổ sung,exam_02.png,lịch thi dạng tin nhắn văn bản (thiế
 them,ảnh bổ sung,exam_03.png,đổi giờ và phòng thi (thiếu loại này)
 them,ảnh bổ sung,tkb_02.png,TKB bố cục danh sách của trường khác (chỉ có 1 bố cục lưới)
 giu_nguyen,change_03 change_09 change_14 change_15 deadline_04 deadline_05 poster_event_01 poster_event_02 shift_change_01 shift_change_02 shift_change_03 shift_schedule,,không phát hiện mâu thuẫn dữ liệu (xem lưu ý nhỏ trong báo cáo)
+them_dot3,,tkb_03.png,V1 và V4: bố cục lưới theo buổi như màn Ảnh gốc trong prototype; có ô thiếu tiết để thử hộp duyệt
+them_dot3,,tkb_04.png,rủi ro bố cục đa dạng (mục 13): thêm bảng tính có ô gộp
+them_dot3,,tkb_05.png,"rủi ro bố cục đa dạng: thêm ảnh chụp giấy thật (nghiêng, nhiễu) vì ảnh dựng quá sạch"
+them_dot3,,shift_schedule_02.png,V1 bảng ca: chạm tên mình lấy đúng hàng (mục 10C); khớp prototype; thử D2 ca đè lịch thi
+them_dot3,,shift_schedule_03.png,V1 bảng ca: giờ ghi sẵn thay cho mã ca
+them_dot3,,shift_schedule_04.png,V1: lịch trực (prototype ghi bảng ca và lịch trực) có hai khung giờ theo ngày
+them_dot3,,shift_schedule_05.png,"V1: ảnh chụp giấy, ca qua đêm, hàng được tô dạ quang"
+them_dot3,,exam_04.png,D2: lịch thi đè khám răng và ca làm (đúng demo mục 14 Wow 4)
+them_dot3,,exam_05.png,V1/V3: lịch thi dạng văn xuôi với nhiều kiểu viết giờ
+them_dot3,,change_16.png,"D1 và mục 14 Wow 3: một tin có ba hành động (dời phòng, nghỉ, học bù)"
+them_dot3,,change_17.png,D1: tin không nêu môn thì dưới ngưỡng θ và phải hỏi người dùng
+them_dot3,,change_18.png,"D2: hai nguồn mâu thuẫn thì cảnh báo, không tự ghi đè"
+them_dot3,,change_19.png,mục 10B: mai và mốt neo theo anchor_at khi ảnh không có ngày
+them_dot3,,deadline_08.png,V2 và 10B: hạn viết tương đối (CN này) và khớp prototype (Bài tập KTL chương 4)
+them_dot3,,deadline_09.png,thông báo hạn qua email (kênh mới) với hai mốc trong một thư
+them_dot3,,ticket_01.png,V2 loại vé (loại thiếu hoàn toàn trong đợt 2); demo Wow 4
+them_dot3,,ticket_02.png,"V2 loại vé: xe khách (mã đặt chỗ, ghế, giờ khởi hành)"
+them_dot3,,ticket_03.png,V2 loại vé: vé máy bay
+them_dot3,,ticket_04.png,"V2 loại vé sự kiện: hai giờ trong ảnh, nền tối"
+them_dot3,,ticket_05.png,V2 loại booking: đặt phòng nhiều ngày kèm hạn hủy
+them_dot3,,delivery_01.png,V2 loại giao hàng; demo Wow 4
+them_dot3,,delivery_02.png,"V2 giao hàng: SMS không dấu (mục 13: OCR đọc sai dấu, so khớp bản bỏ dấu)"
+them_dot3,,delivery_03.png,V2 giao hàng: hạn nhận hàng ở tủ qua thông báo điện thoại
+them_dot3,,bill_01.png,V2 hóa đơn có hạn (loại thiếu hoàn toàn)
+them_dot3,,bill_02.png,V2 thông báo cắt điện/nước (khoảng giờ + khu vực)
+them_dot3,,appointment_01.png,V2 hẹn khám; đúng dữ liệu demo: lịch hẹn nha khoa trùng buổi thi
+them_dot3,,appointment_02.png,V2 hẹn khám + D2 hẹn đè buổi học lặp
+them_dot3,,appointment_03.png,"V2 hẹn khám: phiếu giấy chỉ ghi buổi, thiếu giờ chính xác"
+them_dot3,,invite_01.png,V2 thiệp mời + N7 lịch âm (ưu tiên thấp)
+them_dot3,,invite_02.png,V2 lời mời trong chat; khớp dữ liệu prototype (sinh nhật)
+them_dot3,,invite_03.png,V2 giấy mời trang trọng; ngày viết đầy đủ bằng chữ

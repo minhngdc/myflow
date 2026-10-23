@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '../core/time_utils.dart';
 import '../data/app_data.dart';
 import '../domain/conflict_detector.dart';
 import '../domain/models.dart';
+import '../features/widgets/scene_svg.dart';
 
 /// Nội dung widget màn hình chính (N4): lớp hoặc ca kế tiếp kèm phòng mới nếu vừa đổi, hạn gần nhất, đếm ngược.
 class WidgetSnapshot {
@@ -82,11 +85,44 @@ class WidgetSnapshot {
 class HomeWidgetService {
   static const androidProvider = 'vn.myflow.myflow.MyFlowWidgetProvider';
 
+  static String? _lastScene;
+
+  /// Vẽ khung cảnh tuần thành ảnh PNG ngay trên máy (widget native không vẽ SVG được). Chỉ vẽ lại khi cảnh đổi.
+  static Future<void> _scene(AppData data, DateTime now) async {
+    if (!data.sceneOn) {
+      await HomeWidget.saveWidgetData<String>('mf_scene', '');
+      _lastScene = null;
+      return;
+    }
+    final r = data.scene(now);
+    final svg = sceneSvg(
+        mood: r.mood,
+        bg: r.bg,
+        species: data.avatarSpecies,
+        color: data.avatarColor,
+        dream: r.dream,
+        ghim: data.mascot);
+    if (svg == _lastScene) return;
+    final info = await vg.loadPicture(SvgStringLoader(svg), null);
+    const scale = 3.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder)..scale(scale);
+    canvas.drawPicture(info.picture);
+    final image = await recorder.endRecording().toImage((320 * scale).round(), (150 * scale).round());
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    info.picture.dispose();
+    if (bytes == null) return;
+    await HomeWidget.saveFile('mf_scene', bytes.buffer.asUint8List(), extension: 'png');
+    _lastScene = svg;
+  }
+
   /// Ghi dữ liệu cho widget sau mỗi lần dữ liệu đổi; widget chỉ đọc.
   static Future<void> update(AppData data, {DateTime? now}) async {
     if (!Platform.isAndroid) return;
-    final s = WidgetSnapshot.build(data, now ?? DateTime.now());
+    final t = now ?? DateTime.now();
+    final s = WidgetSnapshot.build(data, t);
     try {
+      await _scene(data, t);
       await HomeWidget.saveWidgetData<String>('mf_label', s.label);
       await HomeWidget.saveWidgetData<String>('mf_title', s.title);
       await HomeWidget.saveWidgetData<String>('mf_time', s.time);

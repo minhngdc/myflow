@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,14 +24,18 @@ class MyFlowApp extends ConsumerWidget {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    return MaterialApp(
-      title: 'MyFlow',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: mode,
-      builder: (context, child) => MascotScope(enabled: settings?['mascot'] != '0', child: child!),
-      home: AppGate(showSplash: showSplash),
+    final palette = settings?['palette'];
+    // "Theo hình nền máy" (Material You, Android 12+): chỉ lấy tông nền trung tính, màu mang nghĩa giữ nguyên.
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) => MaterialApp(
+        title: 'MyFlow',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light, palette: palette, dynamicScheme: lightDynamic),
+        darkTheme: buildTheme(Brightness.dark, palette: palette, dynamicScheme: darkDynamic),
+        themeMode: mode,
+        builder: (context, child) => MascotScope(enabled: settings?['mascot'] != '0', child: child!),
+        home: AppGate(showSplash: showSplash),
+      ),
     );
   }
 }

@@ -16,13 +16,17 @@ import '../../services/outbound_share.dart';
 import '../../state/providers.dart';
 import '../shell/home_shell.dart' show isoWeek;
 import '../widgets/kind_style.dart';
+import '../../domain/scene_state.dart';
 import '../widgets/mascot.dart';
+import '../widgets/scene_svg.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 
-/// Ba mức riêng tư của thẻ tuần.
-enum CardPrivacy { full, kinds, busy }
+/// Mức riêng tư của thẻ tuần, từ thấp nhất: chỉ khung cảnh (không có sự kiện nào), chỉ bận/rảnh, chỉ loại, đầy đủ.
+enum CardPrivacy { scene, busy, kinds, full }
 
-/// Thẻ lịch tuần để chia sẻ qua Zalo hoặc story (N6): ba mức riêng tư, Ghim nhỏ ở góc (tắt được).
+/// Thẻ lịch tuần để chia sẻ qua Zalo hoặc story (N6): bốn mức riêng tư, Ghim nhỏ ở góc (tắt được).
+/// Mức thấp nhất "Chỉ khung cảnh": nhân vật, lửa và một câu về tuần, không có sự kiện nào.
 /// Ảnh được tạo ngay trên máy; chỉ gửi đi khi bạn chọn app để chia sẻ.
 class WeekCardScreen extends ConsumerStatefulWidget {
   const WeekCardScreen({super.key});
@@ -33,7 +37,7 @@ class WeekCardScreen extends ConsumerStatefulWidget {
 
 class _WeekCardScreenState extends ConsumerState<WeekCardScreen> {
   final GlobalKey _card = GlobalKey();
-  CardPrivacy _privacy = CardPrivacy.kinds;
+  CardPrivacy _privacy = CardPrivacy.scene;
   bool _ghim = true;
   int _week = 0;
   bool _busy = false;
@@ -77,18 +81,22 @@ class _WeekCardScreenState extends ConsumerState<WeekCardScreen> {
             const SizedBox(height: 14),
             RepaintBoundary(
               key: _card,
-              child: _WeekCard(data: data, monday: monday, privacy: _privacy, ghim: _ghim && mascotOn),
+              child: _privacy == CardPrivacy.scene
+                  ? _SceneOnlyCard(data: data, monday: monday)
+                  : _WeekCard(data: data, monday: monday, privacy: _privacy, ghim: _ghim && mascotOn),
             ),
             const SectionHeader('Mức riêng tư'),
             FlowSegmented<CardPrivacy>(
               values: CardPrivacy.values,
-              labels: const ['Đầy đủ', 'Chỉ loại', 'Chỉ bận/rảnh'],
+              labels: const ['Khung cảnh', 'Bận/rảnh', 'Chỉ loại', 'Đầy đủ'],
               selected: _privacy,
               onChanged: (v) => setState(() => _privacy = v),
             ),
             const SizedBox(height: 6),
             Muted(
               switch (_privacy) {
+                CardPrivacy.scene =>
+                  'Chỉ nhân vật, lửa và một câu về tuần. Người nhận không thấy bất kỳ sự kiện hay giờ nào.',
                 CardPrivacy.full => 'Hiện tên từng mục. Mục riêng tư vẫn chỉ hiện “Bận”.',
                 CardPrivacy.kinds => 'Chỉ hiện loại: Buổi học, Ca làm, Buổi hẹn… Không lộ tên môn hay nơi.',
                 CardPrivacy.busy => 'Chỉ hiện khối bận, không chữ nào. Ai xem cũng chỉ biết lúc nào bạn rảnh.',
@@ -176,9 +184,12 @@ class _WeekCard extends StatelessWidget {
                   builder: (_, c) => Stack(children: [
                     for (var h = _from; h <= _to; h += 3)
                       Positioned(
-                        top: (18 + (h - _from) / (_to - _from) * (c.maxHeight - 18) - 6).clamp(0, c.maxHeight - 13).toDouble(),
+                        top: (18 + (h - _from) / (_to - _from) * (c.maxHeight - 18) - 6)
+                            .clamp(0, c.maxHeight - 13)
+                            .toDouble(),
                         right: 4,
-                        child: Text('${h}h', style: TextStyle(fontSize: 9.5, color: pal.ink3, fontWeight: FontWeight.w600)),
+                        child: Text('${h}h',
+                            style: TextStyle(fontSize: 9.5, color: pal.ink3, fontWeight: FontWeight.w600)),
                       ),
                   ]),
                 ),
@@ -248,12 +259,12 @@ class _DayCol extends StatelessWidget {
 
   Widget _block(BuildContext context, Occurrence o) {
     final pal = context.flow;
-    final hidden = privacy == CardPrivacy.busy || o.event.isPrivate;
+    final hidden = privacy == CardPrivacy.busy || privacy == CardPrivacy.scene || o.event.isPrivate;
     final tone = kindTone(o.event.kind);
     final label = switch (privacy) {
       CardPrivacy.full => o.event.isPrivate ? 'Bận' : o.event.title,
       CardPrivacy.kinds => o.event.isPrivate ? 'Bận' : eventKindLabel(o.event.kind),
-      CardPrivacy.busy => '',
+      CardPrivacy.busy || CardPrivacy.scene => '',
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(3, 2, 2, 1),
@@ -268,7 +279,69 @@ class _DayCol extends StatelessWidget {
               maxLines: 3,
               overflow: TextOverflow.clip,
               style: TextStyle(
-                  fontSize: 8.5, height: 1.15, fontWeight: FontWeight.w800, color: hidden ? pal.ink2 : pal.strong(tone))),
+                  fontSize: 8.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                  color: hidden ? pal.ink2 : pal.strong(tone))),
+    );
+  }
+}
+
+/// Thẻ "chỉ khung cảnh" (N6, mức riêng tư thấp nhất): nhân vật, lửa, một câu về tuần.
+class _SceneOnlyCard extends StatelessWidget {
+  const _SceneOnlyCard({required this.data, required this.monday});
+  final AppData data;
+  final DateTime monday;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final at = monday.isAfter(now) ? monday.add(const Duration(hours: 10)) : now;
+    final scene = data.scene(at);
+    final inbox = data.inboxStreak(now);
+    final trip = scene.trip;
+    final head = switch (scene.mood) {
+      SceneMood.busy => 'Tuần chiến',
+      SceneMood.chill => 'Tuần thong thả',
+      SceneMood.trip => 'Tuần đi chơi',
+      SceneMood.meetup => 'Tuần gặp hội',
+      _ => 'Tuần vừa phải',
+    };
+    final tail = trip == null
+        ? ''
+        : ', ${trip.start.difference(monday).inDays >= 7 ? '${shortWeekday(trip.start)} tuần sau' : shortWeekday(trip.start)} '
+            'đi ${trip.event.place ?? 'chơi'}';
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF6),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0x1F3B2A20)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SceneArt(sceneSvg(
+            mood: scene.mood,
+            bg: scene.bg,
+            species: data.avatarSpecies,
+            color: data.avatarColor,
+            dream: scene.dream,
+            ghim: MascotScope.of(context))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('$head$tail',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF2A2018))),
+                const SizedBox(height: 2),
+                Text('Tuần ${isoWeek(monday)} · MyFlow · Chụp là xếp',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A6A5C))),
+              ]),
+            ),
+            if (inbox.current > 0) FlameChip(data.inboxFlame(now), count: inbox.current, label: 'tuần', onScene: true),
+          ]),
+        ),
+      ]),
     );
   }
 }

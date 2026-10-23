@@ -25,9 +25,12 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   home_widget: ^0.10.0
   lucide_icons_flutter: ^4.0.0
-  # Băm mã PIN khoá app (chỉ lưu bản băm trên máy).
+  # Chia sẻ thẻ tuần, mã lịch và bản sao lưu ra app khác.
   share_plus: ^13.3.1
   path_provider: ^2.1.6
+  speech_to_text: ^7.5.0
+  flutter_svg: ^2.3.0
+  dynamic_color: ^1.8.1
 
 dev_dependencies:
   flutter_test:
@@ -42,10 +45,11 @@ flutter:
     - assets/images/logo_mark.png
     - assets/images/logo_word.png
     # Bộ ảnh mẫu có nhãn để kiểm tra OCR ngay trên máy (Cài đặt → Dữ liệu → Kiểm tra OCR, gate G1).
-    # Khoảng 10 MB; bỏ ba dòng dưới khi build bản phát hành.
-    - docs/dataset/labels.csv
-    - docs/dataset/labels/anh_moi_ghi_de_hoac_them/
-    - docs/dataset/labels/anh_dot2_giu_lai_doi_ten/
+    # Khoảng 17 MB; bỏ bốn dòng dưới khi build bản phát hành.
+    - docs/dataset/label/labels.csv
+    - docs/dataset/label/anh_moi_ghi_de_hoac_them/
+    - docs/dataset/label/anh_dot2_giu_lai_doi_ten/
+    - docs/dataset/label/anh_dot3_them_moi/
   # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
   fonts:
     - family: Manrope

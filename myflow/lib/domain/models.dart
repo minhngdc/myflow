@@ -2,7 +2,8 @@
 import 'dart:convert';
 
 /// Loại mục trên lịch. [deadline] là một mốc hạn (giờ bắt đầu = giờ kết thúc), không chiếm giờ bận.
-enum EventKind { klass, exam, shift, event, meeting, deadline }
+/// [trip] là chuyến đi từ vé có điểm đến (V2): điểm đến chọn nền khung cảnh tuần (N8).
+enum EventKind { klass, exam, shift, event, meeting, deadline, trip }
 
 EventKind eventKindFrom(String? s) => EventKind.values.firstWhere((k) => k.name == s, orElse: () => EventKind.event);
 
@@ -20,6 +21,8 @@ String eventKindLabel(EventKind k) {
       return 'Sự kiện';
     case EventKind.deadline:
       return 'Hạn nộp';
+    case EventKind.trip:
+      return 'Chuyến đi';
   }
 }
 
@@ -71,6 +74,7 @@ class CalEvent {
     this.isPrivate = false,
     this.lunar = false,
     this.pinned = false,
+    this.place,
   });
 
   final String id;
@@ -91,6 +95,9 @@ class CalEvent {
   /// Hiện đếm ngược trên Hôm nay và widget (sinh nhật, kỷ niệm, vé, thi).
   final bool pinned;
 
+  /// Điểm đến của chuyến đi (Đà Lạt, Vũng Tàu…), chỉ có với [EventKind.trip].
+  final String? place;
+
   bool get isDeadline => kind == EventKind.deadline;
 
   /// Có chiếm giờ bận không (dùng cho báo trùng, Hỏi giờ, tuần nhẹ hay nặng). Hạn nộp chỉ là một mốc.
@@ -108,6 +115,7 @@ class CalEvent {
     bool? lunar,
     bool? pinned,
     String? teamId,
+    String? place,
   }) =>
       CalEvent(
         id: id,
@@ -123,6 +131,7 @@ class CalEvent {
         isPrivate: isPrivate ?? this.isPrivate,
         lunar: lunar ?? this.lunar,
         pinned: pinned ?? this.pinned,
+        place: place ?? this.place,
       );
 
   Map<String, Object?> toMap() => {
@@ -139,6 +148,7 @@ class CalEvent {
         'is_private': isPrivate ? 1 : 0,
         'lunar': lunar ? 1 : 0,
         'pinned': pinned ? 1 : 0,
+        'place': place,
       };
 
   factory CalEvent.fromMap(Map<String, Object?> m) => CalEvent(
@@ -155,6 +165,7 @@ class CalEvent {
         isPrivate: (m['is_private'] as int? ?? 0) == 1,
         lunar: (m['lunar'] as int? ?? 0) == 1,
         pinned: (m['pinned'] as int? ?? 0) == 1,
+        place: m['place'] as String?,
       );
 }
 

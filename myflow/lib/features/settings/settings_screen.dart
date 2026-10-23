@@ -17,6 +17,8 @@ import '../memory/memory_actions.dart';
 import '../memory/streak_sheet.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../phonecal/phone_calendar_screen.dart';
+import '../widgets/scene_svg.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'ocr_check_screen.dart';
 import 'privacy_screen.dart';
@@ -154,7 +156,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const SectionHeader('Giờ tiết hoặc giờ ca · tuỳ chọn', first: true),
       ListGroup(inset: 60, children: [
         row(LucideIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
-            sub: '${data.periods.periods.length} tiết · nhập tay, sửa được', onTap: () => _open(SettingsSection.periods)),
+            sub: '${data.periods.periods.length} tiết · nhập tay, sửa được',
+            onTap: () => _open(SettingsSection.periods)),
         row(LucideIcons.table, Tone.shift, 'Bảng mã ca',
             sub: '${data.shiftCodes.codes.keys.join(', ')} · đổi mã ca trong ảnh sang giờ',
             onTap: () => _open(SettingsSection.shift)),
@@ -170,7 +173,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         tog('rem_meet', 'Trước buổi hẹn, sự kiện', '45 phút trước'),
         tog('rem_deadline', 'Trước hạn nộp', '1 ngày và 3 giờ trước'),
         tog('rem_room', 'Khi đổi phòng', 'Báo ngay khi có thay đổi'),
+        row(LucideIcons.bellRing, Tone.alert, 'Nhắc kiên trì cho giờ thi, ca làm',
+            sub: 'Chuông lặp đến khi bấm “Đã thấy”',
+            trailing: Switch(value: data.flag('rem_insist'), onChanged: (v) => _save('rem_insist', v ? '1' : '0'))),
+        row(LucideIcons.sunrise, Tone.klass, 'Bản tin sáng',
+            sub: data.settings['brief'] == '1'
+                ? 'Lúc ${hmMin(int.tryParse(data.settings['brief_at'] ?? '') ?? 420)} · hôm nay có gì, gì vừa đổi'
+                : 'Tắt sẵn · một thông báo mỗi sáng',
+            onTap: data.settings['brief'] == '1'
+                ? () async {
+                    final v =
+                        await _pickTime(int.tryParse(data.settings['brief_at'] ?? '') ?? 420, help: 'Giờ bản tin sáng');
+                    if (v != null) await _save('brief_at', '$v');
+                  }
+                : null,
+            trailing: Switch(value: data.settings['brief'] == '1', onChanged: (v) => _save('brief', v ? '1' : '0'))),
       ]),
+      const SectionHeader('Khung cảnh tuần'),
+      FlowCard(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SceneArt(sceneSvg(
+                mood: data.scene(DateTime.now()).mood,
+                bg: data.scene(DateTime.now()).bg,
+                species: data.avatarSpecies,
+                color: data.avatarColor,
+                dream: data.scene(DateTime.now()).dream)),
+          ),
+          const SizedBox(height: 6),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: data.sceneOn,
+            title: const Text('Hiện khung cảnh ở Hôm nay', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Tắt thì Hôm nay quay về thẻ “Tuần nhẹ hay nặng”'),
+            onChanged: (v) => _save('scene_on', v ? '1' : '0'),
+          ),
+          ListRow(
+            lead: AvatarHead(species: data.avatarSpecies, color: data.avatarColor, size: 38),
+            title: 'Bạn đồng hành',
+            subtitle: '${speciesNames[data.avatarSpecies]} · áo ${hoodNames[data.avatarColor % hoodNames.length]} · '
+                '${homeNames[data.homeBgId] ?? 'Góc bàn học'}',
+            chevron: true,
+            dense: true,
+            onTap: () => showSceneWhySheet(context),
+          ),
+        ]),
+      ),
       const SectionHeader('Lịch nhớ'),
       ListGroup(inset: 60, children: [
         row(LucideIcons.heartHandshake, Tone.group, 'Nhắc rủ, streak, khoảnh khắc, Ghim',
@@ -189,7 +239,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             trailing: Switch(
                 value: data.settings['auto_accept'] == '1', onChanged: (v) => _save('auto_accept', v ? '1' : '0'))),
         row(LucideIcons.layoutPanelTop, Tone.deadline, 'Widget màn hình chính',
-            sub: 'Lớp hoặc ca kế tiếp, đếm ngược', onTap: () => pushScreen(context, const WidgetPreviewScreen())),
+            sub: 'Khung cảnh, sự kiện kế tiếp, nút Chụp và Nói',
+            onTap: () => pushScreen(context, const WidgetPreviewScreen())),
+        row(LucideIcons.mic, Tone.group, 'Nói nhanh qua dịch vụ của Google',
+            sub: data.settings['voice_cloud'] == '1'
+                ? 'Đang cho phép khi máy không có gói tiếng Việt ngoại tuyến'
+                : 'Tắt: chỉ nhận giọng trên máy; nếu không được, app hỏi trước',
+            trailing: Switch(
+                value: data.settings['voice_cloud'] == '1', onChanged: (v) => _save('voice_cloud', v ? '1' : '0'))),
       ]),
       const SectionHeader('Giao diện'),
       FlowSegmented<String>(
@@ -197,6 +254,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         labels: const ['Theo máy', 'Sáng', 'Tối'],
         selected: mode,
         onChanged: (v) => _save('theme', v),
+      ),
+      const SizedBox(height: 12),
+      _PaletteGrid(selected: data.settings['palette'] ?? 'giay', onPick: (v) => _save('palette', v)),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Muted(
+            'Bảng màu chỉ đổi nền và bề mặt; màu mang nghĩa (học, ca, hạn, nhóm, gợi ý, xung đột) giữ nguyên ở mọi bảng. '
+            'Mọi bảng đã kiểm tương phản chữ WCAG AA ở cả sáng và tối.',
+            size: 12),
       ),
       const SectionHeader('Riêng tư và dữ liệu'),
       ListGroup(inset: 60, children: [
@@ -311,7 +377,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         sw('nudges', LucideIcons.bellRing, Tone.group, 'Nhắc “Hội mình lâu chưa gặp”',
             'Theo buổi hẹn cuối của nhóm, tối đa 1 nhắc mỗi nhóm mỗi tuần'),
         sw('streaks', LucideIcons.flame, Tone.group, 'Streak', 'Hộp duyệt sạch (tuần) và Hội gặp đều (tháng)'),
-        sw('moments', LucideIcons.images, Tone.suggest, 'Hỏi “Hôm đó thế nào?”', 'Sau buổi hẹn, gắn một tấm ảnh hoặc emoji'),
+        sw('moments', LucideIcons.images, Tone.suggest, 'Hỏi “Hôm đó thế nào?”',
+            'Sau buổi hẹn, gắn một tấm ảnh hoặc emoji'),
         sw('mascot', LucideIcons.stickyNote, Tone.deadline, 'Ghim (mascot)', 'Tắt thì chỉ còn chữ'),
       ]),
       if (data.teams.isNotEmpty) ...[
@@ -321,7 +388,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             SwitchListTile(
               value: !off.contains(t.id),
               title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Gặp đều ${data.meetStreak(t, DateTime.now()).current} tháng · kỷ lục ${data.meetStreak(t, DateTime.now()).best}'),
+              subtitle: Text(
+                  'Gặp đều ${data.meetStreak(t, DateTime.now()).current} tháng · kỷ lục ${data.meetStreak(t, DateTime.now()).best}'),
               onChanged: (v) => v ? turnOnNudge(ref, t.id) : turnOffNudge(ref, t.id),
             ),
         ]),
@@ -612,5 +680,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (ok != true || x.text.trim().isEmpty || y.text.trim().isEmpty) return null;
     return (x.text.trim(), y.text.trim());
+  }
+}
+
+/// Lưới bảng màu (mục 7): sáu bảng nền và "Theo hình nền máy" (Android 12+).
+class _PaletteGrid extends StatelessWidget {
+  const _PaletteGrid({required this.selected, required this.onPick});
+  final String selected;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final dark = p.isDark;
+    Widget tile(String id, String name, Color bg, Color surface, {IconData? icon}) {
+      final on = selected == id;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: 'Bảng màu $name',
+        child: GestureDetector(
+          onTap: () => onPick(id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: on ? p.base(Tone.klass) : p.line, width: on ? 2 : 1),
+              boxShadow: on ? p.cardShadow : null,
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                height: 46,
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+                padding: const EdgeInsets.all(6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    height: 12,
+                    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(4)),
+                    child: icon == null ? null : Icon(icon, size: 10, color: p.ink3),
+                  ),
+                  const Spacer(),
+                  Row(children: [
+                    for (final t in const [Tone.klass, Tone.deadline, Tone.group]) ...[
+                      Expanded(
+                        child: Container(
+                            height: 7,
+                            decoration: BoxDecoration(color: p.base(t), borderRadius: BorderRadius.circular(3))),
+                      ),
+                      if (t != Tone.group) const SizedBox(width: 3),
+                    ],
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (on) ...[Icon(LucideIcons.check, size: 13, color: p.strong(Tone.klass)), const SizedBox(width: 3)],
+                Flexible(
+                  child: Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700, color: on ? p.strong(Tone.klass) : p.ink2)),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final specs = Palettes.all;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return GridView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 76 + 18 * scale),
+      children: [
+        for (final s in specs)
+          tile(s.id, s.name, dark ? s.dark.paper : s.light.paper, dark ? s.dark.surface : s.light.surface),
+        tile(Palettes.dynamicId, 'Theo hình nền', p.surface2, p.surface, icon: LucideIcons.wallpaper),
+      ],
+    );
   }
 }

@@ -1,10 +1,13 @@
 import 'models.dart';
 
 class Reminder {
-  const Reminder(this.title, this.body, this.at);
+  const Reminder(this.title, this.body, this.at, {this.insistent = false});
   final String title;
   final String body;
   final DateTime at;
+
+  /// Nhắc kiên trì (D3): chuông lặp đến khi bấm "Đã thấy". Chỉ dùng cho giờ thi và ca làm.
+  final bool insistent;
 }
 
 /// Quyết định nhắc gì, lúc nào (D3). Dart thuần để kiểm thử được.
@@ -19,7 +22,15 @@ class ReminderPlanner {
     this.meetings = true,
     this.deadlines = true,
     this.examLeadMin = 60,
+    this.insist = false,
+    this.briefAt,
   }) : shiftLeadMin = shiftLeadMin ?? classLeadMin;
+
+  /// Nhắc kiên trì cho giờ thi và ca làm (mặc định bật, tắt được).
+  final bool insist;
+
+  /// Bản tin sáng: phút trong ngày (7:00 = 420); null là tắt (mặc định tắt).
+  final int? briefAt;
 
   /// Nhắc trước buổi học bao nhiêu phút.
   final int classLeadMin;
@@ -49,6 +60,8 @@ class ReminderPlanner {
         exams: s['rem_exam'] != '0',
         meetings: s['rem_meet'] != '0',
         deadlines: s['rem_deadline'] != '0',
+        insist: s['rem_insist'] != '0',
+        briefAt: s['brief'] == '1' ? (int.tryParse(s['brief_at'] ?? '') ?? 7 * 60) : null,
       );
 
   /// Chỉ lấy mốc còn ở tương lai, sắp theo giờ.
@@ -58,6 +71,10 @@ class ReminderPlanner {
       if (at.isAfter(now)) out.add(Reminder(title, body, at));
     }
 
+    void addInsist(String title, String body, DateTime at) {
+      if (at.isAfter(now)) out.add(Reminder(title, body, at, insistent: insist));
+    }
+
     for (final o in occ) {
       final kind = o.event.kind;
       final where = (o.location ?? '').isEmpty ? '' : ' tại ${o.location}';
@@ -65,7 +82,7 @@ class ReminderPlanner {
         case EventKind.exam:
           if (!exams) continue;
           add('Mai thi rồi', '${o.event.title}$where, ${_hm(o.start)}', o.start.subtract(const Duration(days: 1)));
-          add('Thi sau $examLeadMin phút', '${o.event.title}$where', o.start.subtract(Duration(minutes: examLeadMin)));
+          addInsist('Thi sau $examLeadMin phút', '${o.event.title}$where', o.start.subtract(Duration(minutes: examLeadMin)));
         case EventKind.deadline:
           if (!deadlines) continue;
           add('Mai có hạn nộp', '${o.event.title}, hạn ${_hm(o.start)}', o.start.subtract(const Duration(days: 1)));
@@ -76,16 +93,64 @@ class ReminderPlanner {
               o.start.subtract(Duration(minutes: classLeadMin)));
         case EventKind.shift:
           if (!shifts) continue;
-          add('Ca làm sau $shiftLeadMin phút', '${o.event.title}$where',
+          addInsist('Ca làm sau $shiftLeadMin phút', '${o.event.title}$where',
               o.start.subtract(Duration(minutes: shiftLeadMin)));
         case EventKind.meeting:
         case EventKind.event:
           if (!meetings || o.event.isPrivate) continue;
           add('${kind == EventKind.meeting ? 'Buổi hẹn' : 'Sự kiện'} sau $meetLeadMin phút', '${o.event.title}$where',
               o.start.subtract(Duration(minutes: meetLeadMin)));
+        case EventKind.trip:
+          if (!meetings) continue;
+          add('Mai đi ${o.event.place ?? 'chơi'} rồi', '${o.event.title}, ${_hm(o.start)}$where',
+              o.start.subtract(const Duration(days: 1)));
+          add('Chuyến đi sau 2 giờ', '${o.event.title}$where', o.start.subtract(const Duration(hours: 2)));
       }
     }
     out.sort((a, b) => a.at.compareTo(b.at));
+    return out;
+  }
+
+  /// Bản tin sáng (D3, mục 10R): mỗi ngày một thông báo chữ lúc [briefAt], gom sự kiện của ngày đó và thay đổi
+  /// mới. Mặc định tắt vì nhắc là rủ chứ không làm phiền. Lên lịch [days] ngày tới; dữ liệu đổi thì tính lại.
+  List<Reminder> briefs(List<Occurrence> occ, DateTime now, {int days = 7}) {
+    final at = briefAt;
+    if (at == null) return const [];
+    final out = <Reminder>[];
+    final today = DateTime(now.year, now.month, now.day);
+    for (var i = 0; i < days; i++) {
+      final day = today.add(Duration(days: i));
+      final when = day.add(Duration(minutes: at));
+      if (!when.isAfter(now)) continue;
+      final list = occ
+          .where((o) => o.start.year == day.year && o.start.month == day.month && o.start.day == day.day)
+          .where((o) => !o.event.isPrivate)
+          .toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
+      if (list.isEmpty) continue;
+      final counts = <String, int>{};
+      for (final o in list) {
+        final k = switch (o.event.kind) {
+          EventKind.klass => 'buổi học',
+          EventKind.shift => 'ca làm',
+          EventKind.exam => 'lịch thi',
+          EventKind.deadline => 'hạn nộp',
+          EventKind.meeting => 'buổi hẹn',
+          EventKind.trip => 'chuyến đi',
+          EventKind.event => 'sự kiện',
+        };
+        counts[k] = (counts[k] ?? 0) + 1;
+      }
+      final summary = counts.entries.map((e) => '${e.value} ${e.key}').join(', ');
+      final changed = list.where((o) => o.changed).toList();
+      final first = list.first;
+      final body = StringBuffer('Đầu tiên: ${first.event.title} ${_hm(first.start)}');
+      if ((first.location ?? '').isNotEmpty) body.write(' · ${first.location}');
+      if (changed.isNotEmpty) {
+        body.write('. Vừa đổi: ${changed.map((o) => '${o.event.title} ${o.location ?? _hm(o.start)}').join(', ')}');
+      }
+      out.add(Reminder('Hôm nay có $summary', body.toString(), when));
+    }
     return out;
   }
 

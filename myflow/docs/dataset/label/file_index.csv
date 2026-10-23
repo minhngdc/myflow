@@ -1,0 +1,65 @@
+file,nguon,anh_goc,mo_ta_ngan,nhom_noi_dung,split,ghi_chu,nhom_8_loai
+tkb_01.png,claude_dung_lai,thay tkb_01 cũ và ảnh #13 đợt 2,TKB HK1 2026-2027 sinh viên lớp Kinh tế 1A (lưới tiết x thứ),the-gioi-K46,dev,lịch chuẩn để đối chiếu các thông báo K46; họ tên đã che,thoi_khoa_bieu
+tkb_02.png,claude_them,ảnh bổ sung,TKB dạng danh sách theo ngày của sinh viên trường khác (tiết 45 phút),the-gioi-B,test,độc lập với K46; dùng để thử bố cục khác,thoi_khoa_bieu
+exam_01.png,claude_dung_lai,nửa trái ảnh #11 đợt 2,Lịch thi giữa kỳ HK1 dạng bảng (6 môn),lich-thi-K46,dev,họ tên và SBD đã che; thứ-ngày đã sửa đúng,lich_thi
+exam_02.png,claude_them,ảnh bổ sung,"Cô gửi lịch thi giữa kỳ dạng tin nhắn văn bản (viết tắt T6 T7 và DN, không ghi năm)",lich-thi-K46,test,cùng dữ liệu exam_01 nhưng bố cục khác,lich_thi
+exam_03.png,claude_them,ảnh bổ sung,Thông báo đổi giờ và phòng thi Marketing căn bản,lich-thi-K46,dev,đổi lịch của dòng Marketing trong exam_01,lich_thi
+change_01.png,nhom,ảnh #1 đợt 2,K46: Kinh tế lượng 12/10 tiết 4-6 đổi phòng B1-305 sang B2-403,KTL-12/10,dev,,thong_bao_doi_lich
+change_02.png,claude_dung_lai,thay ảnh #2 đợt 2,K46: Phân tích dữ liệu thứ Sáu 23/10 đổi giờ học (13:00 sang 07:00),,test,kịch bản đổi giờ,thong_bao_doi_lich
+change_03.png,nhom,change_03,K46: Kinh tế lượng 12/10 đổi phòng và tin nhiễu hẹn cafe,KTL-12/10,dev,,thong_bao_doi_lich
+change_04.png,claude_dung_lai,thay change_04 cũ,K46: Marketing nghỉ thứ Tư 21/10 và học bù thứ Bảy 24/10,,dev,kịch bản nghỉ và học bù,thong_bao_doi_lich
+change_05.png,claude_dung_lai,thay change_05 cũ,K46: Tài chính doanh nghiệp dời từ thứ Ba 27/10 sang thứ Năm 29/10,,dev,kịch bản dời ngày,thong_bao_doi_lich
+change_06.png,claude_dung_lai,thay ảnh #3 đợt 2,K46: Xác suất thống kê dời từ thứ Năm 29/10 sang thứ Bảy 31/10 (tin tách nhiều bong bóng),,dev,cùng ngày poster_event_02,thong_bao_doi_lich
+change_07.png,nhom,ảnh #4 đợt 2,K46: Quản trị học 02/11 đổi phòng C2-204 rồi đính chính thành C2-205,,test,kịch bản đính chính,thong_bao_doi_lich
+change_08.png,claude_dung_lai,thay change_08 cũ,K46: lớp trưởng cập nhật lịch tuần sau (3 mục),KTL-12/10,dev,,thong_bao_doi_lich
+change_09.png,nhom,change_09,K46: Update lịch dùng viết tắt KT lượng và Marketing CB,KTL-12/10,dev,change_10 trùng hoàn toàn đã xóa,thong_bao_doi_lich
+change_11.png,claude_dung_lai,thay change_11 cũ,K46: cô gửi ảnh đính kèm thông báo thay đổi lịch học,KTL-12/10,dev,,thong_bao_doi_lich
+change_12.png,claude_dung_lai,thay change_12 cũ,Team 5 PTDL: cô gia hạn deadline project từ 20/10 sang 22/10 23:59,team5-PTDL,test,,thong_bao_doi_lich
+change_13.png,claude_dung_lai,thay ảnh #8 đợt 2,Team 5 PTDL: chat dài nhiều nhiễu và ngày tương đối (mai),team5-PTDL,test,có ngày neo Thứ Sáu 16/10/2026,thong_bao_doi_lich
+change_14.png,nhom,change_14,Team 5 KTL: chốt họp thứ Bảy 24/10 16:00 phòng C2-203,,dev,,thong_bao_doi_lich
+change_15.png,nhom,change_15,Team 5 KTL: họp 14/10 đổi giờ và đổi phòng,,dev,,thong_bao_doi_lich
+deadline_01.png,claude_dung_lai,thay ảnh #5 đợt 2,Team 5 PTDL: nhắc deadline từng phần và hạn nộp chung 20/10,team5-PTDL,test,,thong_bao_han
+deadline_02.png,claude_dung_lai,thay ảnh #6 đợt 2,LMS web: danh sách 3 bài tập cần nộp,LMS-bai-tap,dev,,thong_bao_han
+deadline_03.png,nhom,ảnh #7 đợt 2,LMS: popup nhắc hạn nộp Bài thực hành Python số 3,LMS-bai-tap,dev,,thong_bao_han
+deadline_04.png,nhom,deadline_04,Team 5 PTDL: hạn nội bộ phần xử lý dữ liệu dời 18/10 sang 19/10,team5-PTDL,test,,thong_bao_han
+deadline_05.png,nhom,deadline_05,LMS: Quản trị học Bài tập tuần 5 hạn 25/10 23:59,,dev,,thong_bao_han
+deadline_06.png,nhom,ảnh #9 đợt 2 (ảnh #10 trùng đã xóa),LMS di động: Xác suất thống kê Bài tập chương 5 hạn 30/10 22:00,,test,,thong_bao_han
+deadline_07.png,nhom_cat,nửa phải ảnh #11 đợt 2,LMS di động: Kinh tế lượng Bài tập nhóm 2 hạn 18/10 23:59,LMS-bai-tap,dev,cắt từ ảnh ghép,thong_bao_han
+poster_event_01.png,nhom,poster_event_01,Poster Workshop Phân tích dữ liệu cho sinh viên 17/10,poster-workshop,dev,,thiep_poster
+poster_event_02.png,nhom,poster_event_02,Poster cuộc thi Phân tích dữ liệu 2026 vòng sơ loại 31/10,,test,,thiep_poster
+poster_event_03.png,nhom,ảnh #12 đợt 2,Ảnh chụp poster Workshop Phân tích dữ liệu trên bảng tin,poster-workshop,dev,ảnh chụp thật; cùng sự kiện poster_event_01,thiep_poster
+shift_change_01.png,nhom,shift_change_01,Chat ca làm (6 thành viên): đổi ca S với ca C ngày mai,,dev,,thong_bao_doi_lich
+shift_change_02.png,nhom,shift_change_02,Chat ca làm (8 thành viên): thứ Bảy ca C thiếu người,,test,,thong_bao_doi_lich
+shift_change_03.png,nhom,shift_change_03,Chat ca làm: bảng phân ca nằm trong chat và đổi ca thứ Tư,roster-tuan-12/10,dev,tên trong chat không khớp tên trong bảng,thong_bao_doi_lich
+shift_schedule.png,nhom,shift_schedule,Bảng phân ca tuần 12/10-18/10 (ảnh riêng),roster-tuan-12/10,dev,,bang_ca
+tkb_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thời khóa biểu cổng sinh viên bố cục lưới Sáng/Chiều/Tối x Thứ (6 môn),demo-D-tuan-12/10,dev,khớp màn Ảnh gốc của prototype; có 1 ô thiếu tiết và 2 môn xếp dọc trong một ô; demo (khớp prototype),thoi_khoa_bieu
+tkb_04.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thời khóa biểu dạng bảng tính có ô gộp theo tiết (lớp QT47A),the-gioi-T-QT47A,test,bố cục bảng tính ngang; 10 tiết 50 phút; chung thế giới với exam_05; thế giới QT47A,thoi_khoa_bieu
+tkb_05.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Ảnh chụp tờ thời khóa biểu in trên giấy (nghiêng nền gỗ),doc-lap,dev,bố cục Sáng/Chiều x Thứ; nhiễu chụp thật; thế giới KT25A,thoi_khoa_bieu
+shift_schedule_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),"Bảng ca Quán Mây dạng bảng tính (mã ca S/C/T, hàng ngày dd/mm)",demo-D-tuan-12/10,dev,người dùng demo là hàng 3; T7 ca S trùng lịch thi và khám răng; demo (khớp prototype),bang_ca
+shift_schedule_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Poster lịch làm việc quán cà phê (giờ ghi sẵn trong ô),doc-lap,test,không dùng mã ca; cần đọc giờ trực tiếp trong ô; bổ sung chung,bang_ca
+shift_schedule_04.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Lịch trực phòng thực hành (dấu X; giờ trực nằm ở chú thích theo thứ),doc-lap,test,lịch trực có hai khung giờ tùy ngày trong tuần; bổ sung chung,bang_ca
+shift_schedule_05.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Ảnh chụp bảng phân ca dán tường có nét dạ quang vàng (ca đêm qua ngày),doc-lap,dev,ca Đ 22:00-06:00 qua đêm; hàng được tô là hàng của người dùng; bổ sung chung,bang_ca
+exam_04.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thông báo lịch thi giữa kỳ 3 môn trên cổng sinh viên (SBD đã che),demo-D-tuan-12/10,dev,Kinh tế lượng 17/10 08:00-09:30 đè khám răng và ca làm; demo (khớp prototype),lich_thi
+exam_05.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Email lịch thi cuối kỳ dạng văn xuôi (giờ viết 7h30 / 13h30 / 9:00),the-gioi-T-QT47A,test,không có bảng; nhiều kiểu viết giờ; thế giới QT47A,lich_thi
+change_16.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Tin nhóm lớp KTL: đổi phòng hôm nay + nghỉ tuần sau + học bù Chủ nhật trong một tin,demo-D-tuan-12/10,dev,đúng kịch bản thẻ trước/sau của prototype; demo (khớp prototype),thong_bao_doi_lich
+change_17.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),K46: tin nghỉ thứ Hai 26/10 không nêu môn,,dev,thử ngưỡng khớp: thứ Hai có 2 môn nên phải hỏi người dùng; bổ sung K46,thong_bao_doi_lich
+change_18.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),K46: hai nguồn nói hai phòng khác nhau cho Marketing 28/10,,test,thử cảnh báo mâu thuẫn nguồn; không có tin đính chính; bổ sung K46,thong_bao_doi_lich
+change_19.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),K46: nhắc mai và mốt không có ngày nào trong ảnh,,test,bắt buộc dùng anchor_at 2026-10-21 21:06; nhắc lại change_02; bổ sung K46,thong_bao_doi_lich
+deadline_08.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Chat lớp KTL: nộp trước 23h59 CN này,demo-D-tuan-12/10,dev,hạn viết tương đối; mốc là ngày ngăn cách trong ảnh; demo (khớp prototype),thong_bao_han
+deadline_09.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Email giảng viên nhắc hai mốc nộp (báo cáo 17h00 và slide 08h00),,dev,kênh email; hai hạn trong một thư; bổ sung K46,thong_bao_han
+ticket_01.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Vé xem phim điện tử có mã QR,demo-D-tuan-12/10,dev,thứ Bảy 17/10 19:30 không trùng lịch nào; demo (khớp prototype),ve_booking
+ticket_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),"Email xác nhận vé xe khách (mã đặt chỗ, ghế, giờ khởi hành)",doc-lap,test,có giờ đón sớm hơn giờ khởi hành 30 phút và giờ đến sang ngày hôm sau; bổ sung chung,ve_booking
+ticket_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thẻ lên máy bay điện tử có mã vạch,doc-lap,dev,có giờ khởi hành và giờ lên máy bay; bổ sung chung,ve_booking
+ticket_04.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),"Vé đêm nhạc nền tối có mã QR lớn (cửa mở 18:00, bắt đầu 19:00)",doc-lap,test,hai giờ trong ảnh: lấy giờ bắt đầu; bổ sung chung,ve_booking
+ticket_05.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Xác nhận đặt phòng khách sạn (nhận phòng 20/11 trả phòng 22/11 và hạn hủy miễn phí),doc-lap,dev,sự kiện nhiều ngày kèm một hạn; bổ sung chung,ve_booking
+delivery_01.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Màn theo dõi đơn hàng: dự kiến giao hôm nay 15:30-17:30,demo-D-tuan-12/10,dev,nhà bán giả (Chợ Sen); mã vận đơn đã che; demo (khớp prototype),giao_hang_hoa_don
+delivery_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),SMS của đơn vị giao hàng viết không dấu,doc-lap,test,thử so khớp trên bản bỏ dấu; HOM NAY neo theo ngày tin; bổ sung chung,giao_hang_hoa_don
+delivery_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),"Thông báo điện thoại: bưu kiện ở tủ nhận hàng, hạn nhận 24/10 20:00",doc-lap,dev,có 2 thông báo nhiễu; mã mở tủ đã che; bổ sung chung,giao_hang_hoa_don
+bill_01.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Hóa đơn tiền điện kỳ 09/2026 (hạn thanh toán 25/10),doc-lap,test,hạn không có giờ; nhà cung cấp là tên giả; bổ sung chung,giao_hang_hoa_don
+bill_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thông báo tạm ngừng cấp điện 07:30-11:30 ngày 28/10,doc-lap,dev,"sự kiện có khoảng giờ, địa chỉ khu vực; bổ sung chung",giao_hang_hoa_don
+appointment_01.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),SMS nhắc lịch khám răng 07:30 thứ Bảy 17/10 (dự kiến 90 phút),demo-D-tuan-12/10,dev,trùng lịch thi và ca làm của người dùng demo; demo (khớp prototype),hen_kham
+appointment_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Tin nhắn tài khoản chính thức phòng khám: hẹn thứ Sáu 30/10 14:30,doc-lap,test,đè buổi học Phân tích dữ liệu thứ Sáu trong tkb_01; bổ sung chung,hen_kham
+appointment_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),"Ảnh chụp phiếu hẹn tái khám giấy (chỉ ghi buổi sáng, đến sau 7h30)",doc-lap,dev,thiếu giờ chính xác; viết tay màu xanh; bổ sung chung,hen_kham
+invite_01.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Thiệp cưới số có ngày dương và ngày âm (15.11.2026 = 07/10 Bính Ngọ),doc-lap,test,ngày viết dạng dấu chấm; có dòng đón khách 17:00; bổ sung chung,thiep_poster
+invite_02.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Chat nhóm bạn cấp 3: mời sinh nhật CN này 6h chiều,demo-D-tuan-12/10,dev,ngày tương đối; giờ viết 6h chiều và 9h tối; demo (khớp prototype),thiep_poster
+invite_03.png,claude_them_dot3,định hướng mới (tài liệu mục 9: tám loại ảnh),Giấy mời trang trọng (8 giờ 00 phút ngày 14 tháng 11 năm 2026),doc-lap,dev,ngày viết đầy đủ bằng chữ; bổ sung chung,thiep_poster

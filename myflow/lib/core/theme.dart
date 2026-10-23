@@ -75,6 +75,44 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
   /// Màu chữ đặt trên nền [base]: vàng, xanh ngọc, mint dùng chữ xanh đậm cho dễ đọc (theo bộ nhận diện).
   Color onBase(Tone t) => (t == Tone.deadline || t == Tone.group || t == Tone.shift) ? Brand.navy : onAccent;
 
+  bool get isDark => paper.computeLuminance() < 0.2;
+
+  /// Bóng mềm hai lớp cho thẻ và danh sách (thay đường viền ở bản sáng).
+  List<BoxShadow> get cardShadow => isDark
+      ? const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))]
+      : [
+          BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 2, offset: const Offset(0, 1)),
+          BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 20, spreadRadius: -2, offset: const Offset(0, 8)),
+        ];
+
+  /// Bóng nổi rõ hơn cho nút chính, thẻ nổi bật, thanh dưới.
+  List<BoxShadow> get liftShadow => isDark
+      ? const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10))]
+      : [
+          BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1)),
+          BoxShadow(color: ink.withValues(alpha: 0.10), blurRadius: 28, spreadRadius: -4, offset: const Offset(0, 14)),
+        ];
+
+  /// Viền thẻ: bản tối cần viền mảnh vì bóng khó thấy; bản sáng dùng bóng.
+  BorderSide get cardBorder => isDark ? BorderSide(color: line) : BorderSide(color: line.withValues(alpha: 0.55));
+
+  /// Bảng màu nền khác (mục 7, "Giao diện và bảng màu"): chỉ đổi 5 token nền trung tính,
+  /// màu mang nghĩa (học, ca, hạn, nhóm, gợi ý, xung đột) giữ nguyên ở mọi bảng.
+  FlowPalette withNeutrals(Neutrals n) => FlowPalette(
+        paper: n.paper,
+        surface: n.surface,
+        surface2: n.surface2,
+        surface3: n.surface3,
+        ink: ink,
+        ink2: ink2,
+        ink3: ink3,
+        line: n.line,
+        onAccent: onAccent,
+        snackAction: snackAction,
+        shadow: shadow,
+        tones: tones,
+      );
+
   static const light = FlowPalette(
     paper: Color(0xFFF5F8FF),
     surface: Color(0xFFFFFFFF),
@@ -89,10 +127,11 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
     shadow: Color(0x0F243247),
     tones: {
       Tone.klass: [Color(0xFF3298FF), Color(0xFF1A6FD1), Color(0xFFE7F2FF)],
-      Tone.shift: [Color(0xFF17A9B8), Color(0xFF0E7A86), Color(0xFFDDF5F7)],
+      // Chữ màu ngữ nghĩa ở bản sáng đậm lên để đạt từ 5,0:1 trên mọi nền pastel (ca #146571, hạn #8F4D08, nhóm #1A6B46).
+      Tone.shift: [Color(0xFF17A9B8), Color(0xFF146571), Color(0xFFDDF5F7)],
       Tone.event: [Color(0xFF4F6BED), Color(0xFF3446B8), Color(0xFFE9ECFE)],
-      Tone.deadline: [Color(0xFFF5A623), Color(0xFF946000), Color(0xFFFFF4D1)],
-      Tone.group: [Color(0xFF3CC79A), Color(0xFF147F5D), Color(0xFFE0F7EF)],
+      Tone.deadline: [Color(0xFFF5A623), Color(0xFF8F4D08), Color(0xFFFFF4D1)],
+      Tone.group: [Color(0xFF3CC79A), Color(0xFF1A6B46), Color(0xFFE0F7EF)],
       Tone.suggest: [Color(0xFF9A5BE0), Color(0xFF6E35B5), Color(0xFFF3EAFD)],
       Tone.alert: [Color(0xFFF0565B), Color(0xFFC2363B), Color(0xFFFDE9E9)],
       Tone.neutral: [Color(0xFF8B98AA), Color(0xFF5D6B80), Color(0xFFEEF2F8)],
@@ -130,6 +169,97 @@ class FlowPalette extends ThemeExtension<FlowPalette> {
   FlowPalette lerp(ThemeExtension<FlowPalette>? other, double t) => (other is FlowPalette && t >= 0.5) ? other : this;
 }
 
+/// Năm token nền trung tính của một bảng màu.
+@immutable
+class Neutrals {
+  const Neutrals(this.paper, this.surface, this.surface2, this.surface3, this.line);
+  final Color paper;
+  final Color surface;
+  final Color surface2;
+  final Color surface3;
+  final Color line;
+}
+
+/// Một bảng màu nền (sáng và tối).
+class PaletteSpec {
+  const PaletteSpec(this.id, this.name, this.feel, this.light, this.dark);
+  final String id;
+  final String name;
+  final String feel;
+  final Neutrals light;
+  final Neutrals dark;
+}
+
+/// Sáu bảng màu (mục 7). "Giấy trắng" giữ nền Ice Blue của bộ nhận diện MyFlow.
+class Palettes {
+  static const giay = PaletteSpec(
+    'giay',
+    'Giấy trắng',
+    'Trung tính, như sổ tay',
+    Neutrals(Color(0xFFF5F8FF), Color(0xFFFFFFFF), Color(0xFFEEF3FC), Color(0xFFE0E8F4), Color(0xFFE6ECF5)),
+    Neutrals(Color(0xFF0E1726), Color(0xFF172235), Color(0xFF1F2C42), Color(0xFF2A3A55), Color(0xFF233149)),
+  );
+  static const all = <PaletteSpec>[
+    giay,
+    PaletteSpec(
+      'sua_bap',
+      'Sữa bắp',
+      'Ấm, giấy cũ',
+      Neutrals(Color(0xFFF8F2E3), Color(0xFFFFFDF8), Color(0xFFF2EBDA), Color(0xFFE6DBC2), Color(0xFFE7DCC4)),
+      Neutrals(Color(0xFF17140E), Color(0xFF201C15), Color(0xFF2A251C), Color(0xFF353025), Color(0xFF353025)),
+    ),
+    PaletteSpec(
+      'matcha',
+      'Matcha',
+      'Dịu, mùa thi',
+      Neutrals(Color(0xFFEEF3E9), Color(0xFFFBFDF9), Color(0xFFE6EEDE), Color(0xFFD3E0C7), Color(0xFFD5E1CB)),
+      Neutrals(Color(0xFF111611), Color(0xFF192019), Color(0xFF212A20), Color(0xFF2B362A), Color(0xFF2B362A)),
+    ),
+    PaletteSpec(
+      'hoa_dao',
+      'Hoa đào',
+      'Mềm, nhẹ nhàng',
+      Neutrals(Color(0xFFFAEFF1), Color(0xFFFFFBFC), Color(0xFFF5E6E9), Color(0xFFEBD0D7), Color(0xFFEDD6DC)),
+      Neutrals(Color(0xFF181113), Color(0xFF21181B), Color(0xFF2B2024), Color(0xFF372A2F), Color(0xFF372A2F)),
+    ),
+    PaletteSpec(
+      'bien',
+      'Biển',
+      'Mát, thoáng',
+      Neutrals(Color(0xFFEAF3F5), Color(0xFFFAFDFE), Color(0xFFE0EEF1), Color(0xFFCCE0E5), Color(0xFFD0E3E8)),
+      Neutrals(Color(0xFF0F1618), Color(0xFF162023), Color(0xFF1D2A2E), Color(0xFF26363B), Color(0xFF26363B)),
+    ),
+    PaletteSpec(
+      'oai_huong',
+      'Oải hương',
+      'Yên, buổi tối',
+      Neutrals(Color(0xFFF1EEF8), Color(0xFFFDFCFF), Color(0xFFEAE5F5), Color(0xFFD9D1EC), Color(0xFFDDD6EE)),
+      Neutrals(Color(0xFF13111A), Color(0xFF1B1824), Color(0xFF24202F), Color(0xFF2E293B), Color(0xFF2E293B)),
+    ),
+  ];
+
+  /// Lựa chọn "Theo hình nền máy" (Material You, Android 12+).
+  static const dynamicId = 'may';
+
+  static PaletteSpec byId(String? id) => all.firstWhere((p) => p.id == id, orElse: () => giay);
+
+  /// Tông nền trung tính từ Material You; chỉ dùng khi chữ chính vẫn đạt tương phản ≥ 7:1 (WCAG AAA cho chữ thường).
+  static Neutrals? fromScheme(ColorScheme s, Color ink) {
+    final n =
+        Neutrals(s.surface, s.surfaceContainerLowest, s.surfaceContainer, s.surfaceContainerHighest, s.outlineVariant);
+    return contrast(ink, n.paper) >= 7 && contrast(ink, n.surface) >= 7 ? n : null;
+  }
+
+  /// Tỉ lệ tương phản WCAG giữa hai màu.
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+}
+
 extension FlowThemeX on BuildContext {
   FlowPalette get flow => Theme.of(this).extension<FlowPalette>() ?? FlowPalette.light;
   TextTheme get text => Theme.of(this).textTheme;
@@ -139,8 +269,12 @@ extension FlowThemeX on BuildContext {
 const String flowFont = 'Manrope';
 const String flowBodyFont = 'NunitoSans';
 
-ThemeData buildTheme(Brightness brightness) {
-  final p = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
+ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynamicScheme}) {
+  final base0 = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
+  final spec = Palettes.byId(palette);
+  final dyn =
+      palette == Palettes.dynamicId && dynamicScheme != null ? Palettes.fromScheme(dynamicScheme, base0.ink) : null;
+  final p = base0.withNeutrals(dyn ?? (brightness == Brightness.light ? spec.light : spec.dark));
   final primary = p.base(Tone.klass);
   final scheme = ColorScheme.fromSeed(seedColor: Brand.blue, brightness: brightness).copyWith(
     primary: primary,
@@ -206,7 +340,7 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: p.cardBorder),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.surface,

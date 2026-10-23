@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
@@ -15,6 +18,7 @@ import '../../state/providers.dart';
 import '../calendar/calendar_screen.dart';
 import '../calendar/week_card_screen.dart';
 import '../capture/capture_actions.dart';
+import '../capture/quick_add_sheet.dart';
 import '../groups/groups_screen.dart';
 import '../memory/memory_actions.dart';
 import '../review/review_screen.dart';
@@ -45,6 +49,34 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     }, onError: (Object e) {});
     _initShare();
     _initReminders();
+    _initWidgetLaunch();
+  }
+
+  StreamSubscription<Uri?>? _widgetSub;
+
+  /// Nút Chụp và Nói trên widget màn hình chính (N4) mở thẳng luồng thêm.
+  Future<void> _initWidgetLaunch() async {
+    if (!Platform.isAndroid) return;
+    try {
+      _widgetSub = HomeWidget.widgetClicked.listen(_handleWidgetUri, onError: (Object _) {});
+      _handleWidgetUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
+    } catch (_) {
+      // Máy hoặc môi trường không có widget: bỏ qua.
+    }
+  }
+
+  Future<void> _handleWidgetUri(Uri? uri) async {
+    if (uri == null || !mounted) return;
+    await ref.read(appDataProvider.future);
+    if (!mounted) return;
+    switch (uri.host) {
+      case 'capture':
+        await showCaptureSheet(context, ref);
+      case 'voice':
+        await showQuickAddSheet(context, ref, voice: true);
+      default:
+        ref.read(homeTabProvider.notifier).go(0);
+    }
   }
 
   @override
@@ -66,7 +98,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     try {
       final repo = await ref.read(repoProvider.future);
       await ReminderSync(ref.read(notificationServiceProvider)).sync(data, repo.setSetting);
-      if (await syncStreaks(repo, data)) ref.invalidate(appDataProvider);
+      var changed = await syncStreaks(repo, data);
+      // Ghi trạng thái khung cảnh khi đổi, để lần sau chống nhảy trạng thái (10K2, quy tắc 4).
+      final now = DateTime.now();
+      final mood = data.scene(now).mood;
+      if (data.lastScene?.$1 != mood) {
+        await repo.setSetting('scene_last', '${mood.name}|${now.toIso8601String()}');
+        changed = true;
+      }
+      if (changed) ref.invalidate(appDataProvider);
     } catch (_) {}
     await HomeWidgetService.update(data);
   }
@@ -75,6 +115,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
+    _widgetSub?.cancel();
     super.dispose();
   }
 
@@ -204,7 +245,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
             groupBadge: groupBadge,
             pending: data.pending.length,
             onCapture: () => showCaptureSheet(context, ref),
-            onCaptureLong: () => takePhotoAndCapture(context, ref),
+            onCaptureLong: () => showQuickAddSheet(context, ref, voice: true),
             onReview: () => pushScreen(context, const ReviewScreen()),
           ),
         );
@@ -238,11 +279,17 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.flow;
     return DecoratedBox(
-      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: p.isDark ? Border(top: BorderSide(color: p.line)) : null,
+        boxShadow: [
+          BoxShadow(color: p.ink.withValues(alpha: p.isDark ? 0.0 : 0.06), blurRadius: 20, offset: const Offset(0, -4))
+        ],
+      ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 70,
+          height: 74,
           child: Row(children: [
             _NavItem(
                 key: const ValueKey('nav-0'),
@@ -261,26 +308,61 @@ class _BottomBar extends StatelessWidget {
               child: Center(
                 child: Semantics(
                   button: true,
-                  label: 'Chụp hoặc thêm vào lịch',
+                  label: 'Chụp hoặc thêm vào lịch. Giữ để nói nhanh',
                   child: Tooltip(
-                    message: 'Chụp là xếp',
+                    message: 'Chạm để chụp · Giữ để nói',
                     child: GestureDetector(
-                      onLongPress: onCaptureLong,
-                      child: Material(
-                        color: p.base(Tone.klass),
-                        elevation: 3,
-                        shadowColor: p.base(Tone.klass).withValues(alpha: 0.45),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          key: const ValueKey('nav-capture'),
-                          customBorder: const CircleBorder(),
-                          onTap: onCapture,
-                          child: SizedBox(
-                            width: 58,
-                            height: 58,
-                            child: Icon(LucideIcons.camera, size: 26, color: p.onAccent),
-                          ),
+                      onLongPress: () {
+                        HapticFeedback.heavyImpact();
+                        onCaptureLong();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: p.surface,
+                          boxShadow: [
+                            BoxShadow(
+                                color: p.base(Tone.klass).withValues(alpha: 0.38),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6)),
+                          ],
                         ),
+                        child: Stack(clipBehavior: Clip.none, children: [
+                          Material(
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: Ink(
+                              decoration: const BoxDecoration(gradient: Brand.heroGradient, shape: BoxShape.circle),
+                              child: InkWell(
+                                key: const ValueKey('nav-capture'),
+                                customBorder: const CircleBorder(),
+                                onTap: onCapture,
+                                child: SizedBox(
+                                  width: 56,
+                                  height: 56,
+                                  child: Icon(LucideIcons.camera, size: 25, color: p.onAccent),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: Brand.yellow,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: p.surface, width: 2),
+                                ),
+                                child: const Icon(LucideIcons.mic, size: 10, color: Brand.navy),
+                              ),
+                            ),
+                          ),
+                        ]),
                       ),
                     ),
                   ),

@@ -10,8 +10,12 @@ import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
+import '../../domain/scene_state.dart';
 import '../../state/providers.dart';
+import '../memory/memory_actions.dart';
 import '../widgets/mascot.dart';
+import '../widgets/scene_svg.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'ask_answer_screen.dart';
 import 'ask_create_screen.dart';
@@ -108,22 +112,37 @@ class GroupsScreen extends ConsumerWidget {
               ]),
             ),
 
-          // N1: nhắc rủ hội lâu chưa gặp.
+          // N1: nhắc rủ hội lâu chưa gặp, kèm cảnh hội (càng lâu chưa gặp, mọi người đứng càng xa).
           for (final n in nudges.take(1))
             FlowCard(
               tone: Tone.group,
-              child: GhimSays(
-                mood: GhimMood.wink,
-                size: 48,
-                text: '${n.team.name} đã ${n.gapDays} ngày chưa gặp',
-                sub: 'Rủ cả hội chọn giờ nhé.',
-                trailing: ToneButton(
-                  label: 'Hỏi giờ',
-                  tone: Tone.group,
-                  small: true,
-                  onPressed: () => pushScreen(context, AskCreateScreen(teamId: n.team.id, title: 'Hội mình gặp nhau')),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: GroupSceneArt(team: n.team, data: data, gapDays: n.gapDays, thresholdDays: n.thresholdDays),
                 ),
-              ),
+                const SizedBox(height: 12),
+                GhimSays(
+                  mood: GhimMood.wink,
+                  size: 44,
+                  text: '${n.team.name} đã ${n.gapDays} ngày chưa gặp',
+                  sub: 'Càng lâu chưa gặp, mọi người đứng càng xa. Gặp xong là đứng sát lại.',
+                ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  ToneButton(
+                    label: 'Hỏi giờ',
+                    icon: LucideIcons.calendarPlus,
+                    tone: Tone.group,
+                    small: true,
+                    onPressed: () =>
+                        pushScreen(context, AskCreateScreen(teamId: n.team.id, title: 'Hội mình gặp nhau')),
+                  ),
+                  const SizedBox(width: 6),
+                  TextButton(onPressed: () => snoozeNudge(ref, n.team.id), child: const Text('Để tuần sau')),
+                ]),
+              ]),
             ),
 
           // H7: nhắn nhanh cho buổi hẹn trong 24 giờ tới.
@@ -203,7 +222,20 @@ class _TeamCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(team.name, style: context.text.titleMedium),
+              Row(children: [
+                Flexible(
+                  child: Text(team.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
+                ),
+                // Lửa hội cạnh tên nhóm, như streak giữa người với người của TikTok (N2).
+                if (data.flag('streaks') && (streak.current > 0 || streak.best > 0)) ...[
+                  const SizedBox(width: 6),
+                  FlameChip(
+                    data.meetFlame(team, now),
+                    count: streak.current == 0 ? null : streak.current,
+                    label: streak.current == 0 ? 'kỷ lục ${streak.best}' : 'tháng',
+                  ),
+                ],
+              ]),
               Muted('${teamKindShort[team.kind] ?? ''} · ${team.members.length + 1} người', size: 13),
             ]),
           ),
@@ -215,8 +247,6 @@ class _TeamCard extends StatelessWidget {
             ToneChip('Hẹn ${whenInline(meet.start, now)}', icon: LucideIcons.calendarCheck, tone: Tone.group),
           if (openAsks > 0)
             ToneChip('$openAsks lời hỏi đang mở', icon: LucideIcons.messageCircleQuestion, tone: Tone.deadline),
-          if (data.flag('streaks') && streak.current > 0)
-            ToneChip('Gặp đều ${streak.current} tháng', icon: LucideIcons.flame, tone: Tone.group),
           if (withCode > 0) ToneChip('$withCode/${team.members.length} chia sẻ giờ rảnh', icon: LucideIcons.layoutGrid),
           if (meet == null && openAsks == 0 && withCode == 0)
             ToneChip(team.members.isEmpty ? 'Chưa có thành viên' : 'Chỉ trả lời', icon: LucideIcons.eyeOff),
@@ -476,4 +506,47 @@ Future<MapEntry<String, String>?> _askMemberInfo(BuildContext context, List<Team
       ),
     ),
   );
+}
+
+/// Nhân vật của một thành viên: dùng byte nhân vật bạn đó gửi kèm mã trả lời nếu có; không thì suy từ tên
+/// (chỉ để minh hoạ, không tiết lộ gì về lịch).
+(String, int) memberAvatar(String name) {
+  var h = 7;
+  for (final c in name.codeUnits) {
+    h = (h * 31 + c) & 0x7fffffff;
+  }
+  return (const ['cat', 'dog', 'person'][h % 3], (h ~/ 3) % hoodColors.length);
+}
+
+/// Cảnh hội (N1, mục 10L): khoảng cách giữa hai nhân vật cạnh nhau δ = δmin + (δmax − δmin)·min(1, gap/T).
+class GroupSceneArt extends StatelessWidget {
+  const GroupSceneArt(
+      {super.key, required this.team, required this.data, required this.gapDays, this.thresholdDays = 30});
+  final Team team;
+  final AppData data;
+  final int gapDays;
+  final int thresholdDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = (gapDays / (thresholdDays <= 0 ? 30 : thresholdDays)).clamp(0.0, 1.0);
+    final gap = 26 + (78 - 26) * r;
+    final pose = gapDays == 0 ? Pose.cheers : Pose.stand;
+    final members = <(String, int, Pose)>[
+      (data.avatarSpecies, data.avatarColor, pose),
+      for (final m in team.members.take(3)) (memberAvatar(m.name).$1, memberAvatar(m.name).$2, pose),
+    ];
+    return SceneArt(
+      sceneSvg(
+        mood: SceneMood.normal,
+        bg: gapDays == 0 ? SceneBg.cafe : SceneBg.city,
+        species: data.avatarSpecies,
+        color: data.avatarColor,
+        ghim: false,
+        members: members,
+        gap: gap,
+      ),
+      label: 'Cảnh hội: $gapDays ngày chưa gặp',
+    );
+  }
 }

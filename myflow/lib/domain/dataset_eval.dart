@@ -1,5 +1,6 @@
 // Đo OCR và phân loại trên bộ ảnh mẫu có nhãn (gate G1, RQ1). Dart thuần để kiểm thử được.
 import 'doc_classifier.dart';
+import 'doc_understanding.dart';
 import 'text_normalize.dart';
 
 /// Một dòng của docs/dataset/labels.csv.
@@ -18,7 +19,8 @@ class LabelRow {
 
   final String file;
 
-  /// timetable | exam | change | deadline | poster_event | shift_change | shift_schedule.
+  /// timetable | exam | change | deadline | poster_event | shift_change | shift_schedule | ticket | delivery |
+  /// bill | appointment | invite.
   final String type;
   final String title;
   final String weekday;
@@ -34,6 +36,32 @@ class LabelRow {
   String? get textInImage {
     final m = RegExp(r'chu_trong_anh=([^;]+)').firstMatch(note);
     return m?.group(1)?.trim();
+  }
+
+  /// Giá trị một khoá trong ghi chú ("ngay=2026-10-17; …").
+  String? noteValue(String key) => RegExp('(?:^|;\\s*)$key=([^;]+)').firstMatch(note)?.group(1)?.trim();
+
+  /// Thời điểm chụp hoặc nhận ảnh (để hiểu "mai", "mốt"), nếu nhãn có ghi.
+  DateTime? get anchorAt {
+    final v = noteValue('anchor_at');
+    return v == null ? null : DateTime.tryParse(v.replaceFirst(' ', 'T'));
+  }
+
+  /// Thời điểm bắt đầu kỳ vọng của mục: ngày ở cột hạn hoặc ghi chú "ngay=", giờ đầu tiên ở cột giờ.
+  DateTime? get expectedStart {
+    final hm = RegExp(r'(\d{1,2}):(\d{2})');
+    final ymd = RegExp(r'(\d{4})-(\d{2})-(\d{2})');
+    final d1 = ymd.firstMatch(due);
+    if (d1 != null) {
+      final t = hm.firstMatch(due);
+      return DateTime(int.parse(d1.group(1)!), int.parse(d1.group(2)!), int.parse(d1.group(3)!),
+          t == null ? 23 : int.parse(t.group(1)!), t == null ? 59 : int.parse(t.group(2)!));
+    }
+    final d = ymd.firstMatch(noteValue('ngay') ?? '');
+    final t = hm.firstMatch(timeOrPeriod);
+    if (d == null || t == null) return null;
+    return DateTime(int.parse(d.group(1)!), int.parse(d.group(2)!), int.parse(d.group(3)!), int.parse(t.group(1)!),
+        int.parse(t.group(2)!));
   }
 }
 
@@ -94,6 +122,11 @@ DocType expectedDocType(String labelType) => switch (labelType) {
       'change' || 'shift_change' => DocType.change,
       'shift_schedule' => DocType.shift,
       'poster_event' => DocType.event,
+      'ticket' => DocType.ticket,
+      'delivery' => DocType.delivery,
+      'bill' => DocType.bill,
+      'appointment' => DocType.appointment,
+      'invite' => DocType.invite,
       _ => DocType.other,
     };
 
@@ -116,6 +149,9 @@ class ImageEval {
     required this.confidence,
     required this.fields,
     this.millis = 0,
+    this.items = const [],
+    this.itemsExpected = 0,
+    this.itemsFound = 0,
   });
   final String file;
   final String split;
@@ -124,6 +160,13 @@ class ImageEval {
   final double confidence;
   final List<FieldCheck> fields;
   final int millis;
+
+  /// Mục bộ hiểu tài liệu trích được từ chữ OCR.
+  final List<DocItem> items;
+
+  /// Số dòng nhãn có ngày giờ cụ thể, và số dòng có mục trích ra đúng ngày giờ (sự kiện đúng hoàn toàn, RQ1).
+  final int itemsExpected;
+  final int itemsFound;
 
   bool get typeOk => expected == predicted;
   int get exact => fields.where((f) => f.hit == FieldHit.exact).length;
@@ -138,6 +181,7 @@ ImageEval evaluateImage({
   required List<LabelRow> rows,
   required Classification classification,
   int millis = 0,
+  List<DocItem> items = const [],
 }) {
   final fields = <FieldCheck>[];
   final seen = <String>{};
@@ -163,6 +207,14 @@ ImageEval evaluateImage({
     final dt = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(r.due);
     if (dt != null) check('Giờ hạn', '${dt.group(1)}:${dt.group(2)}');
   }
+  var expectedN = 0;
+  var found = 0;
+  for (final r in rows) {
+    final want = r.expectedStart;
+    if (want == null) continue;
+    expectedN++;
+    if (items.any((x) => x.start == want)) found++;
+  }
   return ImageEval(
     file: file,
     split: rows.isEmpty ? '' : rows.first.split,
@@ -171,6 +223,9 @@ ImageEval evaluateImage({
     confidence: classification.confidence,
     fields: fields,
     millis: millis,
+    items: items,
+    itemsExpected: expectedN,
+    itemsFound: found,
   );
 }
 
@@ -208,6 +263,9 @@ class EvalSummary {
   double get looseRate => fields == 0 ? 0 : loose / fields;
   double get typeRate => images == 0 ? 0 : typeOk / images;
   int get avgMillis => images == 0 ? 0 : items.fold(0, (s, e) => s + e.millis) ~/ images;
+  int get eventsExpected => items.fold(0, (s, e) => s + e.itemsExpected);
+  int get eventsFound => items.fold(0, (s, e) => s + e.itemsFound);
+  double get eventRate => eventsExpected == 0 ? 0 : eventsFound / eventsExpected;
 
   /// Độ đúng loại theo từng loại nhãn: loại → (đúng, tổng).
   Map<DocType, (int, int)> get byType {

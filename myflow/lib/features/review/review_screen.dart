@@ -5,7 +5,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
+import '../../domain/scene_state.dart';
 import '../../state/providers.dart';
+import '../widgets/scene_svg.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'edit_extraction_dialog.dart';
 import 'review_card.dart';
@@ -25,6 +28,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   int _index = 0;
   int _accepted = 0;
   bool _finished = false;
+  bool _celebrated = false;
   int _swiperKey = 0;
   final List<(Extraction, bool)> _log = [];
 
@@ -145,11 +149,29 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           final items = _items!;
           final left = items.length - _index;
           if (items.isEmpty || _finished || left <= 0) {
+            // Hộp duyệt về 0 sau khi duyệt: nhân vật ăn mừng 3 giây ở Hôm nay (N8).
+            if (_log.isNotEmpty && !_celebrated) {
+              _celebrated = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(celebrateProvider.notifier).fire());
+            }
             return Center(
               child: SingleChildScrollView(
                 child: EmptyState(
                   icon: LucideIcons.partyPopper,
                   tone: Tone.group,
+                  art: data.sceneOn
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: SizedBox(
+                            width: 300,
+                            child: SceneArt(sceneSvg(
+                                mood: SceneMood.celebrate,
+                                bg: homeBg(data.homeBgId),
+                                species: data.avatarSpecies,
+                                color: data.avatarColor)),
+                          ),
+                        )
+                      : null,
                   title: 'Đã xếp xong!',
                   message: _accepted == 0
                       ? 'Không còn mục nào chờ duyệt. Chia sẻ ảnh hoặc bấm + để thêm.'

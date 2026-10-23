@@ -11,6 +11,7 @@ import '../../domain/ask_protocol.dart';
 import '../../domain/conflict_detector.dart';
 import '../../domain/models.dart';
 import '../../domain/nudges.dart';
+import '../../domain/scene_state.dart';
 import '../../domain/week_load.dart';
 import '../../services/device_calendar_service.dart';
 import '../../state/providers.dart';
@@ -27,6 +28,7 @@ import '../memory/streak_sheet.dart';
 import '../widgets/kind_style.dart';
 import '../widgets/mascot.dart';
 import '../widgets/occurrence_tile.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 
 /// Màn Hôm nay (màn 2): màn mở mỗi sáng. Một cột thẻ xếp theo việc cần chú ý trước:
@@ -151,7 +153,12 @@ class _TodayBody extends ConsumerWidget {
     ];
 
     return FlowList(top: 2, children: [
-      Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Muted(greet, size: 14)),
+      // 0. Khung cảnh tuần (N8): nhân vật của bạn diễn lại tuần; bấm để xem vì sao.
+      if (data.sceneOn) ...[
+        const _SceneHeader(),
+        const SizedBox(height: 14),
+      ],
+      Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 14), child: Muted(greet, size: 14.5)),
 
       // 1. Xung đột (D2, H6)
       if (alerts.isNotEmpty)
@@ -161,7 +168,8 @@ class _TodayBody extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-              child: Eyebrow('Xung đột · chỉ cảnh báo, không tự xoá gì', icon: LucideIcons.triangleAlert, tone: Tone.alert),
+              child: Eyebrow('Xung đột · chỉ cảnh báo, không tự xoá gì',
+                  icon: LucideIcons.triangleAlert, tone: Tone.alert),
             ),
             ...alerts,
           ]),
@@ -264,7 +272,8 @@ class _TodayBody extends ConsumerWidget {
           for (final x in cancels.take(3))
             ListRow(
               lead: const LeadIcon(LucideIcons.calendarX, tone: Tone.suggest),
-              title: '${data.event(x.eventId)?.title ?? 'Buổi học'} nghỉ ${dayLabel(x.originalDate, now).toLowerCase()}',
+              title:
+                  '${data.event(x.eventId)?.title ?? 'Buổi học'} nghỉ ${dayLabel(x.originalDate, now).toLowerCase()}',
               subtitle: 'Theo thông báo · đã bỏ buổi này',
               chevron: true,
               onTap: () => pushScreen(context, EventDetailScreen(eventId: x.eventId)),
@@ -584,7 +593,8 @@ class _WeekLoadCard extends ConsumerWidget {
           GhimSays(
             mood: GhimMood.worry,
             size: 44,
-            text: '${weekdayName(heaviest.day)} hơi chật, chỉ còn ${freeH < 1 ? '${heaviest.freeMin} phút' : '${freeH.toStringAsFixed(freeH % 1 == 0 ? 0 : 1).replaceAll('.', ',')} giờ'} trống.',
+            text:
+                '${weekdayName(heaviest.day)} hơi chật, chỉ còn ${freeH < 1 ? '${heaviest.freeMin} phút' : '${freeH.toStringAsFixed(freeH % 1 == 0 ? 0 : 1).replaceAll('.', ',')} giờ'} trống.',
             sub: '${weekdayName(lightest.day)} rảnh nhất, hợp để hẹn.',
           ),
           const SizedBox(height: 12),
@@ -662,27 +672,40 @@ class _StreakCard extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         Row(children: [
-          Icon(LucideIcons.flame, size: 18, color: p.strong(Tone.group)),
-          const SizedBox(width: 8),
+          FlameIcon(data.inboxFlame(now), size: 34),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text('Hộp duyệt sạch · ${inbox.current} tuần',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.ink)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Hộp duyệt sạch · ${inbox.current} tuần',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.ink)),
+              Muted(
+                  'Kỷ lục ${inbox.best}${inbox.freezes > 0 ? ' · còn ${inbox.freezes} lượt nghỉ miễn đứt' : ''}'
+                  '${inbox.current > 0 ? ' · còn ${Flames.nextMilestone(inbox.current, monthly: false) - inbox.current} tuần tới mốc' : ''}',
+                  size: 12.5),
+            ]),
           ),
-          ToneChip('Kỷ lục ${inbox.best}', tone: Tone.group),
+          TextButton(onPressed: () => showStreakSheet(context), child: const Text('Xem mốc')),
         ]),
         if (meet != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(children: [
-            Icon(LucideIcons.heartHandshake, size: 18, color: p.strong(Tone.group)),
-            const SizedBox(width: 8),
+            FlameIcon(data.meetFlame(bestTeam!, now), size: 30),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text('${bestTeam!.name} gặp đều · ${meet.current} tháng',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.ink)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Lửa hội · ${bestTeam.name} ${meet.current} tháng',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.ink)),
+                Muted(
+                    meet.currentDone
+                        ? 'Tháng này đã gặp'
+                        : 'Còn ${Flames.daysLeft(now, monthly: true)} ngày hết tháng mà chưa gặp',
+                    size: 12.5),
+              ]),
             ),
-            ToneChip(meet.currentDone ? 'Đã gặp' : 'Chưa gặp',
-                tone: meet.currentDone ? Tone.group : Tone.neutral),
+            if (!meet.currentDone && Flames.daysLeft(now, monthly: true) <= 2)
+              Icon(LucideIcons.hourglass, size: 18, color: p.ink3),
           ]),
         ],
         const SizedBox(height: 8),
@@ -711,7 +734,8 @@ class _InboxCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$who hỏi giờ: ${invite.title}', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text('$who hỏi giờ: ${invite.title}',
+                style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
             Muted(
                 '${invite.slots.length} khung${invite.options.isEmpty ? '' : ' · ${invite.options.length} lựa chọn kèo'}'
                 ' · ${left.isNegative ? 'đã hết hạn' : 'hết hạn ${untilText(left.inMinutes).replaceFirst('còn ', 'sau ')}'}',
@@ -742,6 +766,39 @@ Future<void> _enableDeviceCalendar(BuildContext context, WidgetRef ref) async {
       content: Text(ids.isEmpty
           ? 'Điện thoại chưa có lịch nào để đọc.'
           : 'Đang đọc giờ bận từ ${ids.length} lịch trên điện thoại')));
+}
+
+/// Khung cảnh tuần ở đầu màn Hôm nay. Tính lại mỗi khi dữ liệu đổi và mỗi phút (giờ trong ngày đổi cảnh Đêm).
+class _SceneHeader extends ConsumerWidget {
+  const _SceneHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(appDataProvider).value;
+    final until = ref.watch(celebrateProvider);
+    if (data == null) return const SizedBox.shrink();
+    final now = DateTime.now();
+    var scene = data.scene(now);
+    if (until != null && now.isBefore(until)) {
+      scene = SceneResult(
+          mood: SceneMood.celebrate, bg: scene.bg, why: scene.why, say: 'Xếp xong hết rồi!', trip: scene.trip);
+      Future.delayed(until.difference(now), () {
+        if (context.mounted) ref.read(celebrateProvider.notifier).clear();
+      });
+    }
+    if (!MascotScope.of(context)) {
+      scene = SceneResult(mood: scene.mood, bg: scene.bg, dream: scene.dream, why: scene.why, say: '');
+    }
+    final inbox = data.inboxStreak(now);
+    return SceneCard(
+      scene: scene,
+      species: data.avatarSpecies,
+      color: data.avatarColor,
+      flame: data.flag('streaks') ? data.inboxFlame(now) : null,
+      flameCount: inbox.current == 0 ? null : inbox.current,
+      onTap: () => showSceneWhySheet(context),
+    );
+  }
 }
 
 /// Trạng thái trống: chưa có gì trong lịch.

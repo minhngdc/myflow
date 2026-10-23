@@ -63,7 +63,7 @@ class _EditSheetState extends State<_EditSheet> {
       EventKind.exam => _Kind.exam,
       EventKind.shift => _Kind.shift,
       EventKind.meeting => _Kind.meeting,
-      EventKind.event => _Kind.event,
+      EventKind.event || EventKind.trip => _Kind.event,
       EventKind.deadline => _Kind.task,
     };
     _start = _ms(p['start'] ?? p['new_start'] ?? p['date']);
