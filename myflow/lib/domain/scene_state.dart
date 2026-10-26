@@ -19,12 +19,18 @@ String sceneMoodLabel(SceneMood m) => switch (m) {
       SceneMood.milestone => 'Mốc lửa',
     };
 
-/// Nền khung cảnh.
-enum SceneBg { desk, office, room, cafe, beach, mountain, city }
+/// Nền khung cảnh: các Nền nhà người dùng chọn, cộng cảnh tự đổi theo dịp (quán khi hẹn hội, điểm đến khi đi chơi).
+enum SceneBg { desk, office, room, cafe, beach, mountain, city, library, park, autumn, winter, abstract }
 
+/// Nền nhà theo id đã lưu (nhận cả id bản cũ 'ban_hoc', 'van_phong', 'phong_tro').
 SceneBg homeBg(String? id) => switch (id) {
-      'van_phong' => SceneBg.office,
-      'phong_tro' => SceneBg.room,
+      'van_phong' || 'office' => SceneBg.office,
+      'phong_tro' || 'bedroom' => SceneBg.room,
+      'library' => SceneBg.library,
+      'park' => SceneBg.park,
+      'autumn' => SceneBg.autumn,
+      'winter' => SceneBg.winter,
+      'gradient' => SceneBg.abstract,
       _ => SceneBg.desk,
     };
 
@@ -83,17 +89,21 @@ class WeekMetrics {
   /// Tỉ lệ tải tuần này so với thường lệ (ý tưởng ACWR, chỉ để nói "bận hơn thường lệ").
   double? get ratio => (chronic == null || chronic! <= 0.01 || weeksOfData < 3) ? null : average / chronic!;
 
-  bool get enoughData => items >= 5 && daysUsing >= 7;
+  /// Đủ dữ liệu để nói về độ bận cả tuần: từ 3 mục đã duyệt trong tuần. Không bắt chờ đủ 7 ngày dùng app, để
+  /// người mới thêm một tuần dày lịch là thấy nhân vật đổi ngay (A14).
+  bool get enoughData => items >= 3;
   bool get heavyAbsolute => heavyDays >= 3;
+
+  /// Dồn hạn tự nó đã là căn cứ (có tên việc, có ngày), không cần đủ dữ liệu cả tuần.
   bool get dueCluster => dues3 >= 2;
   bool get heavyRelative => (ratio ?? 0) >= 1.5;
-  bool get heavy => enoughData && (heavyAbsolute || dueCluster || heavyRelative);
+  bool get heavy => dueCluster || (enoughData && (heavyAbsolute || heavyRelative));
   bool get light => enoughData && average < 0.35 && dues7 == 0;
 
   /// Còn nặng khi thoát: biên 0,1 để không nhảy qua lại (quy tắc 4).
   bool get stillHeavy =>
-      enoughData &&
-      (load.days.where((d) => d.load > theta - 0.1).length >= 3 || dues3 >= 2 || (ratio ?? 0) >= 1.4);
+      dues3 >= 2 ||
+      (enoughData && (load.days.where((d) => d.load > theta - 0.1).length >= 3 || (ratio ?? 0) >= 1.4));
 
   /// Ngưỡng mới sau một lần người dùng sửa (quy tắc 6).
   static double adjustTheta(double theta, String label) {
@@ -120,7 +130,7 @@ class SceneResult {
   final Occurrence? trip;
   final List<WhyLine> why;
 
-  /// Câu của Ghim (rỗng ở trạng thái Bình thường).
+  /// Câu của avatar (rỗng ở trạng thái Bình thường).
   final String say;
 }
 
@@ -154,7 +164,7 @@ class SceneEngine {
 
     final why = <WhyLine>[
       WhyLine(
-        'Đủ dữ liệu để đoán (≥ 5 mục, ≥ 7 ngày dùng)',
+        'Đủ dữ liệu để đoán cả tuần (≥ 3 mục trong tuần)',
         '${m.items} mục đã duyệt tuần này · ${m.daysUsing} ngày dùng app',
         m.enoughData,
         kind: 'data',
@@ -165,9 +175,9 @@ class SceneEngine {
         m.enoughData && m.heavyAbsolute,
       ),
       WhyLine(
-        'Dồn hạn: từ 2 hạn hoặc thi trong 3 ngày tới',
+        'Dồn hạn: từ 2 việc quá hạn, sắp hạn hoặc thi trong 3 ngày tới',
         m.dues3 == 0 ? 'Không có hạn hay thi trong 3 ngày tới' : m.dueTitles.take(3).join(' · '),
-        m.enoughData && m.dueCluster,
+        m.dueCluster,
         kind: 'due',
       ),
       WhyLine(
@@ -236,7 +246,7 @@ class SceneEngine {
       SceneMood.chill => 'Tuần này thong thả nha.',
       SceneMood.celebrate => 'Xếp xong hết rồi!',
       SceneMood.milestone => 'Giữ lửa nha!',
-      SceneMood.normal => '',
+      SceneMood.normal => m.enoughData ? 'Tuần này vừa sức, cứ từ từ nha.' : 'Thêm vài lịch là mình hiểu tuần của bạn.',
     };
     return SceneResult(
       mood: mood,

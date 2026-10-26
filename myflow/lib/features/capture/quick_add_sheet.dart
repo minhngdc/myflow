@@ -276,6 +276,8 @@ class _QuickAddState extends State<_QuickAdd> with SingleTickerProviderStateMixi
           return;
         }
         setState(() => _voiceNote = f.message);
+        // Không nghe được thì vẫn gõ tay ngay (A08).
+        _focus.requestFocus();
       },
     );
   }

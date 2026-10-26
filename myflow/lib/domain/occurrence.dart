@@ -1,7 +1,8 @@
 import 'lunar_calendar.dart';
 import 'models.dart';
+import 'tasks.dart';
 
-/// Mở rộng sự kiện (lặp tuần, lặp năm theo âm lịch) thành các lần diễn ra trong [from, to), có áp ngoại lệ.
+/// Mở rộng sự kiện (lặp ngày/tuần/tháng/năm, lặp năm theo âm lịch) thành các lần diễn ra trong [from, to), có áp ngoại lệ.
 List<Occurrence> expandOccurrences(
   List<CalEvent> events,
   List<EventException> exceptions,
@@ -17,20 +18,14 @@ List<Occurrence> expandOccurrences(
     final xs = byEvent[e.id] ?? const <EventException>[];
     final dur = e.end.difference(e.start);
     if (e.lunar) {
-      out.addAll(_lunarOccurrences(e, from, to));
-    } else if (!e.weekly) {
+      out.addAll(_lunarOccurrences(e, xs, from, to));
+    } else if (e.repeat == Repeat.none) {
       if (e.start.isBefore(to) && (e.end.isAfter(from) || (e.isDeadline && !e.start.isBefore(from)))) {
         out.add(Occurrence(e, e.start, e.end, e.location));
       }
     } else {
-      var s = e.start;
-      if (s.isBefore(from)) {
-        final weeks = from.difference(s).inDays ~/ 7;
-        s = _addDays(s, weeks * 7);
-      }
-      while (s.isBefore(to)) {
-        final until = e.until;
-        if (until != null && s.isAfter(until)) break;
+      // Lấy lùi một khoảng bằng độ dài để buổi bắt đầu trước [from] mà còn kéo dài qua vẫn hiện.
+      for (final s in repeatDates(e.start, e.repeat, from.subtract(dur), to, until: e.until)) {
         final x = _find(xs, s);
         if (x == null) {
           final end = s.add(dur);
@@ -43,7 +38,6 @@ List<Occurrence> expandOccurrences(
           }
         }
         // action == 'cancel' → bỏ buổi này
-        s = _addDays(s, 7);
       }
     }
     for (final x in xs) {
@@ -61,7 +55,7 @@ List<Occurrence> expandOccurrences(
 }
 
 /// Lặp hằng năm theo ngày âm của [CalEvent.start] (giỗ, sinh nhật âm).
-List<Occurrence> _lunarOccurrences(CalEvent e, DateTime from, DateTime to) {
+List<Occurrence> _lunarOccurrences(CalEvent e, List<EventException> xs, DateTime from, DateTime to) {
   final l = LunarCalendar.fromSolar(e.start);
   final dur = e.end.difference(e.start);
   final first = DateTime(e.start.year, e.start.month, e.start.day);
@@ -72,8 +66,13 @@ List<Occurrence> _lunarOccurrences(CalEvent e, DateTime from, DateTime to) {
     if (s.isBefore(first)) continue;
     final until = e.until;
     if (until != null && s.isAfter(until)) continue;
-    final end = s.add(dur);
-    if (s.isBefore(to) && end.isAfter(from)) out.add(Occurrence(e, s, end, e.location));
+    final x = _find(xs, s);
+    if (x?.action == 'cancel') continue;
+    final ns = x?.action == 'move' ? (x!.newStart ?? s) : s;
+    final ne = x?.action == 'move' ? (x!.newEnd ?? ns.add(dur)) : s.add(dur);
+    if (ns.isBefore(to) && ne.isAfter(from)) {
+      out.add(Occurrence(e, ns, ne, x?.newLocation ?? e.location, changed: x != null));
+    }
   }
   return out;
 }
@@ -86,5 +85,3 @@ EventException? _find(List<EventException> xs, DateTime day) {
   }
   return null;
 }
-
-DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.hour, d.minute);

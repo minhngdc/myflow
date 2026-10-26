@@ -1,0 +1,601 @@
+{
+  "version": "V15-visual-sections-1-2-3-5-6-7",
+  "source_sheet": "source/full_catalog.png",
+  "note": "Crop từ hình tổng hợp sinh ảnh; hình cảnh/icon nhỏ chỉ phù hợp demo hoặc thiết kế tham chiếu, không phải vector gốc.",
+  "scenes": {
+    "desk": {
+      "name_vi": "Góc bàn học",
+      "source": "assets/myflow/mascot/scenes/desk.png",
+      "upscaled": "assets/myflow/mascot/scenes/desk_1200.png",
+      "native_size": [
+        232,
+        120
+      ]
+    },
+    "office": {
+      "name_vi": "Văn phòng",
+      "source": "assets/myflow/mascot/scenes/office.png",
+      "upscaled": "assets/myflow/mascot/scenes/office_1200.png",
+      "native_size": [
+        260,
+        120
+      ]
+    },
+    "bedroom": {
+      "name_vi": "Phòng trọ",
+      "source": "assets/myflow/mascot/scenes/bedroom.png",
+      "upscaled": "assets/myflow/mascot/scenes/bedroom_1200.png",
+      "native_size": [
+        241,
+        120
+      ]
+    },
+    "coffee_shop": {
+      "name_vi": "Quán cà phê",
+      "source": "assets/myflow/mascot/scenes/coffee_shop.png",
+      "upscaled": "assets/myflow/mascot/scenes/coffee_shop_1200.png",
+      "native_size": [
+        241,
+        120
+      ]
+    },
+    "library": {
+      "name_vi": "Thư viện",
+      "source": "assets/myflow/mascot/scenes/library.png",
+      "upscaled": "assets/myflow/mascot/scenes/library_1200.png",
+      "native_size": [
+        251,
+        120
+      ]
+    },
+    "park": {
+      "name_vi": "Công viên",
+      "source": "assets/myflow/mascot/scenes/park.png",
+      "upscaled": "assets/myflow/mascot/scenes/park_1200.png",
+      "native_size": [
+        235,
+        120
+      ]
+    },
+    "beach": {
+      "name_vi": "Bãi biển",
+      "source": "assets/myflow/mascot/scenes/beach.png",
+      "upscaled": "assets/myflow/mascot/scenes/beach_1200.png",
+      "native_size": [
+        251,
+        93
+      ]
+    },
+    "da_lat_mountains": {
+      "name_vi": "Đà Lạt / Núi rừng",
+      "source": "assets/myflow/mascot/scenes/da_lat_mountains.png",
+      "upscaled": "assets/myflow/mascot/scenes/da_lat_mountains_1200.png",
+      "native_size": [
+        247,
+        93
+      ]
+    },
+    "city": {
+      "name_vi": "Thành phố",
+      "source": "assets/myflow/mascot/scenes/city.png",
+      "upscaled": "assets/myflow/mascot/scenes/city_1200.png",
+      "native_size": [
+        244,
+        93
+      ]
+    },
+    "autumn": {
+      "name_vi": "Mùa thu",
+      "source": "assets/myflow/mascot/scenes/autumn.png",
+      "upscaled": "assets/myflow/mascot/scenes/autumn_1200.png",
+      "native_size": [
+        238,
+        93
+      ]
+    },
+    "winter": {
+      "name_vi": "Mùa đông",
+      "source": "assets/myflow/mascot/scenes/winter.png",
+      "upscaled": "assets/myflow/mascot/scenes/winter_1200.png",
+      "native_size": [
+        231,
+        93
+      ]
+    },
+    "gradient": {
+      "name_vi": "Nền trừu tượng",
+      "source": "assets/myflow/mascot/scenes/gradient.png",
+      "upscaled": "assets/myflow/mascot/scenes/gradient_1200.png",
+      "native_size": [
+        245,
+        93
+      ]
+    }
+  },
+  "avatars": {
+    "cat": {
+      "file": "assets/myflow/avatars/cat.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "cat_sunglasses": {
+      "file": "assets/myflow/avatars/cat_sunglasses.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "dog": {
+      "file": "assets/myflow/avatars/dog.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "dog_adventure": {
+      "file": "assets/myflow/avatars/dog_adventure.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "male": {
+      "file": "assets/myflow/avatars/male.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "male_cap": {
+      "file": "assets/myflow/avatars/male_cap.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "female": {
+      "file": "assets/myflow/avatars/female.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "female_glasses": {
+      "file": "assets/myflow/avatars/female_glasses.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "rabbit": {
+      "file": "assets/myflow/avatars/rabbit.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "penguin": {
+      "file": "assets/myflow/avatars/penguin.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "frog": {
+      "file": "assets/myflow/avatars/frog.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "bear": {
+      "file": "assets/myflow/avatars/bear.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "chick": {
+      "file": "assets/myflow/avatars/chick.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "fox": {
+      "file": "assets/myflow/avatars/fox.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "panda": {
+      "file": "assets/myflow/avatars/panda.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    },
+    "gray_cat": {
+      "file": "assets/myflow/avatars/gray_cat.png",
+      "size": [
+        280,
+        280
+      ],
+      "source_size": [
+        70,
+        70
+      ]
+    }
+  },
+  "icons": {
+    "calendar": {
+      "file": "assets/myflow/icons/calendar.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "tasks": {
+      "file": "assets/myflow/icons/tasks.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "groups": {
+      "file": "assets/myflow/icons/groups.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "ocr": {
+      "file": "assets/myflow/icons/ocr.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "voice": {
+      "file": "assets/myflow/icons/voice.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "diff": {
+      "file": "assets/myflow/icons/diff.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "event_pocket": {
+      "file": "assets/myflow/icons/event_pocket.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "streak": {
+      "file": "assets/myflow/icons/streak.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "countdown": {
+      "file": "assets/myflow/icons/countdown.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "settings": {
+      "file": "assets/myflow/icons/settings.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "location": {
+      "file": "assets/myflow/icons/location.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "trip": {
+      "file": "assets/myflow/icons/trip.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "study": {
+      "file": "assets/myflow/icons/study.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "work": {
+      "file": "assets/myflow/icons/work.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "health": {
+      "file": "assets/myflow/icons/health.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "food": {
+      "file": "assets/myflow/icons/food.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "coffee": {
+      "file": "assets/myflow/icons/coffee.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "exercise": {
+      "file": "assets/myflow/icons/exercise.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "games": {
+      "file": "assets/myflow/icons/games.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "shopping": {
+      "file": "assets/myflow/icons/shopping.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "day": {
+      "file": "assets/myflow/icons/day.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "night": {
+      "file": "assets/myflow/icons/night.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "forest": {
+      "file": "assets/myflow/icons/forest.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "city": {
+      "file": "assets/myflow/icons/city.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "autumn": {
+      "file": "assets/myflow/icons/autumn.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "winter": {
+      "file": "assets/myflow/icons/winter.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "sea": {
+      "file": "assets/myflow/icons/sea.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "mountain": {
+      "file": "assets/myflow/icons/mountain.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "favorite": {
+      "file": "assets/myflow/icons/favorite.png",
+      "source_size": [
+        60,
+        54
+      ]
+    },
+    "notification": {
+      "file": "assets/myflow/icons/notification.png",
+      "source_size": [
+        60,
+        54
+      ]
+    }
+  },
+  "mascot": {
+    "dog": [
+      "assets/myflow/mascot/n8/dog/dog_battle.png",
+      "assets/myflow/mascot/n8/dog/dog_battle_dream.png",
+      "assets/myflow/mascot/n8/dog/dog_celebrate.png",
+      "assets/myflow/mascot/n8/dog/dog_idle.png",
+      "assets/myflow/mascot/n8/dog/dog_meetup.png",
+      "assets/myflow/mascot/n8/dog/dog_outing.png",
+      "assets/myflow/mascot/n8/dog/dog_portrait.png",
+      "assets/myflow/mascot/n8/dog/dog_reading.png",
+      "assets/myflow/mascot/n8/dog/dog_relaxed.png",
+      "assets/myflow/mascot/n8/dog/dog_sleep.png",
+      "assets/myflow/mascot/n8/dog/dog_trip.png"
+    ],
+    "cat": [
+      "assets/myflow/mascot/n8/cat/cat_battle.png",
+      "assets/myflow/mascot/n8/cat/cat_battle_dream.png",
+      "assets/myflow/mascot/n8/cat/cat_celebrate.png",
+      "assets/myflow/mascot/n8/cat/cat_idle.png",
+      "assets/myflow/mascot/n8/cat/cat_meetup.png",
+      "assets/myflow/mascot/n8/cat/cat_outing.png",
+      "assets/myflow/mascot/n8/cat/cat_portrait.png",
+      "assets/myflow/mascot/n8/cat/cat_reading.png",
+      "assets/myflow/mascot/n8/cat/cat_relaxed.png",
+      "assets/myflow/mascot/n8/cat/cat_sleep.png",
+      "assets/myflow/mascot/n8/cat/cat_trip.png"
+    ],
+    "male": [
+      "assets/myflow/mascot/n8/male/male_battle.png",
+      "assets/myflow/mascot/n8/male/male_battle_dream.png",
+      "assets/myflow/mascot/n8/male/male_celebrate.png",
+      "assets/myflow/mascot/n8/male/male_idle.png",
+      "assets/myflow/mascot/n8/male/male_meetup.png",
+      "assets/myflow/mascot/n8/male/male_outing.png",
+      "assets/myflow/mascot/n8/male/male_portrait.png",
+      "assets/myflow/mascot/n8/male/male_reading.png",
+      "assets/myflow/mascot/n8/male/male_relaxed.png",
+      "assets/myflow/mascot/n8/male/male_sleep.png",
+      "assets/myflow/mascot/n8/male/male_trip.png"
+    ],
+    "female": [
+      "assets/myflow/mascot/n8/female/female_battle.png",
+      "assets/myflow/mascot/n8/female/female_battle_dream.png",
+      "assets/myflow/mascot/n8/female/female_celebrate.png",
+      "assets/myflow/mascot/n8/female/female_idle.png",
+      "assets/myflow/mascot/n8/female/female_meetup.png",
+      "assets/myflow/mascot/n8/female/female_outing.png",
+      "assets/myflow/mascot/n8/female/female_portrait.png",
+      "assets/myflow/mascot/n8/female/female_reading.png",
+      "assets/myflow/mascot/n8/female/female_relaxed.png",
+      "assets/myflow/mascot/n8/female/female_sleep.png",
+      "assets/myflow/mascot/n8/female/female_trip.png"
+    ]
+  },
+  "stickers": {
+    "task_done": {
+      "name_vi": "Hoàn thành việc",
+      "path": "assets/myflow/stickers/task_done.png"
+    },
+    "new_event": {
+      "name_vi": "Tạo lịch mới",
+      "path": "assets/myflow/stickers/new_event.png"
+    },
+    "no_data": {
+      "name_vi": "Không có dữ liệu",
+      "path": "assets/myflow/stickers/no_data.png"
+    },
+    "processing": {
+      "name_vi": "Đang xử lý",
+      "path": "assets/myflow/stickers/processing.png"
+    },
+    "success": {
+      "name_vi": "Thành công",
+      "path": "assets/myflow/stickers/success.png"
+    },
+    "retry_error": {
+      "name_vi": "Lỗi / Thử lại",
+      "path": "assets/myflow/stickers/retry_error.png"
+    },
+    "group_connected": {
+      "name_vi": "Kết nối nhóm",
+      "path": "assets/myflow/stickers/group_connected.png"
+    },
+    "offline": {
+      "name_vi": "Không có mạng",
+      "path": "assets/myflow/stickers/offline.png"
+    },
+    "take_a_break": {
+      "name_vi": "Nghỉ ngơi nhé",
+      "path": "assets/myflow/stickers/take_a_break.png"
+    },
+    "ready": {
+      "name_vi": "Sẵn sàng",
+      "path": "assets/myflow/stickers/ready.png"
+    }
+  }
+}

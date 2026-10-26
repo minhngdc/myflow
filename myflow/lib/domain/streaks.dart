@@ -34,7 +34,7 @@ class StreakResult {
   /// Số lần nghỉ miễn đứt đang có (tối đa 1).
   final int freezes;
 
-  /// Kỳ đã khép gần nhất làm đứt chuỗi (để Ghim động viên).
+  /// Kỳ đã khép gần nhất làm đứt chuỗi (để avatar động viên).
   final bool brokeLast;
 
   /// Kỳ đã khép gần nhất được giữ nhờ lần nghỉ miễn đứt.

@@ -155,8 +155,8 @@ Future<void> showMomentSheet(BuildContext context, WidgetRef ref, {Occurrence? o
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            GhimSays(
-              mood: GhimMood.happy,
+            CompanionSays(
+              mood: CompanionMood.happy,
               text: o == null ? 'Thêm khoảnh khắc ${dayLabel(when, DateTime.now()).toLowerCase()}' : '${o.event.title}. Hôm đó thế nào?',
               sub: 'Một tấm ảnh hoặc một cảm xúc là đủ. Ảnh nằm trong máy, không gửi đi đâu.',
             ),

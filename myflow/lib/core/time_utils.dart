@@ -92,3 +92,9 @@ String whenInline(DateTime d, DateTime now) {
   final s = whenLabel(d, now);
   return s.startsWith('T') || s.startsWith('C') ? s : s[0].toLowerCase() + s.substring(1);
 }
+
+/// Mốc 30 phút kế tiếp tính từ [now] (giờ mặc định khi tạo nhanh).
+DateTime nextHalfHour(DateTime now) {
+  final m = (now.hour * 60 + now.minute + 29) ~/ 30 * 30;
+  return DateTime(now.year, now.month, now.day).add(Duration(minutes: m.clamp(0, 23 * 60 + 30)));
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../domain/doc_classifier.dart';
 import '../../services/picker_service.dart';
@@ -96,18 +97,25 @@ Future<void> runCapture(BuildContext context, WidgetRef ref,
   final jobs = [for (final p in images) _Job(image: p), for (final t in texts) _Job(text: t)];
   if (jobs.isEmpty) return;
   final navigator = Navigator.of(context);
-  final next = await showModalBottomSheet<_ReadingResult>(
-    context: context,
-    isScrollControlled: true,
-    isDismissible: false,
-    enableDrag: false,
-    builder: (_) => _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
-  );
-  if (next == null) return;
-  if (next.shiftSourceId != null) {
-    navigator
-        .push(MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: next.shiftSourceId!, shiftMode: true)));
-  } else if (next.review) {
+  final reading = ref.read(readingProvider.notifier)..set(true);
+  _ReadingResult? next;
+  try {
+    next = await showModalBottomSheet<_ReadingResult>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
+    );
+  } finally {
+    reading.set(false);
+  }
+  final result = next;
+  if (result == null) return;
+  final shift = result.shiftSourceId;
+  if (shift != null) {
+    navigator.push(MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: shift, shiftMode: true)));
+  } else if (result.review) {
     navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen()));
   }
 }
@@ -190,17 +198,33 @@ class _ReadingSheetState extends State<_ReadingSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GhimSays(
-              mood: !_done ? GhimMood.read : (_items == 0 && _shiftSource == null ? GhimMood.cheer : GhimMood.happy),
-              animate: !_done,
-              size: 48,
-              text: _done
-                  ? (_items == 0 && _shiftSource == null ? 'Mình chưa đọc ra mục nào' : 'Đọc xong rồi nè')
-                  : (isText ? 'Để mình đọc xíu…' : 'Để mình đọc ảnh xíu…'),
-              sub: multi
-                  ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
-                  : 'Trên máy, không cần mạng',
-            ),
+            if (MascotScope.of(context))
+              Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 380),
+                  child: KitSticker(
+                    !_done
+                        ? Sticker.processing
+                        : (_errors.isNotEmpty && _items == 0
+                            ? Sticker.retryError
+                            : (_items == 0 && _shiftSource == null ? Sticker.noData : Sticker.success)),
+                    key: ValueKey('$_done${_items == 0}'),
+                    size: 112,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 6),
+            Text(
+                _done
+                    ? (_items == 0 && _shiftSource == null ? 'Mình chưa đọc ra mục nào' : 'Đọc xong rồi nè')
+                    : (isText ? 'Để mình đọc xíu…' : 'Để mình đọc ảnh xíu…'),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.ink)),
+            const SizedBox(height: 2),
+            Muted(
+                multi
+                    ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
+                    : 'Trên máy, không cần mạng',
+                size: 13),
             const SizedBox(height: 12),
             for (var k = 0; k < 4; k++) _stepRow(p, k, isText),
             if (!_done) ...[

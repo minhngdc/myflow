@@ -14,7 +14,6 @@ import '../../domain/shift_parser.dart';
 import '../../state/providers.dart';
 import '../calendar/event_detail_screen.dart';
 import '../capture/capture_actions.dart';
-import '../groups/swap_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/kind_style.dart';
 import '../widgets/ui.dart';
@@ -327,16 +326,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
                       ? null
                       : Text('Trùng ${c.event.title} ${hm(c.start)}–${hm(c.end)}',
                           style: TextStyle(fontSize: 12.5, color: p.strong(Tone.alert))),
-                  trailing: c == null
-                      ? null
-                      : ToneButton(
-                          label: 'Nhờ đổi',
-                          tone: Tone.alert,
-                          soft: true,
-                          small: true,
-                          onPressed: () =>
-                              pushScreen(context, SwapScreen(slotStart: s.start, slotEnd: s.end, slotTitle: _label(s))),
-                        ),
+                  trailing: c == null ? null : const ToneChip('Trùng', tone: Tone.alert),
                 );
               }(),
           ]),
@@ -357,7 +347,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
                         : 'Đã thêm $n ca.${clashDays.isEmpty ? '' : ' Ngày trùng giờ được tô đỏ trên Lịch.'}',
                     action: 'Xem lịch',
                     onAction: () {
-                      ref.read(homeTabProvider.notifier).go(1);
+                      ref.read(homeTabProvider.notifier).go(Tabs.calendar);
                       Navigator.popUntil(context, (r) => r.isFirst);
                     },
                   );

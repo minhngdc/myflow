@@ -54,12 +54,18 @@ void main() {
       expect(m.heavy, isTrue);
     });
 
-    test('chưa đủ dữ liệu (dưới 5 mục hoặc dưới 7 ngày dùng) thì không đoán', () {
-      expect(metrics(items: 3).heavy, isFalse);
-      expect(metrics(days: 4).heavy, isFalse);
-      final r = SceneEngine.compute(now: now, m: metrics(days: 4), upcoming: const [], home: 'ban_hoc');
+    test('chưa đủ dữ liệu (dưới 3 mục) thì không đoán nặng/nhẹ cả tuần; dồn hạn vẫn là căn cứ', () {
+      expect(metrics(items: 2, dues3: 0).heavy, isFalse);
+      expect(metrics(items: 2, dues3: 0, load: const [.1, .1, .1, .1, .1, .1, .1]).light, isFalse);
+      final r = SceneEngine.compute(now: now, m: metrics(items: 2, dues3: 0), upcoming: const [], home: 'ban_hoc');
       expect(r.mood, SceneMood.normal);
       expect(r.why.first.matched, isFalse);
+      expect(r.say, contains('Thêm vài lịch'));
+      // A14: người mới (1 ngày dùng app) mà dồn hạn hoặc tuần dày lịch vẫn thấy "Chiến".
+      expect(SceneEngine.compute(now: now, m: metrics(items: 1, days: 1), upcoming: const [], home: '').mood,
+          SceneMood.busy);
+      expect(SceneEngine.compute(now: now, m: metrics(days: 1, dues3: 0), upcoming: const [], home: '').mood,
+          SceneMood.busy);
     });
 
     test('điều kiện tương đối chỉ xét khi có từ 3 tuần dữ liệu', () {
@@ -109,6 +115,9 @@ void main() {
       expect(SceneEngine.compute(now: now, m: light, upcoming: const [], home: 'phong_tro').mood, SceneMood.chill);
       final normal = metrics(load: const [.4, .4, .4, .4, .4, .4, .4], dues3: 0, dues7: 1);
       expect(SceneEngine.compute(now: now, m: normal, upcoming: const [], home: '').mood, SceneMood.normal);
+      // A14: thêm chuyến đi trong 7 ngày khi đang Chiến → Chiến và mơ.
+      final dream = SceneEngine.compute(now: now, m: m, upcoming: [daLat], home: '');
+      expect((dream.mood, dream.dream), (SceneMood.busy, SceneBg.mountain));
     });
 
     test('chống nhảy: đang Chiến, tải vừa giảm dưới θ nhưng trên θ − 0,1 thì vẫn Chiến', () {

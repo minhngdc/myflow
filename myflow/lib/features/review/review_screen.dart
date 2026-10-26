@@ -3,11 +3,12 @@ import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../domain/models.dart';
 import '../../domain/scene_state.dart';
 import '../../state/providers.dart';
-import '../widgets/scene_svg.dart';
+import '../widgets/mascot.dart';
 import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'edit_extraction_dialog.dart';
@@ -114,7 +115,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Future<void> _acceptAll() async {
     final items = _items;
     if (items == null) return;
-    final sure = items.skip(_index).where((x) => x.confidence >= 0.85).toList();
+    // Mục còn câu hỏi (thiếu ngày, chưa chắc môn) luôn để người dùng xem từng cái (A07).
+    final sure = items.skip(_index).where((x) => x.confidence >= 0.85 && x.payload['ask'] == null).toList();
     if (sure.isEmpty) {
       showFlowSnack(context, 'Chưa có mục nào app đủ chắc. Bạn xem từng mục giúp nhé.');
       return;
@@ -159,16 +161,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 child: EmptyState(
                   icon: LucideIcons.partyPopper,
                   tone: Tone.group,
-                  art: data.sceneOn
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
-                          child: SizedBox(
-                            width: 300,
-                            child: SceneArt(sceneSvg(
-                                mood: SceneMood.celebrate,
-                                bg: homeBg(data.homeBgId),
-                                species: data.avatarSpecies,
-                                color: data.avatarColor)),
+                  sticker: Sticker.success,
+                  art: data.sceneOn && MascotScope.of(context)
+                      ? SizedBox(
+                          width: 320,
+                          child: N8Scene(
+                            bg: homeBg(data.homeBgId),
+                            pose: poseForMood(SceneMood.celebrate),
+                            say: 'Xếp xong hết rồi!',
                           ),
                         )
                       : null,
@@ -181,7 +181,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       label: 'Xem lịch',
                       icon: LucideIcons.calendarDays,
                       onPressed: () {
-                        ref.read(homeTabProvider.notifier).go(1);
+                        ref.read(homeTabProvider.notifier).go(Tabs.calendar);
                         Navigator.popUntil(context, (r) => r.isFirst);
                       },
                     ),

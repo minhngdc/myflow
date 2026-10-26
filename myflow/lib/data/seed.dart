@@ -5,6 +5,7 @@ import '../domain/availability_codec.dart';
 import '../domain/models.dart';
 import '../domain/period_table.dart';
 import '../domain/streaks.dart';
+import '../domain/tasks.dart';
 import 'repo.dart';
 
 /// Bảng giờ tiết mẫu kiểu UEH (thí điểm): 1–3 07:10–09:30 … 13–15 17:45–20:05.
@@ -81,12 +82,18 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     return id;
   }
 
-  Future<String> due(String title, DateTime at, {String? sourceId}) =>
-      once(EventKind.deadline, title, at, at, null, sourceId: sourceId);
+  /// Việc cần làm mẫu (V15): hạn tuỳ chọn ([at] null là việc chưa có hạn).
+  Future<String> due(String title, DateTime? at, {String? sourceId, Repeat repeat = Repeat.none, String? notes}) async {
+    final id = newId();
+    await repo.upsertTask(TaskItem(
+        id: id, title: title, due: at, repeat: repeat, sourceId: sourceId, notes: notes, createdAt: now));
+    return id;
+  }
 
   Future<String> textSource(String text, String docType, double conf, DateTime at) async {
     final id = newId();
-    await repo.insertSource(SourceDoc(id: id, kind: 'text', anchorAt: at, ocrText: text, docType: docType, typeConf: conf));
+    await repo
+        .insertSource(SourceDoc(id: id, kind: 'text', anchorAt: at, ocrText: text, docType: docType, typeConf: conf));
     return id;
   }
 
@@ -172,7 +179,8 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   final friends = newId();
   await repo.insertTeam(friends, 'Hội bạn cấp 3', role: 'member', createdAt: DateTime(now.year, now.month - 8, 1));
   final family = newId();
-  await repo.insertTeam(family, 'Gia đình', kind: 'family', role: 'member', createdAt: DateTime(now.year, now.month - 8, 1));
+  await repo.insertTeam(family, 'Gia đình',
+      kind: 'family', role: 'member', createdAt: DateTime(now.year, now.month - 8, 1));
 
   // ---- Thi và lịch hẹn nha khoa trùng giờ (D2), tính theo hôm nay ----
   final examDay = td(2, 0, 0);
@@ -190,11 +198,13 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   await once(EventKind.event, 'Khám răng', td(2, 7, 30), td(2, 9, 0), 'Nha khoa Việt', sourceId: dentalSrc);
 
   // ---- Ảnh và tin trong đời sống (V2): giao hàng, vé, sinh nhật ----
-  final shipSrc = await textSource('Shopee: Đơn hàng 2410XK của bạn dự kiến giao hôm nay, 15:30 - 17:30.', 'event', 0.86,
-      now.subtract(const Duration(hours: 3)));
+  final shipSrc = await textSource('Shopee: Đơn hàng 2410XK của bạn dự kiến giao hôm nay, 15:30 - 17:30.', 'event',
+      0.86, now.subtract(const Duration(hours: 3)));
   await once(EventKind.event, 'Đơn Shopee giao hàng', td(0, 15, 30), td(0, 17, 30), null, sourceId: shipSrc);
   final ticketSrc = await textSource(
-      'CGV · Vé xem phim · ${weekdayName(td(3, 0, 0))} ${dm(td(3, 0, 0))} · Suất 19:45 · Rạp 5 · Ghế F7, F8', 'event', 0.9,
+      'CGV · Vé xem phim · ${weekdayName(td(3, 0, 0))} ${dm(td(3, 0, 0))} · Suất 19:45 · Rạp 5 · Ghế F7, F8',
+      'event',
+      0.9,
       now.subtract(const Duration(days: 2)));
   await once(EventKind.event, 'Xem phim với Vy', td(3, 19, 45), td(3, 21, 50), 'CGV Vincom', sourceId: ticketSrc);
   await once(EventKind.event, 'Sinh nhật Hằng', td(6, 18, 0), td(6, 21, 0), 'Nhà hàng Ngon', pinned: true);
@@ -212,6 +222,13 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   await due('Essay Tiếng Anh thương mại', td(6, 23, 59));
   await due('Nộp minh chứng hoạt động', td(0, 17, 0));
   await due('Báo cáo nhóm Marketing (bản nháp)', td(1, 23, 59));
+  await due('Gửi kế hoạch tuần', td(-1, 17, 0));
+  await due('Thanh toán tiền điện', td(4, 20, 0), repeat: Repeat.monthly);
+  await due('Chuẩn bị đồ cho chuyến đi', td(5, 18, 0));
+  // Việc chưa có hạn (V15 mục 4.2): vẫn hiện ở tab Việc, không lên Lịch.
+  await due('Mua quà sinh nhật mẹ', null, notes: 'Mẹ thích khăn lụa, màu xanh nhạt');
+  await due('Đọc xong “Atomic Habits”', null);
+  await due('Gọi điện hỏi thăm ông bà', null);
 
   // ---- Buổi hẹn nhóm: sắp tới và đã qua (cho streak Hội gặp đều, nhắc rủ, tường ảnh) ----
   await once(EventKind.meeting, 'Họp nhóm Marketing', td(1, 19, 30), td(1, 21, 0), 'Google Meet', teamId: mkt);
@@ -226,7 +243,8 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   await pastMeet(mkt, 'Làm khảo sát cùng nhau', DateTime(now.year, now.month - 1, 12, 14, 0), 120, 'Thư viện', '😄');
   final thisMonth = today.day - 6;
   if (thisMonth >= 1) {
-    await pastMeet(mkt, 'Họp nhóm Marketing', DateTime(now.year, now.month, thisMonth, 19, 30), 90, 'Cà phê Cộng', '😌');
+    await pastMeet(
+        mkt, 'Họp nhóm Marketing', DateTime(now.year, now.month, thisMonth, 19, 30), 90, 'Cà phê Cộng', '😌');
   }
   await pastMeet(friends, 'Cà phê họp lớp', td(-47, 18, 0), 150, 'Quán quen gần trường', '🥰');
   await pastMeet(friends, 'Đi Vũng Tàu', td(-110, 7, 0), 600, 'Vũng Tàu', '😂');
@@ -534,7 +552,10 @@ List<OcrBlock> _shiftBlocks(String me, DateTime monday, int clashDay) {
   final rows = <String, List<String>>{
     'An': ['S', 'S', '–', 'C', 'T', '–', '–'],
     'Bình': ['T', '–', 'S', 'S', '–', 'C', 'C'],
-    me: [for (var i = 0; i < 7; i++) i == clashDay ? 'S' : (i == (clashDay + 2) % 7 ? 'C' : (i == (clashDay + 5) % 7 ? 'T' : '–'))],
+    me: [
+      for (var i = 0; i < 7; i++)
+        i == clashDay ? 'S' : (i == (clashDay + 2) % 7 ? 'C' : (i == (clashDay + 5) % 7 ? 'T' : '–'))
+    ],
     'Lan': ['C', 'C', '–', 'T', 'S', '–', 'S'],
     'Đức': ['–', 'S', 'C', '–', 'T', 'T', '–'],
     'Huy': ['T', '–', '–', 'S', 'C', 'C', 'T'],

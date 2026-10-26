@@ -10,6 +10,7 @@ import '../../domain/change_reconciler.dart';
 import '../../domain/doc_classifier.dart';
 import '../../domain/doc_understanding.dart';
 import '../../domain/models.dart';
+import '../../domain/tasks.dart';
 import '../../domain/quick_parser.dart';
 import '../../domain/shift_parser.dart';
 import '../../domain/timetable_parser.dart';
@@ -377,24 +378,39 @@ class CaptureController {
       final kind = eventKindFrom(p['kind'] as String?);
       final start = ms(p['start']);
       final end = ms(p['end']) ?? (kind == EventKind.deadline ? start : null);
-      if (start == null) return kind == EventKind.deadline ? 'Chưa có hạn. Vuốt lên để chọn ngày.' : 'Thiếu ngày giờ';
-      if (end == null) return 'Thiếu giờ kết thúc';
+      // Sự kiện thiếu ngày không bao giờ tự đoán (A07); việc thì được nhận là "chưa có hạn" (V15 mục 4.2).
+      if (start == null && kind != EventKind.deadline) return 'Thiếu ngày giờ. Vuốt lên để chọn ngày.';
+      if (end == null && kind != EventKind.deadline) return 'Thiếu giờ kết thúc';
       createdId = newId();
-      createdKind = 'event';
-      await repo.insertEvent(CalEvent(
-        id: createdId,
-        kind: kind,
-        title: (p['title'] as String?) ?? eventKindLabel(kind),
-        location: p['location'] as String?,
-        start: start,
-        end: end,
-        weekly: p['weekly'] == true,
-        until: ms(p['until']),
-        sourceId: x.sourceId,
-        lunar: p['lunar'] == true,
-        pinned: p['pinned'] == true,
-        place: p['place'] as String?,
-      ));
+      if (kind == EventKind.deadline) {
+        // Hạn nộp là việc cần làm (V15 mục 4.2), không phải sự kiện chiếm giờ.
+        createdKind = 'task';
+        await repo.upsertTask(TaskItem(
+          id: createdId,
+          title: (p['title'] as String?) ?? 'Việc cần làm',
+          due: start,
+          repeat: p['weekly'] == true && start != null ? Repeat.weekly : Repeat.none,
+          until: ms(p['until']),
+          sourceId: x.sourceId,
+          createdAt: DateTime.now(),
+        ));
+      } else {
+        createdKind = 'event';
+        await repo.insertEvent(CalEvent(
+          id: createdId,
+          kind: kind,
+          title: (p['title'] as String?) ?? eventKindLabel(kind),
+          location: p['location'] as String?,
+          start: start!,
+          end: end!,
+          weekly: p['weekly'] == true,
+          until: ms(p['until']),
+          sourceId: x.sourceId,
+          lunar: p['lunar'] == true,
+          pinned: p['pinned'] == true,
+          place: p['place'] as String?,
+        ));
+      }
     } else if (x.kind == 'change') {
       final eventId = p['event_id'] as String?;
       final original = ms(p['original']);
@@ -442,6 +458,8 @@ class CaptureController {
     switch (record.kind) {
       case 'event':
         await repo.deleteEvent(record.id);
+      case 'task':
+        await repo.deleteTask(record.id);
       case 'change':
         await repo.deleteException(record.id);
     }

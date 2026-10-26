@@ -59,6 +59,19 @@ class OcrBlock {
   }
 }
 
+/// Quy tắc lặp của sự kiện và việc (lưu một dòng gốc, mở rộng khi hiển thị; không nhân ra hàng trăm dòng).
+enum Repeat { none, daily, weekly, monthly, yearly }
+
+Repeat repeatFrom(String? s) => Repeat.values.firstWhere((r) => r.name == s, orElse: () => Repeat.none);
+
+const Map<Repeat, String> repeatLabels = {
+  Repeat.none: 'Không lặp',
+  Repeat.daily: 'Hằng ngày',
+  Repeat.weekly: 'Hằng tuần',
+  Repeat.monthly: 'Hằng tháng',
+  Repeat.yearly: 'Hằng năm',
+};
+
 class CalEvent {
   const CalEvent({
     required this.id,
@@ -67,7 +80,8 @@ class CalEvent {
     this.location,
     required this.start,
     required this.end,
-    this.weekly = false,
+    bool weekly = false,
+    Repeat? repeat,
     this.until,
     this.sourceId,
     this.teamId,
@@ -75,7 +89,10 @@ class CalEvent {
     this.lunar = false,
     this.pinned = false,
     this.place,
-  });
+    this.notes,
+    this.allDay = false,
+    this.reminderMin,
+  }) : repeat = repeat ?? (weekly ? Repeat.weekly : Repeat.none);
 
   final String id;
   final EventKind kind;
@@ -83,7 +100,7 @@ class CalEvent {
   final String? location;
   final DateTime start;
   final DateTime end;
-  final bool weekly;
+  final Repeat repeat;
   final DateTime? until;
   final String? sourceId;
   final String? teamId;
@@ -92,11 +109,22 @@ class CalEvent {
   /// Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm): ngày âm lấy từ [start].
   final bool lunar;
 
-  /// Hiện đếm ngược trên Hôm nay và widget (sinh nhật, kỷ niệm, vé, thi).
+  /// Cờ "Ghim đếm ngược" (V14 mục 21): hiện số ngày còn lại ở Hôm nay, Chi tiết và Túi sự kiện.
   final bool pinned;
 
   /// Điểm đến của chuyến đi (Đà Lạt, Vũng Tàu…), chỉ có với [EventKind.trip].
   final String? place;
+
+  final String? notes;
+  final bool allDay;
+
+  /// Nhắc trước bao nhiêu phút; null là theo mặc định của loại lịch, âm là không nhắc.
+  final int? reminderMin;
+
+  bool get weekly => repeat == Repeat.weekly;
+
+  /// Có lặp (theo quy tắc hoặc âm lịch): sửa và xoá phải hỏi phạm vi.
+  bool get recurring => repeat != Repeat.none || lunar;
 
   bool get isDeadline => kind == EventKind.deadline;
 
@@ -104,34 +132,43 @@ class CalEvent {
   bool get blocksTime => kind != EventKind.deadline;
 
   CalEvent copyWith({
+    String? id,
     EventKind? kind,
     String? title,
     String? location,
     DateTime? start,
     DateTime? end,
     bool? weekly,
+    Repeat? repeat,
     DateTime? until,
+    bool clearUntil = false,
     bool? isPrivate,
     bool? lunar,
     bool? pinned,
     String? teamId,
     String? place,
+    String? notes,
+    bool? allDay,
+    int? reminderMin,
   }) =>
       CalEvent(
-        id: id,
+        id: id ?? this.id,
         kind: kind ?? this.kind,
         title: title ?? this.title,
         location: location ?? this.location,
         start: start ?? this.start,
         end: end ?? this.end,
-        weekly: weekly ?? this.weekly,
-        until: until ?? this.until,
+        repeat: repeat ?? (weekly == null ? this.repeat : (weekly ? Repeat.weekly : Repeat.none)),
+        until: clearUntil ? null : (until ?? this.until),
         sourceId: sourceId,
         teamId: teamId ?? this.teamId,
         isPrivate: isPrivate ?? this.isPrivate,
         lunar: lunar ?? this.lunar,
         pinned: pinned ?? this.pinned,
         place: place ?? this.place,
+        notes: notes ?? this.notes,
+        allDay: allDay ?? this.allDay,
+        reminderMin: reminderMin ?? this.reminderMin,
       );
 
   Map<String, Object?> toMap() => {
@@ -142,6 +179,7 @@ class CalEvent {
         'start_at': start.millisecondsSinceEpoch,
         'end_at': end.millisecondsSinceEpoch,
         'weekly': weekly ? 1 : 0,
+        'repeat': repeat.name,
         'until_at': until?.millisecondsSinceEpoch,
         'source_id': sourceId,
         'team_id': teamId,
@@ -149,6 +187,9 @@ class CalEvent {
         'lunar': lunar ? 1 : 0,
         'pinned': pinned ? 1 : 0,
         'place': place,
+        'notes': notes,
+        'all_day': allDay ? 1 : 0,
+        'reminder_min': reminderMin,
       };
 
   factory CalEvent.fromMap(Map<String, Object?> m) => CalEvent(
@@ -158,6 +199,7 @@ class CalEvent {
         location: m['location'] as String?,
         start: DateTime.fromMillisecondsSinceEpoch(m['start_at'] as int),
         end: DateTime.fromMillisecondsSinceEpoch(m['end_at'] as int),
+        repeat: m['repeat'] == null ? null : repeatFrom(m['repeat'] as String?),
         weekly: (m['weekly'] as int? ?? 0) == 1,
         until: _dt(m['until_at']),
         sourceId: m['source_id'] as String?,
@@ -166,6 +208,9 @@ class CalEvent {
         lunar: (m['lunar'] as int? ?? 0) == 1,
         pinned: (m['pinned'] as int? ?? 0) == 1,
         place: m['place'] as String?,
+        notes: m['notes'] as String?,
+        allDay: (m['all_day'] as int? ?? 0) == 1,
+        reminderMin: m['reminder_min'] as int?,
       );
 }
 

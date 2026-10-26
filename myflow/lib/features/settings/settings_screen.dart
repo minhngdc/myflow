@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
@@ -11,15 +12,19 @@ import '../../domain/models.dart';
 import '../../domain/period_table.dart';
 import '../../domain/shift_parser.dart';
 import '../../services/device_calendar_service.dart';
+import '../../state/account.dart';
 import '../../state/providers.dart';
+import '../auth/auth_screen.dart';
 import '../groups/team_detail_screen.dart';
-import '../memory/memory_actions.dart';
-import '../memory/streak_sheet.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../phonecal/phone_calendar_screen.dart';
-import '../widgets/scene_svg.dart';
+import '../widgets/mascot.dart';
 import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
+import '../widgets/wallpaper.dart';
+import 'account_screen.dart';
+import 'appearance_screen.dart';
+import 'companion_screen.dart';
 import 'ocr_check_screen.dart';
 import 'privacy_screen.dart';
 import 'widget_preview_screen.dart';
@@ -30,7 +35,7 @@ enum SettingsSection { periods, shift, memory, codes, permissions, data }
 const _sectionTitles = {
   SettingsSection.periods: 'Bảng giờ tiết',
   SettingsSection.shift: 'Bảng mã ca',
-  SettingsSection.memory: 'Lịch nhớ',
+  SettingsSection.memory: 'Bạn đồng hành',
   SettingsSection.codes: 'Mã đã phát',
   SettingsSection.permissions: 'Quyền của app',
   SettingsSection.data: 'Dữ liệu trên máy',
@@ -130,10 +135,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
     Widget tog(String key, String title, String sub) => row(LucideIcons.bell, Tone.deadline, title,
         sub: sub, trailing: Switch(value: data.flag(key), onChanged: (v) => _save(key, v ? '1' : '0')));
+    final auth = ref.watch(authProvider);
     return [
       FlowCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        onTap: () => pushScreen(context, auth.signedIn ? const AccountScreen() : const AuthScreen(pushed: true)),
         child: Row(children: [
-          LetterAvatar(data.myName, size: 48, solid: true),
+          const KitIcon('notification', size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(auth.signedIn ? (auth.user?.fullName ?? 'Tài khoản MyFlow') : 'Đăng nhập hoặc đăng ký',
+                  style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Muted(
+                  auth.signedIn
+                      ? '${auth.user?.email ?? ''} · ${!auth.canSync ? 'phiên hết hạn' : (data.settings['sync_on'] == '1' ? 'đang đồng bộ' : 'chưa bật đồng bộ')}'
+                      : 'Sao lưu, đồng bộ giữa các máy, nhóm online',
+                  size: 12.5),
+            ]),
+          ),
+          Icon(LucideIcons.chevronRight, size: 18, color: context.flow.ink3),
+        ]),
+      ),
+      FlowCard(
+        child: Row(children: [
+          Semantics(
+            button: true,
+            label: 'Đổi ảnh đại diện',
+            child: GestureDetector(
+              onTap: () => pushScreen(context, const CompanionScreen()),
+              child: Stack(clipBehavior: Clip.none, children: [
+                const ProfileAvatar(size: 54),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                        color: context.flow.base(Tone.klass),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.flow.surface, width: 2)),
+                    child: Icon(LucideIcons.pencil, size: 11, color: context.flow.onAccent),
+                  ),
+                ),
+              ]),
+            ),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: TextField(
@@ -171,7 +219,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         tog('rem_exam', 'Trước giờ thi', '1 ngày và 60 phút trước'),
         tog('rem_shift', 'Trước ca làm', '45 phút trước'),
         tog('rem_meet', 'Trước buổi hẹn, sự kiện', '45 phút trước'),
-        tog('rem_deadline', 'Trước hạn nộp', '1 ngày và 3 giờ trước'),
+        tog('rem_deadline', 'Trước hạn của việc', '1 ngày và 3 giờ trước, hoặc mốc bạn đặt cho từng việc'),
         tog('rem_room', 'Khi đổi phòng', 'Báo ngay khi có thay đổi'),
         row(LucideIcons.bellRing, Tone.alert, 'Nhắc kiên trì cho giờ thi, ca làm',
             sub: 'Chuông lặp đến khi bấm “Đã thấy”',
@@ -189,43 +237,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 : null,
             trailing: Switch(value: data.settings['brief'] == '1', onChanged: (v) => _save('brief', v ? '1' : '0'))),
       ]),
-      const SectionHeader('Khung cảnh tuần'),
-      FlowCard(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SceneArt(sceneSvg(
-                mood: data.scene(DateTime.now()).mood,
-                bg: data.scene(DateTime.now()).bg,
-                species: data.avatarSpecies,
-                color: data.avatarColor,
-                dream: data.scene(DateTime.now()).dream)),
-          ),
-          const SizedBox(height: 6),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: data.sceneOn,
-            title: const Text('Hiện khung cảnh ở Hôm nay', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Tắt thì Hôm nay quay về thẻ “Tuần nhẹ hay nặng”'),
-            onChanged: (v) => _save('scene_on', v ? '1' : '0'),
-          ),
-          ListRow(
-            lead: AvatarHead(species: data.avatarSpecies, color: data.avatarColor, size: 38),
-            title: 'Bạn đồng hành',
-            subtitle: '${speciesNames[data.avatarSpecies]} · áo ${hoodNames[data.avatarColor % hoodNames.length]} · '
-                '${homeNames[data.homeBgId] ?? 'Góc bàn học'}',
-            chevron: true,
-            dense: true,
-            onTap: () => showSceneWhySheet(context),
-          ),
-        ]),
-      ),
-      const SectionHeader('Lịch nhớ'),
+      const SectionHeader('Lịch và nhắc'),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.heartHandshake, Tone.group, 'Nhắc rủ, streak, khoảnh khắc, Ghim',
-            sub: data.flag('nudges') ? 'Tối đa 1 nhắc mỗi nhóm mỗi tuần' : 'Đang tắt nhắc rủ',
-            onTap: () => _open(SettingsSection.memory)),
+        row(LucideIcons.timer, Tone.deadline, 'Khoảng đệm giữa hai lịch',
+            sub: data.gapMinutes == 0
+                ? 'Tắt'
+                : '${data.gapMinutes} phút · cảnh báo nhẹ khi hai buổi sát nhau, không tự dời',
+            onTap: () => _pickGap(data)),
+      ]),
+      const SectionHeader('Giao diện và bạn đồng hành'),
+      ListGroup(inset: 60, children: [
+        ListRow(
+          lead: const KitIcon('settings', size: 36),
+          title: 'Giao diện toàn app',
+          subtitle: '${mode == 'dark' ? 'Tối' : (mode == 'light' ? 'Sáng' : 'Theo máy')} · '
+              'hình nền ${wallpaperName(data.wallpaper).toLowerCase()}',
+          chevron: true,
+          dense: true,
+          onTap: () => pushScreen(context, const AppearanceScreen()),
+        ),
+        ListRow(
+          lead: KitImage(Kit.portrait(data.avatarSpecies), width: 38, height: 38),
+          title: 'Bạn đồng hành và Nền nhà',
+          subtitle: data.mascot
+              ? '${Kit.speciesNames[data.avatarSpecies]} · ${Kit.homeName(data.homeBgId)}'
+              : 'Đang ẩn nhân vật',
+          chevron: true,
+          dense: true,
+          onTap: () => pushScreen(context, const CompanionScreen()),
+        ),
       ]),
       const SectionHeader('Vào lịch'),
       ListGroup(inset: 60, children: [
@@ -248,22 +288,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             trailing: Switch(
                 value: data.settings['voice_cloud'] == '1', onChanged: (v) => _save('voice_cloud', v ? '1' : '0'))),
       ]),
-      const SectionHeader('Giao diện'),
-      FlowSegmented<String>(
-        values: const ['system', 'light', 'dark'],
-        labels: const ['Theo máy', 'Sáng', 'Tối'],
-        selected: mode,
-        onChanged: (v) => _save('theme', v),
-      ),
-      const SizedBox(height: 12),
-      _PaletteGrid(selected: data.settings['palette'] ?? 'giay', onPick: (v) => _save('palette', v)),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
-        child: Muted(
-            'Bảng màu chỉ đổi nền và bề mặt; màu mang nghĩa (học, ca, hạn, nhóm, gợi ý, xung đột) giữ nguyên ở mọi bảng. '
-            'Mọi bảng đã kiểm tương phản chữ WCAG AA ở cả sáng và tối.',
-            size: 12),
-      ),
       const SectionHeader('Riêng tư và dữ liệu'),
       ListGroup(inset: 60, children: [
         row(LucideIcons.shieldCheck, Tone.suggest, 'Quyền riêng tư',
@@ -361,46 +385,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ---- Lịch nhớ ----
   List<Widget> _memory(BuildContext context, AppData data) {
-    final off = (data.settings['nudge_off'] ?? '').split(',').toSet();
-    Widget sw(String key, IconData icon, Tone tone, String title, String sub) => SwitchListTile(
-          value: data.flag(key),
-          secondary: LeadIcon(icon, tone: tone, size: 34),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(sub),
-          onChanged: (v) => _save(key, v ? '1' : '0'),
-        );
     return [
       const SizedBox(height: 4),
-      const Muted('Lớp cảm xúc để lịch đáng mở mỗi ngày. Giọng rủ, không trách; mọi nhắc đều tắt được.', size: 13),
-      const SizedBox(height: 8),
-      ListGroup(children: [
-        sw('nudges', LucideIcons.bellRing, Tone.group, 'Nhắc “Hội mình lâu chưa gặp”',
-            'Theo buổi hẹn cuối của nhóm, tối đa 1 nhắc mỗi nhóm mỗi tuần'),
-        sw('streaks', LucideIcons.flame, Tone.group, 'Streak', 'Hộp duyệt sạch (tuần) và Hội gặp đều (tháng)'),
-        sw('moments', LucideIcons.images, Tone.suggest, 'Hỏi “Hôm đó thế nào?”',
-            'Sau buổi hẹn, gắn một tấm ảnh hoặc emoji'),
-        sw('mascot', LucideIcons.stickyNote, Tone.deadline, 'Ghim (mascot)', 'Tắt thì chỉ còn chữ'),
-      ]),
-      if (data.teams.isNotEmpty) ...[
-        const SectionHeader('Nhắc rủ từng nhóm'),
-        ListGroup(children: [
-          for (final t in data.teams)
-            SwitchListTile(
-              value: !off.contains(t.id),
-              title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(
-                  'Gặp đều ${data.meetStreak(t, DateTime.now()).current} tháng · kỷ lục ${data.meetStreak(t, DateTime.now()).best}'),
-              onChanged: (v) => v ? turnOnNudge(ref, t.id) : turnOffNudge(ref, t.id),
-            ),
-        ]),
-      ],
+      const Muted('Một nhân vật duy nhất đi cùng bạn. Không cần nuôi, không bị phạt, không có gì để mất.', size: 13),
       const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: () => showStreakSheet(context),
-        icon: const Icon(LucideIcons.flame, size: 18),
-        label: const Text('Xem streak và đánh dấu kỳ nghỉ'),
+      FlowCard(
+        child: CompanionPicker(
+          species: data.avatarSpecies,
+          home: data.homeBgId,
+          onSpecies: (v) => _save('avatar_species', v),
+          onHome: (v) => _save('home_bg', v),
+        ),
       ),
+      ListGroup(children: [
+        SwitchListTile(
+          value: data.mascot,
+          secondary: const LeadIcon(LucideIcons.smile, tone: Tone.deadline, size: 34),
+          title: const Text('Hiện avatar', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('Tắt thì chỉ còn chữ'),
+          onChanged: (v) => _save('mascot', v ? '1' : '0'),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      const Muted('Khi máy bật giảm chuyển động, avatar đứng yên; trạng thái vẫn hiện bằng chữ.', size: 12.5),
     ];
+  }
+
+  Future<void> _pickGap(AppData data) async {
+    final v = await showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+            child: Text('Khoảng đệm giữa hai lịch', style: ctx.text.titleLarge),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Muted('Hai buổi liên tiếp cách nhau ít hơn mức này thì app nhắc nhẹ. App không biết quãng đường '
+                'nên không khẳng định kịp hay không.'),
+          ),
+          RadioGroup<int>(
+            groupValue: data.gapMinutes,
+            onChanged: (v) => Navigator.pop(ctx, v),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final m in const [0, 10, 15, 30, 45, 60])
+                RadioListTile<int>(
+                  value: m,
+                  title: Text(m == 0 ? 'Tắt' : '$m phút', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (v != null) await _save('gap_minutes', '$v');
   }
 
   // ---- Bảng mã ca ----
@@ -551,6 +591,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (!await confirmDialog(context, 'Nạp lại dữ liệu mẫu?', message: 'Dữ liệu hiện có sẽ bị xoá.')) return;
             final repo = await ref.read(repoProvider.future);
             await repo.clearAll();
+            // Liên kết đồng bộ cũ không còn đúng với dữ liệu mới: quên đi để không xoá nhầm trên máy chủ.
+            await repo.setSetting('sync_tasks', '');
+            await repo.setSetting('sync_events', '');
             await seedIfNeeded(repo, force: true);
             ref.invalidate(appDataProvider);
             if (context.mounted) showFlowSnack(context, 'Đã nạp lại học kỳ mẫu.');
@@ -606,6 +649,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     final repo = await ref.read(repoProvider.future);
                     await repo.clearAll();
                     await repo.setSetting('seeded', '1');
+                    await repo.setSetting('sync_tasks', '');
+                    await repo.setSetting('sync_events', '');
                     setState(() => _wipe = false);
                     ref.invalidate(appDataProvider);
                     if (context.mounted) showFlowSnack(context, 'Đã xoá dữ liệu. Cài đặt vẫn giữ.');
@@ -684,8 +729,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 }
 
 /// Lưới bảng màu (mục 7): sáu bảng nền và "Theo hình nền máy" (Android 12+).
-class _PaletteGrid extends StatelessWidget {
-  const _PaletteGrid({required this.selected, required this.onPick});
+class PaletteGrid extends StatelessWidget {
+  const PaletteGrid({super.key, required this.selected, required this.onPick});
   final String selected;
   final ValueChanged<String> onPick;
 

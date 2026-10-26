@@ -3,8 +3,10 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- MyFlow: nói nhanh (V6), chỉ hỏi khi người dùng bấm mic. Không xin INTERNET: nhận giọng do dịch vụ của máy làm. -->
+    <!-- MyFlow: nói nhanh (V6), chỉ hỏi khi người dùng bấm mic; nhận giọng do dịch vụ của máy làm. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- MyFlow: đăng nhập, đăng ký và đồng bộ tài khoản với máy chủ MyFlow. Lịch vẫn dùng được khi không có mạng. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="MyFlow"

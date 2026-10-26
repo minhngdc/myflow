@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'models.dart';
 
-/// Lời hỏi: hẹn giờ (meet), hỏi nhanh (quick) hoặc nhờ đổi ca (swap).
+/// Lời hỏi: hẹn giờ (meet) hoặc nhờ đổi ca (swap). Loại hỏi nhanh (quick) đã bỏ khỏi app, chỉ còn đọc được mã cũ.
 class AskInvite {
   const AskInvite({
     required this.id,

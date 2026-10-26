@@ -1,3 +1,4 @@
+import '../core/kit.dart';
 import '../core/time_utils.dart';
 import '../domain/availability_codec.dart';
 import '../domain/models.dart';
@@ -7,6 +8,7 @@ import '../domain/period_table.dart';
 import '../domain/scene_state.dart';
 import '../domain/shift_parser.dart';
 import '../domain/streaks.dart';
+import '../domain/tasks.dart';
 import '../domain/week_load.dart';
 
 /// Ảnh chụp toàn bộ dữ liệu cho UI. Sau mỗi thay đổi gọi ref.invalidate(appDataProvider).
@@ -18,6 +20,7 @@ class AppData {
     required this.teams,
     required this.settings,
     this.moments = const [],
+    this.tasks = const [],
   });
 
   final List<CalEvent> events;
@@ -26,6 +29,7 @@ class AppData {
   final List<Team> teams;
   final Map<String, String> settings;
   final List<Moment> moments;
+  final List<TaskItem> tasks;
 
   List<Occurrence> occurrences(DateTime from, DateTime to) => expandOccurrences(events, exceptions, from, to);
 
@@ -33,9 +37,29 @@ class AppData {
   List<Occurrence> busyOccurrences(DateTime from, DateTime to) =>
       occurrences(from, to).where((o) => o.event.blocksTime).toList();
 
-  /// Hạn nộp trong khoảng [from, to).
-  List<Occurrence> deadlines(DateTime from, DateTime to) =>
-      occurrences(from, to).where((o) => o.event.isDeadline).toList();
+  /// Các lần của việc cần làm trong [from, to); [keepOverdue] giữ cả việc quá hạn chưa xong; [undated] thêm việc
+  /// chưa có hạn (chỉ cho danh sách Việc).
+  List<TaskOcc> taskOccurrences(DateTime from, DateTime to, {bool keepOverdue = false, bool undated = false}) =>
+      expandTasks(tasks, from, to, keepOverdue: keepOverdue, undated: undated);
+
+  /// Việc chưa xong: quá hạn trước, rồi theo hạn (trong [days] ngày tới), việc chưa có hạn ở cuối.
+  List<TaskOcc> openTasks(DateTime now, {int days = 30, bool undated = true}) =>
+      taskOccurrences(dateOnly(now), addDays(dateOnly(now), days), keepOverdue: true, undated: undated)
+          .where((o) => !o.done)
+          .toList();
+
+  /// Hiện hạn của việc trên Lịch (A06): bật mặc định, tắt được ở thanh lọc của Lịch. Việc không chiếm giờ bận.
+  bool get calendarShowsTasks => flag('cal_tasks');
+
+  TaskItem? task(String id) {
+    for (final t in tasks) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Khoảng đệm giữa hai lịch liên tiếp (phút), người dùng chọn 0/10/15/30/45/60. 0 là tắt.
+  int get gapMinutes => int.tryParse(settings['gap_minutes'] ?? '') ?? 15;
 
   PeriodTable get periods {
     final s = settings['periods'];
@@ -68,7 +92,7 @@ class AppData {
   /// Cờ bật/tắt trong Cài đặt ('1' / '0'), mặc định [def].
   bool flag(String key, {bool def = true}) => settings[key] == null ? def : settings[key] == '1';
 
-  /// Ghim (mascot) có hiện không. Tắt được trong Cài đặt.
+  /// Avatar đồng hành có hiện không. Tắt được trong Cài đặt.
   bool get mascot => flag('mascot');
 
   List<String> get deviceCalendarIds =>
@@ -113,10 +137,14 @@ class AppData {
       if (occ.isEmpty) continue;
       prev.add(WeekLoad.of(occ.map((o) => o.range).toList(), m).average);
     }
-    final dues = occurrences(now, addDays(dateOnly(now), 8))
-        .where((o) => (o.event.isDeadline || o.event.kind == EventKind.exam) && o.start.isAfter(now))
-        .toList();
-    final in3 = dues.where((o) => o.start.isBefore(now.add(const Duration(days: 3)))).toList();
+    // Hạn: việc chưa xong (kể cả quá hạn trong 7 ngày qua, vẫn là áp lực thật) và lịch thi trong 7 ngày tới.
+    final dues = <(String, DateTime)>[
+      for (final t in taskOccurrences(addDays(dateOnly(now), -7), addDays(dateOnly(now), 8)))
+        if (!t.done && t.dated) (t.task.title, t.due),
+      for (final o in occurrences(now, addDays(dateOnly(now), 8)))
+        if (o.event.kind == EventKind.exam && o.start.isAfter(now)) (o.event.title, o.start),
+    ];
+    final in3 = dues.where((d) => d.$2.isBefore(now.add(const Duration(days: 3)))).toList();
     final since = DateTime.tryParse(settings['streak_since'] ?? '') ?? dateOnly(now);
     return WeekMetrics(
       load: load,
@@ -127,18 +155,25 @@ class AppData {
       daysUsing: dateOnly(now).difference(dateOnly(since)).inDays + 1,
       dues3: in3.length,
       dues7: dues.length,
-      dueTitles: [for (final o in in3) '${o.event.title} ${shortWeekday(o.start)} ${dm(o.start)}'],
+      dueTitles: [
+        for (final d in in3) '${d.$1} ${d.$2.isBefore(now) ? '(quá hạn)' : '${shortWeekday(d.$2)} ${dm(d.$2)}'}'
+      ],
     );
   }
 
   // ---- Khung cảnh tuần (N8) ----
 
-  /// Nhân vật: 'cat' | 'dog' | 'person'.
-  String get avatarSpecies => settings['avatar_species'] ?? 'cat';
-  int get avatarColor => int.tryParse(settings['avatar_color'] ?? '') ?? 0;
+  /// Nhân vật N8: 'cat' | 'dog' | 'male' | 'female' (bản cũ 'person' thành 'male').
+  String get avatarSpecies => Kit.normSpecies(settings['avatar_species']);
 
-  /// Nền "nhà": 'ban_hoc' | 'van_phong' | 'phong_tro'.
-  String get homeBgId => settings['home_bg'] ?? 'ban_hoc';
+  /// Ảnh đại diện tròn (một trong 16 avatar); mặc định theo nhân vật.
+  String get profileAvatar {
+    final v = settings['profile_avatar'];
+    return Kit.avatars.contains(v) ? v! : Kit.defaultAvatar(avatarSpecies);
+  }
+
+  /// Nền nhà của khung N8 (chỉ đổi căn phòng sau nhân vật, không đổi hình nền toàn app).
+  String get homeBgId => Kit.normHome(settings['home_bg']);
   bool get sceneOn => flag('scene_on');
 
   /// Trạng thái lần trước (để chống nhảy trạng thái, 10K2 quy tắc 4).
@@ -204,8 +239,8 @@ class AppData {
     if (!flag('nudges')) return const [];
     final week = Nudges.weekKey(now);
     final off = _set('nudge_off');
-    final list = Nudges.due(teams, occurrences(addDays(dateOnly(now), -400), addDays(dateOnly(now), 60)), now,
-        off: off);
+    final list =
+        Nudges.due(teams, occurrences(addDays(dateOnly(now), -400), addDays(dateOnly(now), 60)), now, off: off);
     return list.where((n) => settings['nudge_snooze_${n.team.id}'] != week).toList();
   }
 
@@ -226,7 +261,8 @@ class AppData {
         .toList();
   }
 
-  static final RegExp _errand = RegExp(r'(giao hàng|đơn |đơn hàng|khám|hoá đơn|hóa đơn|tiêm|bảo hành|sửa |nộp |lấy kết quả)',
+  static final RegExp _errand = RegExp(
+      r'(giao hàng|đơn |đơn hàng|khám|hoá đơn|hóa đơn|tiêm|bảo hành|sửa |nộp |lấy kết quả)',
       caseSensitive: false);
 
   /// Buổi có người cùng tham gia (buổi hẹn, đi chơi, xem phim…), không phải việc vặt như nhận hàng hay khám bệnh.
@@ -242,15 +278,68 @@ class AppData {
     return null;
   }
 
-  /// Ngày quan trọng gần nhất để đếm ngược (N4): mục đã ghim, hoặc lịch thi trong 60 ngày tới.
+  /// Đếm ngược gần nhất còn tới (cho widget màn hình chính).
   Occurrence? nextCountdown(DateTime now) {
-    final list = occurrences(now, addDays(dateOnly(now), 366))
-        .where((o) => o.start.isAfter(now) && (o.event.pinned || (o.event.kind == EventKind.exam && o.start.difference(now).inDays <= 60)))
-        .toList();
-    return list.isEmpty ? null : list.first;
+    for (final c in countdowns(now)) {
+      if (!c.passed) return c.occurrence;
+    }
+    return null;
   }
+
+  /// Đếm ngược (V15 mục 8): chỉ sự kiện người dùng gắn "đặc biệt", không tự lấy hạn hay lịch thi.
+  /// Sự kiện lặp đếm tới lần kế tiếp; đã qua hẳn thì là "Đã qua", không bao giờ ra số âm.
+  List<CountdownItem> countdowns(DateTime now) {
+    final today = dateOnly(now);
+    final next = <String, Occurrence>{};
+    final occ = occurrences(today, addDays(today, 400))..sort((a, b) => a.start.compareTo(b.start));
+    for (final o in occ) {
+      if (!o.event.pinned || o.event.isPrivate || dateOnly(o.start).isBefore(today)) continue;
+      next.putIfAbsent(o.event.id, () => o);
+    }
+    final ahead = [for (final o in next.values) CountdownItem(o, passed: false)];
+    final past = [
+      for (final e in events)
+        if (e.pinned && !e.isPrivate && !next.containsKey(e.id) && dateOnly(e.start).isBefore(today))
+          CountdownItem(Occurrence(e, e.start, e.end, e.location), passed: true)
+    ]..sort((a, b) => b.occurrence.start.compareTo(a.occurrence.start));
+    return [...ahead, ...past];
+  }
+
+  // ---- Giao diện ----
+
+  /// Hình nền toàn app (V15 mục 7.1): `preset:id`, `asset:id` hoặc `file:đường-dẫn`. Phủ appbar, nền các tab và
+  /// cài đặt; thẻ nội dung vẫn giữ bề mặt đặc. Bản cũ lưu ở 'hero_bg'.
+  String get wallpaper => settings['wallpaper'] ?? settings['hero_bg'] ?? 'preset:sky';
+
+  /// Độ rõ của hình nền: 'soft' | 'medium' | 'vivid'.
+  String get wallpaperDim => settings['wallpaper_dim'] ?? 'medium';
+
+  /// Ảnh của thẻ đếm ngược (tuỳ chọn, mặc định theo preset).
+  String? eventCover(String eventId) => settings['cover_event_$eventId'];
 
   Set<String> _set(String key) => (settings[key] ?? '').split(',').where((s) => s.trim().isNotEmpty).toSet();
 
   List<String> _lines(String key) => (settings[key] ?? '').split('\n').where((s) => s.trim().isNotEmpty).toList();
+}
+
+/// Một mục đếm ngược: số ngày còn lại tính theo ngày lịch (không chia mili giây cho 24 giờ).
+class CountdownItem {
+  const CountdownItem(this.occurrence, {required this.passed});
+  final Occurrence occurrence;
+  final bool passed;
+
+  CalEvent get event => occurrence.event;
+
+  int daysLeft(DateTime now) {
+    final d = occurrence.start;
+    final left = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    return left < 0 ? 0 : left;
+  }
+
+  /// "Hôm nay", "Còn 5 ngày" hoặc "Đã qua" (không bao giờ đếm âm, A16).
+  String label(DateTime now) {
+    if (passed) return 'Đã qua';
+    final n = daysLeft(now);
+    return n == 0 ? 'Hôm nay' : 'Còn $n ngày';
+  }
 }

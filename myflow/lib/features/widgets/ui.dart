@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
+import 'mascot.dart';
 
 /// Thành phần giao diện dùng chung. Phong cách: phẳng, thoáng, danh sách gom nhóm (học từ TickTick),
 /// màu thương hiệu MyFlow chỉ dùng để mang nghĩa.
@@ -425,12 +427,13 @@ class LetterAvatar extends StatelessWidget {
   }
 }
 
-/// Chồng avatar nhỏ (thành viên nhóm).
+/// Chồng avatar tròn nhỏ (thành viên nhóm), cố định theo tên. [meFirst]: người đầu là bạn (ảnh đại diện đã chọn).
 class AvatarStack extends StatelessWidget {
-  const AvatarStack(this.names, {super.key, this.size = 26, this.max = 4});
+  const AvatarStack(this.names, {super.key, this.size = 26, this.max = 4, this.meFirst = false});
   final List<String> names;
   final double size;
   final int max;
+  final bool meFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -447,7 +450,9 @@ class AvatarStack extends StatelessWidget {
             left: i * size * 0.62,
             child: Container(
               decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.surface, width: 2)),
-              child: LetterAvatar(shown[i], tone: LetterAvatar.toneFor(i), size: size - 4),
+              child: meFirst && i == 0
+                  ? ProfileAvatar(size: size - 4, ring: false)
+                  : MemberAvatar(shown[i], size: size - 4),
             ),
           ),
         if (extra > 0)
@@ -636,6 +641,7 @@ class EmptyState extends StatelessWidget {
     this.actions = const [],
     this.tone = Tone.klass,
     this.art,
+    this.sticker,
   });
   final IconData icon;
   final String title;
@@ -646,16 +652,22 @@ class EmptyState extends StatelessWidget {
   /// Hình minh hoạ thay cho biểu tượng tròn (ví dụ khung cảnh nhân vật ăn mừng).
   final Widget? art;
 
+  /// Sticker nhân vật theo trạng thái (không có dữ liệu, xong việc…); tắt avatar thì quay về biểu tượng.
+  final Sticker? sticker;
+
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
+    final st = sticker != null && MascotScope.of(context) ? KitSticker(sticker!, size: 128) : null;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (art != null)
             art!
+          else if (st != null)
+            st
           else
             Stack(alignment: Alignment.center, children: [
               Container(
@@ -857,11 +869,28 @@ class _CountdownState extends State<Countdown> {
 /// Bộ chọn dạng viên thuốc.
 class FlowSegmented<T> extends StatelessWidget {
   const FlowSegmented(
-      {super.key, required this.values, required this.labels, required this.selected, required this.onChanged});
+      {super.key,
+      required this.values,
+      required this.labels,
+      required this.selected,
+      required this.onChanged,
+      this.singleLine = false});
   final List<T> values;
   final List<String> labels;
   final T selected;
   final ValueChanged<T> onChanged;
+
+  /// Nhiều ô trên màn hẹp: chữ thu nhỏ vừa ô thay vì xuống dòng.
+  final bool singleLine;
+
+  Widget _label(String text, bool on, FlowPalette p) {
+    final t = Text(text,
+        textAlign: TextAlign.center,
+        maxLines: singleLine ? 1 : 2,
+        style:
+            TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? p.ink : p.ink2));
+    return singleLine ? FittedBox(fit: BoxFit.scaleDown, child: t) : t;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -891,13 +920,7 @@ class FlowSegmented<T> extends StatelessWidget {
                           ? [BoxShadow(color: p.shadow, blurRadius: 8, offset: const Offset(0, 2))]
                           : null,
                     ),
-                    child: Text(labels[i],
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: values[i] == selected ? FontWeight.w800 : FontWeight.w600,
-                            color: values[i] == selected ? p.ink : p.ink2)),
+                    child: _label(labels[i], values[i] == selected, p),
                   ),
                 ),
               ),
@@ -1121,6 +1144,7 @@ void showFlowSnack(BuildContext context, String message, {String? action, VoidCa
   m.showSnackBar(SnackBar(
     content: Text(message),
     duration: Duration(seconds: action == null ? 3 : 4),
+    persist: false,
     action: action == null ? null : SnackBarAction(label: action, onPressed: onAction ?? () {}),
   ));
 }
@@ -1152,6 +1176,54 @@ Future<bool> confirmDialog(BuildContext context, String title,
 Future<T?> pushScreen<T>(BuildContext context, Widget screen) =>
     Navigator.push<T>(context, MaterialPageRoute(builder: (_) => screen));
 
+/// Hiện dần và trượt nhẹ lên khi xuất hiện lần đầu (một lần, không lặp). [index] tạo độ trễ so le cho danh sách.
+/// Không dùng hẹn giờ: độ trễ nằm trong đường cong; máy bật giảm chuyển động thì hiện ngay.
+class FadeSlideIn extends StatefulWidget {
+  const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 16});
+  final Widget child;
+  final int index;
+  final double offset;
+
+  @override
+  State<FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
+  static const _step = 55;
+  static const _len = 420;
+  late final int _delay = widget.index.clamp(0, 7) * _step;
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: Duration(milliseconds: _len + _delay));
+  late final Animation<double> _t =
+      CurvedAnimation(parent: _c, curve: Interval(_delay / (_len + _delay), 1, curve: Curves.easeOutCubic));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (_c.value == 0 && !_c.isAnimating) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _t,
+        builder: (_, child) => Opacity(
+          opacity: _t.value,
+          child: Transform.translate(offset: Offset(0, (1 - _t.value) * widget.offset), child: child),
+        ),
+        child: widget.child,
+      );
+}
+
 /// Danh sách cuộn chuẩn của mọi màn (lề 16, chừa chỗ cho nút nổi).
 class FlowList extends StatelessWidget {
   const FlowList({super.key, required this.children, this.bottom = 120, this.top = 4});
@@ -1180,6 +1252,7 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: LucideIcons.circleAlert,
+        sticker: Sticker.retryError,
         tone: Tone.alert,
         title: 'Không mở được dữ liệu',
         message: 'Thử đóng rồi mở lại app. Chi tiết: $error',
