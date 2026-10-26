@@ -1,0 +1,265 @@
+{
+  "version": "V15.1",
+  "source_image": "assets/myflow/stickers/section7_full_40_original.png",
+  "characters": [
+    "cat",
+    "dog",
+    "male",
+    "female"
+  ],
+  "states": [
+    "task_done",
+    "new_event",
+    "no_data",
+    "processing",
+    "success",
+    "retry_error",
+    "group_connected",
+    "offline",
+    "take_a_break",
+    "ready"
+  ],
+  "image_kind": "AI sheet crops; background removal estimated, quality check recommended",
+  "items": [
+    {
+      "character": "cat",
+      "state": "task_done",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_task_done.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_task_done_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "new_event",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_new_event.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_new_event_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "no_data",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_no_data.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_no_data_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "processing",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_processing.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_processing_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "success",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_success.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_success_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "retry_error",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_retry_error.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_retry_error_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "group_connected",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_group_connected.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_group_connected_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "offline",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_offline.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_offline_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "take_a_break",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_take_a_break.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_take_a_break_card.png"
+    },
+    {
+      "character": "cat",
+      "state": "ready",
+      "transparent_png": "assets/myflow/stickers/n8/cat/cat_ready.png",
+      "card_png": "assets/myflow/stickers/n8/cat/cat_ready_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "task_done",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_task_done.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_task_done_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "new_event",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_new_event.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_new_event_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "no_data",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_no_data.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_no_data_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "processing",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_processing.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_processing_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "success",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_success.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_success_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "retry_error",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_retry_error.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_retry_error_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "group_connected",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_group_connected.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_group_connected_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "offline",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_offline.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_offline_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "take_a_break",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_take_a_break.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_take_a_break_card.png"
+    },
+    {
+      "character": "dog",
+      "state": "ready",
+      "transparent_png": "assets/myflow/stickers/n8/dog/dog_ready.png",
+      "card_png": "assets/myflow/stickers/n8/dog/dog_ready_card.png"
+    },
+    {
+      "character": "male",
+      "state": "task_done",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_task_done.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_task_done_card.png"
+    },
+    {
+      "character": "male",
+      "state": "new_event",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_new_event.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_new_event_card.png"
+    },
+    {
+      "character": "male",
+      "state": "no_data",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_no_data.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_no_data_card.png"
+    },
+    {
+      "character": "male",
+      "state": "processing",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_processing.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_processing_card.png"
+    },
+    {
+      "character": "male",
+      "state": "success",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_success.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_success_card.png"
+    },
+    {
+      "character": "male",
+      "state": "retry_error",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_retry_error.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_retry_error_card.png"
+    },
+    {
+      "character": "male",
+      "state": "group_connected",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_group_connected.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_group_connected_card.png"
+    },
+    {
+      "character": "male",
+      "state": "offline",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_offline.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_offline_card.png"
+    },
+    {
+      "character": "male",
+      "state": "take_a_break",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_take_a_break.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_take_a_break_card.png"
+    },
+    {
+      "character": "male",
+      "state": "ready",
+      "transparent_png": "assets/myflow/stickers/n8/male/male_ready.png",
+      "card_png": "assets/myflow/stickers/n8/male/male_ready_card.png"
+    },
+    {
+      "character": "female",
+      "state": "task_done",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_task_done.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_task_done_card.png"
+    },
+    {
+      "character": "female",
+      "state": "new_event",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_new_event.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_new_event_card.png"
+    },
+    {
+      "character": "female",
+      "state": "no_data",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_no_data.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_no_data_card.png"
+    },
+    {
+      "character": "female",
+      "state": "processing",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_processing.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_processing_card.png"
+    },
+    {
+      "character": "female",
+      "state": "success",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_success.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_success_card.png"
+    },
+    {
+      "character": "female",
+      "state": "retry_error",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_retry_error.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_retry_error_card.png"
+    },
+    {
+      "character": "female",
+      "state": "group_connected",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_group_connected.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_group_connected_card.png"
+    },
+    {
+      "character": "female",
+      "state": "offline",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_offline.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_offline_card.png"
+    },
+    {
+      "character": "female",
+      "state": "take_a_break",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_take_a_break.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_take_a_break_card.png"
+    },
+    {
+      "character": "female",
+      "state": "ready",
+      "transparent_png": "assets/myflow/stickers/n8/female/female_ready.png",
+      "card_png": "assets/myflow/stickers/n8/female/female_ready_card.png"
+    }
+  ]
+}

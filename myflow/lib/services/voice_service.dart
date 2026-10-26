@@ -91,8 +91,8 @@ class VoiceService {
     void Function(bool listening)? onListening,
   }) async {
     if (!await init()) {
-      onFailure(const VoiceFailure(
-          'unavailable', 'Điện thoại không có dịch vụ nhận giọng. Dùng mic của bàn phím trong ô gõ nhanh nhé.'));
+      onFailure(const VoiceFailure('unavailable',
+          'Chưa có quyền micro hoặc máy không có dịch vụ nhận giọng. Bạn vẫn gõ được câu vào ô, hoặc dùng mic của bàn phím.'));
       return false;
     }
     _onFailure = onFailure;

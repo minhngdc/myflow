@@ -1,208 +1,228 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
-import '../../core/time_utils.dart';
-import '../../data/app_data.dart';
-import '../../domain/nudges.dart';
 import '../../domain/scene_state.dart';
-import '../../state/providers.dart';
-import 'scene_svg.dart';
-import 'ui.dart';
+import 'mascot.dart';
 
-/// Ngọn lửa streak (N2): số luôn đi kèm một ngọn lửa có hình thái.
-class FlameIcon extends StatelessWidget {
-  const FlameIcon(this.stage, {super.key, this.size = 20});
-  final FlameStage stage;
-  final double size;
+/// Ảnh cảnh của một nền khung N8.
+String sceneAsset(SceneBg bg) => Kit.scene(switch (bg) {
+      SceneBg.desk => 'desk',
+      SceneBg.office => 'office',
+      SceneBg.room => 'bedroom',
+      SceneBg.cafe => 'coffee_shop',
+      SceneBg.beach => 'beach',
+      SceneBg.mountain => 'da_lat_mountains',
+      SceneBg.city => 'city',
+      SceneBg.library => 'library',
+      SceneBg.park => 'park',
+      SceneBg.autumn => 'autumn',
+      SceneBg.winter => 'winter',
+      SceneBg.abstract => 'gradient',
+    });
 
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: SvgPicture.string(flameSvg(stage), width: size, height: size),
-      );
-}
+/// Tư thế nhân vật cho một trạng thái (bảng ở V15 mục 7). Chiến có chuyến đi trong 7 ngày thì "Chiến và mơ";
+/// chuyến đi đang diễn ra thì đi chơi, sắp tới thì xách vali.
+N8Pose poseForMood(SceneMood m, {bool dream = false, bool tripOngoing = false}) => switch (m) {
+      SceneMood.reading => N8Pose.reading,
+      SceneMood.night => N8Pose.sleep,
+      SceneMood.trip => tripOngoing ? N8Pose.outing : N8Pose.trip,
+      SceneMood.busy => dream ? N8Pose.battleDream : N8Pose.battle,
+      SceneMood.meetup => N8Pose.meetup,
+      SceneMood.chill => N8Pose.relaxed,
+      SceneMood.normal => N8Pose.idle,
+      SceneMood.celebrate || SceneMood.milestone => N8Pose.celebrate,
+    };
 
-/// Chip lửa: ngọn lửa + số kỳ + nhãn ("3 tuần", "kỷ lục 4"). Lửa nhạt thì kèm đồng hồ cát.
-class FlameChip extends StatelessWidget {
-  const FlameChip(this.stage, {super.key, this.count, this.label, this.onScene = false});
-  final FlameStage stage;
-  final int? count;
-  final String? label;
-
-  /// Đặt trên khung cảnh (nền giấy kem, chữ nâu).
-  final bool onScene;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.flow;
-    final fg = onScene
-        ? (stage == FlameStage.blue ? const Color(0xFF1D4FB8) : const Color(0xFF5A2E10))
-        : (stage == FlameStage.blue ? p.strong(Tone.klass) : p.strong(Tone.deadline));
-    final muted = stage == FlameStage.ember || stage == FlameStage.faint;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(4, 2, 9, 2),
-      decoration: BoxDecoration(
-        color: onScene ? const Color(0xEBFFFDF6) : (muted ? p.surface2 : p.soft(Tone.deadline)),
-        borderRadius: BorderRadius.circular(999),
-        border: onScene ? Border.all(color: const Color(0x2E3B2A20)) : null,
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        FlameIcon(stage, size: 18),
-        if (count != null) ...[
-          const SizedBox(width: 2),
-          Text('$count',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: muted ? (onScene ? const Color(0xFF7A5A44) : p.ink2) : fg,
-                  fontFeatures: const [FontFeature.tabularFigures()])),
-        ],
-        if (label != null) ...[
-          const SizedBox(width: 3),
-          Text(label!,
-              style: TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w700, color: (muted ? p.ink2 : fg).withValues(alpha: 0.85))),
-        ],
-        if (stage == FlameStage.faint) ...[
-          const SizedBox(width: 3),
-          Icon(LucideIcons.hourglass, size: 12, color: onScene ? const Color(0xFF7A5A44) : p.ink2),
-        ],
-      ]),
+/// Tư thế theo kết quả của [SceneEngine] tại [now].
+N8Pose poseOfResult(SceneResult r, DateTime now) => poseForMood(
+      r.mood,
+      dream: r.dream != null,
+      tripOngoing: r.trip != null && !r.trip!.start.isAfter(now) && r.trip!.end.isAfter(now),
     );
-  }
-}
 
-/// Đầu nhân vật trong ô vuông (chọn bạn đồng hành, bản đồ giờ rảnh, tường ảnh).
-class AvatarHead extends StatelessWidget {
-  const AvatarHead({super.key, required this.species, required this.color, this.size = 40, this.pose = Pose.normal});
-  final String species;
-  final int color;
-  final double size;
-  final Pose pose;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: SvgPicture.string(avatarHeadSvg(species, color, pose: pose), width: size, height: size),
-      );
-}
-
-/// Khung cảnh 2:1 (320×150) vẽ từ SVG.
-class SceneArt extends StatelessWidget {
-  const SceneArt(this.svg, {super.key, this.label});
-  final String svg;
-  final String? label;
-
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 320 / 150,
-        child: SvgPicture.string(svg, fit: BoxFit.cover, semanticsLabel: label),
-      );
-}
-
-/// Khung cảnh tuần ở đầu màn Hôm nay (N8): nhân vật của bạn diễn lại tuần, Ghim là tờ note trên tường và là
-/// nhân vật duy nhất nói. Bấm vào cảnh để xem vì sao.
-class SceneCard extends StatelessWidget {
-  const SceneCard({
+/// Khung cảnh tuần N8 (tỉ lệ 2:1): cảnh nền và nhân vật ghép riêng hai lớp nên nhân vật không bị cắt dính vào nền.
+/// Đổi trạng thái thì nhân vật bật vào chỗ (350–500 ms); khi rảnh chỉ thở rất nhẹ; chạm thì nhún một cái.
+/// Máy bật giảm chuyển động: đứng yên hoàn toàn (A17).
+class N8Scene extends StatefulWidget {
+  const N8Scene({
     super.key,
-    required this.scene,
-    required this.species,
-    required this.color,
-    this.flame,
-    this.flameCount,
+    required this.bg,
+    required this.pose,
+    this.species,
+    this.say,
+    this.badge,
     this.onTap,
-    this.preview,
-    this.compact = false,
+    this.radius = 24,
+    this.animate = true,
+    this.semanticLabel,
   });
-  final SceneResult scene;
-  final String species;
-  final int color;
-  final FlameStage? flame;
-  final int? flameCount;
+  final SceneBg bg;
+  final N8Pose pose;
+  final String? species;
+
+  /// Câu ngắn của nhân vật (rỗng thì không có bong bóng).
+  final String? say;
+
+  /// Nhãn nhỏ góc dưới trái (trạng thái, "Xem thử").
+  final Widget? badge;
   final VoidCallback? onTap;
-  final String? preview;
-  final bool compact;
+  final double radius;
+  final bool animate;
+  final String? semanticLabel;
+
+  @override
+  State<N8Scene> createState() => _N8SceneState();
+}
+
+class _N8SceneState extends State<N8Scene> with TickerProviderStateMixin {
+  late final AnimationController _breath =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  late final AnimationController _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  bool _reduce = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = MediaQuery.disableAnimationsOf(context);
+    if (widget.animate && !_reduce) {
+      if (!_breath.isAnimating) _breath.repeat(reverse: true);
+    } else {
+      _breath.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    _hop.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    HapticFeedback.selectionClick();
+    if (!_reduce && widget.animate) _hop.forward(from: 0);
+    widget.onTap?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.flow;
-    final mood = scene.mood;
-    final svg = sceneSvg(mood: mood, bg: scene.bg, species: species, color: color, dream: scene.dream);
-    final say = scene.say;
-    final r = BorderRadius.circular(24);
+    final sp = widget.species ?? MascotScope.speciesOf(context);
+    final r = BorderRadius.circular(widget.radius);
+    final dur = Duration(milliseconds: _reduce ? 0 : 450);
     return Semantics(
-      button: onTap != null,
-      label: 'Khung cảnh tuần: ${sceneMoodLabel(mood)}. ${say.isEmpty ? '' : say} Bấm để xem vì sao',
-      child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: r, boxShadow: p.liftShadow),
-        child: ClipRRect(
-          borderRadius: r,
-          child: Material(
-            color: const Color(0xFFF6EBD9),
-            child: InkWell(
-              onTap: onTap,
-              child: Stack(children: [
+      button: widget.onTap != null,
+      label: widget.semanticLabel,
+      child: GestureDetector(
+        onTap: widget.onTap == null ? null : _tap,
+        child: AspectRatio(
+          aspectRatio: 2,
+          child: ClipRRect(
+            borderRadius: r,
+            child: LayoutBuilder(builder: (context, c) {
+              final w = c.maxWidth;
+              final h = c.maxHeight;
+              // Nhân vật đứng bên trái, cao khoảng 4/5 khung; lời thoại và nhãn trạng thái ở bên phải.
+              final charSize = h * 0.82;
+              final left = w * 0.05;
+              final night = widget.pose == N8Pose.sleep;
+              return Stack(fit: StackFit.expand, children: [
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 420),
-                  switchInCurve: Curves.easeOutCubic,
-                  child: SceneArt(svg, key: ValueKey('${mood.name}|${scene.bg.name}|$species|$color|${scene.dream}')),
+                  duration: dur,
+                  child:
+                      KitImage(sceneAsset(widget.bg), key: ValueKey(widget.bg), width: w, height: h, fit: BoxFit.cover),
                 ),
-                if (say.isNotEmpty && !compact)
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    right: 0,
-                    child: LayoutBuilder(
-                      builder: (ctx, c) => Padding(
-                        padding: EdgeInsets.only(left: c.maxWidth * 0.135, top: c.maxWidth * 0.028),
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: c.maxWidth * 0.42),
-                            child: _Bubble(say),
-                          ),
+                // Bóng đổ mềm dưới chân nhân vật.
+                // Đêm: phủ màu đêm lên căn phòng, nhân vật vẫn sáng.
+                if (night) ...[
+                  const Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color(0x8C1B2340)))),
+                  Positioned(left: w * 0.58, top: h * 0.12, child: const _Moon(size: 22)),
+                  for (final (x, y, r) in const [(0.70, 0.30, 2.0), (0.82, 0.16, 1.6), (0.92, 0.36, 2.2), (0.50, 0.40, 1.4)])
+                    Positioned(
+                      left: w * x,
+                      top: h * y,
+                      child: Container(
+                          width: r * 2,
+                          height: r * 2,
+                          decoration: const BoxDecoration(color: Color(0xFFFFF3C4), shape: BoxShape.circle)),
+                    ),
+                ],
+                Positioned(
+                  left: left + charSize * 0.18,
+                  bottom: h * 0.035,
+                  width: charSize * 0.64,
+                  height: h * 0.07,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: RadialGradient(colors: [Colors.black.withValues(alpha: 0.18), Colors.transparent]),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: left,
+                  bottom: h * 0.02,
+                  width: charSize,
+                  height: charSize,
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_breath, _hop]),
+                    builder: (_, child) {
+                      final b = Curves.easeInOut.transform(_breath.value);
+                      final t = _hop.value;
+                      final hop = math.sin(math.min(t / 0.8, 1) * math.pi);
+                      // Chạm đất thì nén nhẹ rồi bật lại.
+                      final squash = t > 0.8 ? math.sin((t - 0.8) / 0.2 * math.pi) * 0.05 : 0.0;
+                      return Transform.translate(
+                        offset: Offset(0, -hop * h * 0.09),
+                        child: Transform.scale(
+                          alignment: Alignment.bottomCenter,
+                          scaleY: 1 + 0.012 * b - squash,
+                          scaleX: 1 - 0.006 * b + squash * 0.6,
+                          child: child,
                         ),
+                      );
+                    },
+                    child: AnimatedSwitcher(
+                      duration: dur,
+                      switchInCurve: Curves.easeOutBack,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, a) => FadeTransition(
+                        opacity: a,
+                        child: ScaleTransition(
+                          alignment: Alignment.bottomCenter,
+                          scale: Tween(begin: 0.85, end: 1.0).animate(a),
+                          child: child,
+                        ),
+                      ),
+                      child: KitImage(Kit.mascot(sp, widget.pose),
+                          key: ValueKey('$sp${widget.pose.name}'), width: charSize, height: charSize),
+                    ),
+                  ),
+                ),
+                if ((widget.say ?? '').isNotEmpty)
+                  Positioned(
+                    right: w * 0.045,
+                    top: h * 0.08,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: w * 0.5),
+                      child: AnimatedSwitcher(
+                        duration: dur,
+                        transitionBuilder: (c, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                              position: Tween(begin: const Offset(0, 0.15), end: Offset.zero).animate(a), child: c),
+                        ),
+                        child: SpeechBubble(widget.say!, key: ValueKey(widget.say)),
                       ),
                     ),
                   ),
-                if (flame != null && flame != FlameStage.none)
-                  // Góc dưới trái là sàn nhà: không che bong bóng mơ hay cửa sổ ở góc trên.
-                  Positioned(
-                    left: 10,
-                    bottom: preview != null ? 44 : 10,
-                    child: FlameChip(flame!, count: flameCount, label: 'tuần', onScene: true),
-                  ),
-                if (preview != null)
-                  Positioned(
-                    left: 10,
-                    bottom: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xC71B2340), borderRadius: BorderRadius.circular(9)),
-                      child: Text(preview!,
-                          style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                if (onTap != null)
-                  Positioned(
-                    right: 10,
-                    bottom: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xD9FFFDF6), borderRadius: BorderRadius.circular(9)),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.info, size: 12, color: Color(0xFF5A4636)),
-                        SizedBox(width: 4),
-                        Text('Vì sao?',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF5A4636))),
-                      ]),
-                    ),
-                  ),
-              ]),
-            ),
+                if (widget.badge != null) Positioned(right: 10, bottom: 10, child: widget.badge!),
+              ]);
+            }),
           ),
         ),
       ),
@@ -210,225 +230,100 @@ class SceneCard extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.text);
+/// Bong bóng lời thoại kiểu truyện tranh: nền kem, viền nâu, đuôi ở góc dưới trái (chỉ về nhân vật).
+class SpeechBubble extends StatelessWidget {
+  const SpeechBubble(this.text, {super.key});
   final String text;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.fromLTRB(11, 7, 11, 7),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFDF6),
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(12),
-            topRight: Radius.circular(12),
-            bottomRight: Radius.circular(12),
-            bottomLeft: Radius.circular(3),
+            topLeft: Radius.circular(14),
+            topRight: Radius.circular(14),
+            bottomLeft: Radius.circular(4),
+            bottomRight: Radius.circular(14),
           ),
-          border: Border.all(color: const Color(0xFF3B2A20), width: 1.5),
+          border: Border.all(color: const Color(0xFF3B2A20), width: 1.4),
           boxShadow: const [BoxShadow(color: Color(0x263B2A20), offset: Offset(0, 2))],
         ),
         child: Text(text,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF2A2018), height: 1.3)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.3, color: Color(0xFF2A2018))),
       );
 }
 
-/// Bảng "Vì sao nhân vật thế này?" (mục 6): in lại điều kiện đã khớp, cho sửa cảm nhận tuần, xem trước trạng thái,
-/// đổi bạn đồng hành. Không có trạng thái buồn hay kiệt sức; không nuôi, không tiền tệ, không mở khoá.
-Future<void> showSceneWhySheet(BuildContext context) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _SceneWhySheet(),
-    );
-
-class _SceneWhySheet extends ConsumerStatefulWidget {
-  const _SceneWhySheet();
+/// Trăng lưỡi liềm cho cảnh đêm.
+class _Moon extends StatelessWidget {
+  const _Moon({required this.size});
+  final double size;
 
   @override
-  ConsumerState<_SceneWhySheet> createState() => _SceneWhySheetState();
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _MoonPainter());
 }
 
-class _SceneWhySheetState extends ConsumerState<_SceneWhySheet> {
-  SceneMood? _preview;
-
-  Future<void> _feedback(AppData data, SceneResult r, String label) async {
-    final repo = await ref.read(repoProvider.future);
-    final before = data.theta;
-    final after = WeekMetrics.adjustTheta(before, label);
-    await repo.upsertWeekLabel(
-      week: Nudges.weekKey(DateTime.now()),
-      appState: r.mood.name,
-      userLabel: label,
-      thetaBefore: before,
-      thetaAfter: after,
-    );
-    await repo.setSetting('theta_user', '$after');
-    await repo.setSetting('week_fb_${Nudges.weekKey(DateTime.now())}', label);
-    ref.invalidate(appDataProvider);
-    if (mounted) {
-      showFlowSnack(
-          context,
-          label == 'ok'
-              ? 'Cảm ơn bạn. App giữ cách đo hiện tại.'
-              : 'Đã chỉnh ngưỡng ngày bận của riêng bạn thành ${(after * 100).round()}%.');
-    }
-  }
-
-  Future<void> _set(String key, String value) async {
-    final repo = await ref.read(repoProvider.future);
-    await repo.setSetting(key, value);
-    ref.invalidate(appDataProvider);
+class _MoonPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    final full = Path()..addOval(Rect.fromCircle(center: Offset(r, r), radius: r));
+    final bite = Path()..addOval(Rect.fromCircle(center: Offset(r * 1.55, r * 0.75), radius: r * 0.9));
+    canvas.drawPath(Path.combine(PathOperation.difference, full, bite), Paint()..color = const Color(0xFFFFF3C4));
   }
 
   @override
-  Widget build(BuildContext context) {
-    final data = ref.watch(appDataProvider).value;
-    if (data == null) return const SizedBox(height: 200, child: LoadingView());
-    final p = context.flow;
-    final now = DateTime.now();
-    final auto = data.scene(now);
-    final mood = _preview ?? auto.mood;
-    final shown = _preview == null
-        ? auto
-        : SceneResult(
-            mood: mood,
-            bg: switch (mood) {
-              SceneMood.trip => auto.trip == null ? SceneBg.beach : placeBg(auto.trip!.event.place),
-              SceneMood.meetup => SceneBg.cafe,
-              _ => homeBg(data.homeBgId),
-            },
-            dream: mood == SceneMood.busy
-                ? (auto.dream ?? (auto.trip == null ? null : placeBg(auto.trip!.event.place)))
-                : null,
-            trip: auto.trip,
-            why: auto.why,
-            say: '',
-          );
-    final fb = data.settings['week_fb_${Nudges.weekKey(now)}'];
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.86,
-      maxChildSize: 0.95,
-      builder: (_, scroll) => ListView(
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-        children: [
-          Text('Vì sao nhân vật thế này?', style: context.text.titleLarge),
-          const SizedBox(height: 12),
-          SceneCard(scene: shown, species: data.avatarSpecies, color: data.avatarColor, compact: _preview != null),
-          const SizedBox(height: 12),
-          Row(children: [
-            ToneChip(sceneMoodLabel(mood), tone: Tone.suggest, icon: LucideIcons.sparkles),
-            const SizedBox(width: 8),
-            Expanded(
-                child:
-                    Muted(_preview == null ? 'Tự tính lúc ${hm(now)} từ lịch trên máy' : 'Đang xem trước', size: 12.5)),
-          ]),
-          if (_preview == null) ...[
-            const SizedBox(height: 10),
-            FlowCard(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-              child: Column(children: [
-                for (final (i, w) in auto.why.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: p.line),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Icon(w.matched ? LucideIcons.circleCheck : LucideIcons.circleMinus,
-                          size: 19, color: w.matched ? p.strong(Tone.group) : p.ink3),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(w.rule,
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.ink, height: 1.3)),
-                          const SizedBox(height: 2),
-                          Muted(w.detail, size: 12.5),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                ],
-              ]),
+  bool shouldRepaint(_MoonPainter old) => false;
+}
+
+/// Nhãn nhỏ trên khung cảnh: trạng thái và gợi ý chạm "Vì sao?".
+class SceneBadge extends StatelessWidget {
+  const SceneBadge({super.key, required this.label, this.icon, this.trailing, this.preview = false});
+  final String label;
+  final IconData? icon;
+  final String? trailing;
+  final bool preview;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(9, 5, 10, 5),
+        decoration: BoxDecoration(
+          color: preview ? const Color(0xE6643FB5) : const Color(0xD9192540),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: Colors.white), const SizedBox(width: 5)],
+          Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+          if (trailing != null) ...[
+            Container(
+              width: 3,
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: const BoxDecoration(color: Colors.white70, shape: BoxShape.circle),
             ),
-            if (auto.trip != null && (auto.dream != null || auto.mood == SceneMood.trip))
-              NoteBox.text(
-                'Bong bóng ${auto.trip!.event.place ?? 'chuyến đi'} có từ ảnh vé bạn đã nhận trên thẻ duyệt. Bỏ vé thì bong bóng mất.',
-                icon: LucideIcons.ticket,
-                margin: const EdgeInsets.only(bottom: 12),
-              ),
-            Text('Tuần này đúng là vậy không?', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final (k, t) in const [('ok', 'Đúng'), ('lighter', 'Không nặng vậy'), ('heavier', 'Còn nặng hơn')])
-                ChoiceChip(
-                  label: Text(t),
-                  selected: fb == k,
-                  onSelected: (_) => _feedback(data, auto, k),
-                ),
-            ]),
-            const SizedBox(height: 6),
-            Muted(
-                'Ngưỡng ngày bận của riêng bạn: ${(data.theta * 100).round()}% giờ thức (dịch 5% mỗi lần sửa, '
-                'trong khoảng 45–75%). Câu trả lời chỉ lưu trên máy.',
-                size: 12),
+            Text(trailing!,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF))),
+            const Icon(LucideIcons.chevronRight, size: 13, color: Color(0xE6FFFFFF)),
           ],
-          const SectionHeader('Xem trước trạng thái'),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final m in const [
-              SceneMood.normal,
-              SceneMood.busy,
-              SceneMood.chill,
-              SceneMood.trip,
-              SceneMood.meetup,
-              SceneMood.reading,
-              SceneMood.night,
-              SceneMood.celebrate,
-              SceneMood.milestone,
-            ])
-              ChoiceChip(
-                label: Text(sceneMoodLabel(m)),
-                selected: mood == m && _preview != null,
-                onSelected: (_) => setState(() => _preview = m),
-              ),
-            if (_preview != null)
-              ActionChip(
-                avatar: const Icon(LucideIcons.rotateCcw, size: 15),
-                label: const Text('Về tự tính'),
-                onPressed: () => setState(() => _preview = null),
-              ),
-          ]),
-          const SectionHeader('Bạn đồng hành'),
-          CompanionPicker(
-            species: data.avatarSpecies,
-            color: data.avatarColor,
-            home: data.homeBgId,
-            onSpecies: (v) => _set('avatar_species', v),
-            onColor: (v) => _set('avatar_color', '$v'),
-            onHome: (v) => _set('home_bg', v),
-          ),
-        ],
-      ),
-    );
-  }
+        ]),
+      );
 }
 
-/// Chọn bạn đồng hành: loài, màu áo, nền "nhà" (chọn một lần, sửa lại được; không mở khoá, không tiền tệ).
+/// Chọn bạn đồng hành: nhân vật (4) và Nền nhà (8 cảnh). Chọn một lần, sửa lại được; không mở khoá, không tiền tệ.
+/// Nền nhà chỉ đổi căn phòng sau nhân vật; hình nền toàn app chỉnh riêng ở Giao diện.
 class CompanionPicker extends StatelessWidget {
   const CompanionPicker({
     super.key,
     required this.species,
-    required this.color,
     required this.home,
     required this.onSpecies,
-    required this.onColor,
     required this.onHome,
     this.previewScene = true,
   });
   final String species;
-  final int color;
   final String home;
   final ValueChanged<String> onSpecies;
-  final ValueChanged<int> onColor;
   final ValueChanged<String> onHome;
   final bool previewScene;
 
@@ -436,77 +331,103 @@ class CompanionPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.flow;
     Widget label(String t) => Padding(
-          padding: const EdgeInsets.only(bottom: 8, top: 4),
+          padding: const EdgeInsets.only(bottom: 10, top: 6),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.ink2)),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (previewScene) ...[
+        N8Scene(
+          bg: homeBg(home),
+          pose: N8Pose.idle,
+          species: species,
+          say: 'Chào bạn! Mình ở đây nè.',
+          semanticLabel: 'Xem trước ${Kit.speciesNames[species]} trong ${Kit.homeName(home)}',
+        ),
+        const SizedBox(height: 14),
+      ],
       label('Nhân vật'),
       Row(children: [
-        for (final e in speciesNames.entries)
+        for (final sp in Kit.species)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _PickTile(
-                selected: species == e.key,
-                onTap: () => onSpecies(e.key),
+              padding: EdgeInsets.only(right: sp == Kit.species.last ? 0 : 8),
+              child: PickTile(
+                selected: species == sp,
+                label: Kit.speciesNames[sp]!,
+                onTap: () => onSpecies(sp),
                 child: Column(children: [
-                  AvatarHead(species: e.key, color: color, size: 52),
+                  AnimatedScale(
+                    scale: species == sp ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: KitImage(Kit.portrait(sp), width: 58, height: 58),
+                  ),
                   const SizedBox(height: 4),
-                  Text(e.value, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink)),
+                  Text(Kit.speciesNames[sp]!,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.ink)),
                 ]),
               ),
             ),
           ),
       ]),
-      label('Màu áo'),
-      Row(children: [
-        for (var i = 0; i < hoodColors.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Semantics(
+      label('Nền nhà · chỉ trong khung cảnh'),
+      SizedBox(
+        height: 92,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: Kit.homeScenes.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final s = Kit.homeScenes[i];
+            final on = Kit.normHome(home) == s.id;
+            return Semantics(
               button: true,
-              selected: color == i,
-              label: 'Áo ${hoodNames[i]}',
-              child: InkResponse(
-                onTap: () => onColor(i),
-                radius: 24,
+              selected: on,
+              label: 'Nền nhà ${s.name}',
+              child: GestureDetector(
+                onTap: () => onHome(s.id),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 36,
-                  height: 36,
+                  duration: const Duration(milliseconds: 180),
+                  width: 132,
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
-                    color: Color(int.parse('FF${hoodColors[i].substring(1)}', radix: 16)),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: color == i ? p.base(Tone.klass) : p.surface, width: 3),
-                    boxShadow: color == i ? p.cardShadow : null,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: on ? p.base(Tone.klass) : Colors.transparent, width: 2.5),
                   ),
-                  child: color == i ? const Icon(LucideIcons.check, size: 18, color: Color(0xFF3B2A20)) : null,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(fit: StackFit.expand, children: [
+                      KitImage(s.asset, width: 132, height: 80, fit: BoxFit.cover),
+                      Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Container(
+                          margin: const EdgeInsets.all(5),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(8)),
+                          child: Text(s.name,
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                        ),
+                      ),
+                    ]),
+                  ),
                 ),
               ),
-            ),
-          ),
-      ]),
-      label('Nền nhà'),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in homeNames.entries)
-          ChoiceChip(label: Text(e.value), selected: home == e.key, onSelected: (_) => onHome(e.key)),
-      ]),
-      if (previewScene) ...[
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SceneArt(sceneSvg(mood: SceneMood.normal, bg: homeBg(home), species: species, color: color)),
+            );
+          },
         ),
-      ],
+      ),
     ]);
   }
 }
 
-class _PickTile extends StatelessWidget {
-  const _PickTile({required this.selected, required this.onTap, required this.child});
+/// Ô chọn có viền nổi khi được chọn.
+class PickTile extends StatelessWidget {
+  const PickTile({super.key, required this.selected, required this.onTap, required this.child, this.label});
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -514,16 +435,24 @@ class _PickTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? p.soft(Tone.klass) : p.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: selected ? p.base(Tone.klass) : p.line, width: selected ? 2 : 1),
+      label: label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: selected ? p.cardShadow : null,
         ),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: child),
+        child: Material(
+          color: selected ? p.soft(Tone.klass) : p.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: selected ? p.base(Tone.klass) : p.line, width: selected ? 2 : 1),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: child),
+          ),
         ),
       ),
     );

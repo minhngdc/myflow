@@ -317,7 +317,8 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
   final r16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return base.copyWith(
     textTheme: textTheme,
-    scaffoldBackgroundColor: p.paper,
+    // Nền màn trong suốt: hình nền toàn app (features/widgets/wallpaper.dart) nằm phía sau mọi màn.
+    scaffoldBackgroundColor: Colors.transparent,
     canvasColor: p.paper,
     dividerColor: p.line,
     splashFactory: InkSparkle.splashFactory,
@@ -325,7 +326,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
     dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
     iconTheme: IconThemeData(color: p.ink2, size: 22),
     appBarTheme: AppBarTheme(
-      backgroundColor: p.paper,
+      backgroundColor: Colors.transparent,
       foregroundColor: p.ink,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,

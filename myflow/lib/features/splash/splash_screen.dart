@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
+import '../widgets/mascot.dart';
 
-/// Màn chào: hình logo bật lên, chữ MyFlow trượt vào, khẩu hiệu hiện sau. Nối tiếp màn chờ gốc của Android
-/// (cùng nền Ice Blue và cùng hình logo) nên không bị nháy trắng. Gọi [onDone] khi chạy xong hoạt ảnh.
+/// Màn chào. Nối tiếp màn chờ gốc của Android (cùng nền Ice Blue và cùng hình logo ở giữa) nên không bị nháy:
+/// logo nhún và toả hai vòng sóng → chữ MyFlow trượt lên → bốn nhân vật N8 bật lên thành vòng cung rồi lơ lửng
+/// → khẩu hiệu → chấm chờ. Gọi [onDone] khi phần chính chạy xong (khoảng 1,8 giây); nếu dữ liệu chưa nạp xong,
+/// màn giữ khung cuối và chấm chờ tiếp tục nhảy. Máy bật giảm chuyển động thì hiện ngay khung cuối.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.onDone});
   final VoidCallback? onDone;
@@ -12,85 +18,167 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  /// Nhịp lặp nhẹ: nhân vật lơ lửng, vệt màu trôi, chấm chờ.
+  late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
-    _c.forward().whenComplete(() => widget.onDone?.call());
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) widget.onDone?.call();
+      });
+    } else {
+      _loop.repeat();
+      _c.forward().whenComplete(() => widget.onDone?.call());
+    }
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _loop.dispose();
     super.dispose();
   }
 
-  Animation<double> _iv(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
-      CurvedAnimation(parent: _c, curve: Interval(a, b, curve: curve));
+  double _iv(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
+      curve.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final mark = _iv(0, 0.55, Curves.elasticOut);
-    final markFade = _iv(0, 0.25);
-    final word = _iv(0.3, 0.7);
-    final tag = _iv(0.55, 0.95);
-    final blobs = _iv(0, 1, Curves.easeInOut);
+    final dark = p.isDark;
     return Scaffold(
       backgroundColor: p.paper,
       body: AnimatedBuilder(
-        animation: _c,
+        animation: Listenable.merge([_c, _loop]),
         builder: (context, _) {
-          final drift = 14 * blobs.value;
+          final size = MediaQuery.sizeOf(context);
+          final loop = _loop.value * 2 * math.pi;
+          final pop = _iv(0, 0.32, Curves.elasticOut);
+          final rise = _iv(0.22, 0.6);
+          final word = _iv(0.3, 0.62);
+          final tag = _iv(0.62, 0.95);
+          final ring1 = _iv(0.05, 0.55, Curves.easeOut);
+          final ring2 = _iv(0.2, 0.75, Curves.easeOut);
           return Stack(children: [
-            Positioned(
-                top: -80 + drift, right: -70, child: _Blob(220, Brand.blue.withValues(alpha: dark ? 0.22 : 0.14))),
-            Positioned(
-                top: 70 - drift / 2, right: 36, child: _Blob(56, Brand.yellow.withValues(alpha: dark ? 0.5 : 0.8))),
-            Positioned(
-                bottom: 120 - drift, left: -80, child: _Blob(200, Brand.blue.withValues(alpha: dark ? 0.22 : 0.12))),
-            Positioned(
-                bottom: -60 + drift / 2,
-                right: -40,
-                child: _Blob(180, Brand.mint.withValues(alpha: dark ? 0.3 : 0.35))),
+            // Vệt màu loang trôi chậm.
+            _Glow(
+                center: Offset(size.width * (0.85 + 0.04 * math.sin(loop)), size.height * 0.12),
+                radius: size.width * 0.75,
+                color: Brand.blue.withValues(alpha: dark ? 0.26 : 0.20)),
+            _Glow(
+                center: Offset(size.width * (0.1 + 0.05 * math.cos(loop)), size.height * 0.78),
+                radius: size.width * 0.7,
+                color: Brand.mint.withValues(alpha: dark ? 0.22 : 0.26)),
+            _Glow(
+                center: Offset(size.width * 0.78, size.height * (0.92 + 0.02 * math.sin(loop))),
+                radius: size.width * 0.45,
+                color: Brand.yellow.withValues(alpha: dark ? 0.14 : 0.30)),
             Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Opacity(
-                  opacity: markFade.value,
-                  child: Transform.scale(
-                    scale: 0.6 + 0.4 * mark.value,
-                    child: Image.asset('assets/images/logo_mark.png', width: 150, semanticLabel: 'MyFlow'),
+              child: Transform.translate(
+                offset: Offset(0, -size.height * 0.07 * rise),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(
+                    width: 220,
+                    height: 190,
+                    child: Stack(alignment: Alignment.center, children: [
+                      for (final r in [ring1, ring2])
+                        if (r > 0 && r < 1)
+                          Container(
+                            width: 120 + 170 * r,
+                            height: 120 + 170 * r,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Brand.blue.withValues(alpha: 0.35 * (1 - r)), width: 2.5),
+                            ),
+                          ),
+                      Transform.scale(
+                        scale: 0.86 + 0.14 * pop,
+                        child: Image.asset('assets/images/logo_mark.png', width: 150, semanticLabel: 'MyFlow'),
+                      ),
+                    ]),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Opacity(
-                  opacity: word.value,
-                  child: Transform.translate(
-                    offset: Offset(0, 16 * (1 - word.value)),
-                    child: Image.asset('assets/images/logo_word.png', width: 170, excludeFromSemantics: true),
+                  const SizedBox(height: 6),
+                  Opacity(
+                    opacity: word,
+                    child: Transform.translate(
+                      offset: Offset(0, 18 * (1 - word)),
+                      child: Transform.scale(
+                        scale: 0.92 + 0.08 * word,
+                        child: Image.asset('assets/images/logo_word.png', width: 176, excludeFromSemantics: true),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Opacity(
-                  opacity: tag.value,
-                  child: Text('Không nhập, chụp là xếp.',
-                      style: TextStyle(
-                          fontFamily: flowBodyFont, fontSize: 15.5, fontWeight: FontWeight.w600, color: p.ink2)),
-                ),
-              ]),
+                  const SizedBox(height: 10),
+                  Opacity(
+                    opacity: tag,
+                    child: Text('Không nhập, chụp là xếp.',
+                        style: TextStyle(
+                            fontFamily: flowBodyFont, fontSize: 15.5, fontWeight: FontWeight.w600, color: p.ink2)),
+                  ),
+                  const SizedBox(height: 18),
+                  // Bốn nhân vật N8 bật lên thành vòng cung, rồi lơ lửng so le.
+                  SizedBox(
+                    height: 96,
+                    width: math.min(size.width - 32, 340),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (var i = 0; i < Kit.species.length; i++)
+                          Builder(builder: (_) {
+                            final t = _iv(0.4 + i * 0.08, 0.78 + i * 0.05, Curves.elasticOut);
+                            final arc = (i == 0 || i == 3) ? 10.0 : 0.0;
+                            final bob = 5 * math.sin(loop + i * 0.9) * _iv(0.8, 1);
+                            return Opacity(
+                              opacity: t.clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(0, arc + 40 * (1 - t) + bob),
+                                child: Transform.rotate(
+                                  angle: (i - 1.5) * 0.07,
+                                  child: KitImage(Kit.portrait(Kit.species[i]), width: 76, height: 88),
+                                ),
+                              ),
+                            );
+                          }),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
             ),
             Positioned(
               left: 0,
               right: 0,
-              bottom: 36,
+              bottom: 42,
               child: Opacity(
-                opacity: tag.value,
-                child: Text('Hẹn nhóm không lộ lịch · chạy trên máy',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: flowBodyFont, fontSize: 12.5, color: p.ink3)),
+                opacity: tag,
+                child: Column(children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    for (var i = 0; i < 3; i++)
+                      Container(
+                        width: 7,
+                        height: 7,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        transform: Matrix4.translationValues(0, -5 * math.max(0, math.sin(loop * 1.5 - i * 0.8)), 0),
+                        decoration: BoxDecoration(
+                          color: [Brand.blue, Brand.mint, Brand.yellow][i],
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: 10),
+                  Text('Hẹn nhóm không lộ lịch · lịch của bạn nằm trên máy',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontFamily: flowBodyFont, fontSize: 12.5, color: p.ink3)),
+                ]),
               ),
             ),
           ]);
@@ -100,12 +188,26 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 }
 
-class _Blob extends StatelessWidget {
-  const _Blob(this.size, this.color);
-  final double size;
+/// Một vệt sáng tròn loang mềm (dải màu toả tròn, không viền).
+class _Glow extends StatelessWidget {
+  const _Glow({required this.center, required this.radius, required this.color});
+  final Offset center;
+  final double radius;
   final Color color;
 
   @override
-  Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  Widget build(BuildContext context) => Positioned(
+        left: center.dx - radius,
+        top: center.dy - radius,
+        width: radius * 2,
+        height: radius * 2,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+            ),
+          ),
+        ),
+      );
 }

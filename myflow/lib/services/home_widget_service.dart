@@ -1,14 +1,16 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 
+import '../core/kit.dart';
 import '../core/time_utils.dart';
 import '../data/app_data.dart';
 import '../domain/conflict_detector.dart';
 import '../domain/models.dart';
-import '../features/widgets/scene_svg.dart';
+import '../features/widgets/scene_view.dart';
 
 /// Nội dung widget màn hình chính (N4): lớp hoặc ca kế tiếp kèm phòng mới nếu vừa đổi, hạn gần nhất, đếm ngược.
 class WidgetSnapshot {
@@ -47,7 +49,7 @@ class WidgetSnapshot {
       }
     }
     next ??= occ.isEmpty ? null : occ.first;
-    final dues = data.deadlines(now, addDays(today, 14)).where((o) => o.start.isAfter(now)).toList();
+    final dues = data.taskOccurrences(now, addDays(today, 14)).where((o) => !o.done && o.due.isAfter(now)).toList();
     final due = dues.isEmpty ? null : dues.first;
     final clashes = ConflictDetector().find(data.occurrences(now, addDays(today, 7)));
     final cd = data.nextCountdown(now);
@@ -57,8 +59,8 @@ class WidgetSnapshot {
     if (next == null) {
       return WidgetSnapshot(
         label: 'MyFlow',
-        title: due?.event.title ?? 'Không có lịch sắp tới',
-        time: due == null ? '' : 'Hạn ${when(due.start)}',
+        title: due?.task.title ?? 'Không có lịch sắp tới',
+        time: due == null ? '' : 'Hạn ${when(due.due)}',
         countdown: countdown,
       );
     }
@@ -75,7 +77,7 @@ class WidgetSnapshot {
       time: when(next.start),
       room: next.location,
       oldRoom: moved ? next.event.location : null,
-      deadline: due == null ? null : '${due.event.title} · ${when(due.start)}',
+      deadline: due == null ? null : '${due.task.title} · ${when(due.due)}',
       alert: c == null ? null : '${weekdayName(c.a.start)}: ${c.a.event.title} trùng ${c.b.event.title}',
       countdown: countdown,
     );
@@ -87,7 +89,8 @@ class HomeWidgetService {
 
   static String? _lastScene;
 
-  /// Vẽ khung cảnh tuần thành ảnh PNG ngay trên máy (widget native không vẽ SVG được). Chỉ vẽ lại khi cảnh đổi.
+  /// Ghép khung cảnh tuần (cảnh nền + nhân vật PNG) thành một ảnh ngay trên máy cho widget native. Chỉ vẽ lại khi
+  /// cảnh, nhân vật hoặc tư thế đổi.
   static Future<void> _scene(AppData data, DateTime now) async {
     if (!data.sceneOn) {
       await HomeWidget.saveWidgetData<String>('mf_scene', '');
@@ -95,25 +98,35 @@ class HomeWidgetService {
       return;
     }
     final r = data.scene(now);
-    final svg = sceneSvg(
-        mood: r.mood,
-        bg: r.bg,
-        species: data.avatarSpecies,
-        color: data.avatarColor,
-        dream: r.dream,
-        ghim: data.mascot);
-    if (svg == _lastScene) return;
-    final info = await vg.loadPicture(SvgStringLoader(svg), null);
-    const scale = 3.0;
+    final pose = poseOfResult(r, now);
+    final key = '${r.bg.name}|${data.avatarSpecies}|${pose.name}';
+    if (key == _lastScene) return;
+    const w = 960.0, h = 480.0, cs = h * 0.92;
+    final bg = await _decode(sceneAsset(r.bg), w.round());
+    final ch = await _decode(Kit.mascot(data.avatarSpecies, pose), cs.round());
     final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder)..scale(scale);
-    canvas.drawPicture(info.picture);
-    final image = await recorder.endRecording().toImage((320 * scale).round(), (150 * scale).round());
+    final canvas = ui.Canvas(recorder);
+    paintImage(canvas: canvas, rect: const ui.Rect.fromLTWH(0, 0, w, h), image: bg, fit: BoxFit.cover);
+    paintImage(
+        canvas: canvas,
+        rect: const ui.Rect.fromLTWH(w - w * 0.07 - cs, h - cs, cs, cs),
+        image: ch,
+        fit: BoxFit.contain,
+        filterQuality: ui.FilterQuality.medium);
+    final image = await recorder.endRecording().toImage(w.round(), h.round());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    info.picture.dispose();
+    bg.dispose();
+    ch.dispose();
+    image.dispose();
     if (bytes == null) return;
     await HomeWidget.saveFile('mf_scene', bytes.buffer.asUint8List(), extension: 'png');
-    _lastScene = svg;
+    _lastScene = key;
+  }
+
+  static Future<ui.Image> _decode(String asset, int width) async {
+    final data = await rootBundle.load(asset);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(), targetWidth: width);
+    return (await codec.getNextFrame()).image;
   }
 
   /// Ghi dữ liệu cho widget sau mỗi lần dữ liệu đổi; widget chỉ đọc.

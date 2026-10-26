@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/models.dart';
+import '../domain/tasks.dart';
 import 'app_data.dart';
 import 'db.dart';
 
@@ -27,7 +28,9 @@ class Repo {
             .map((m) => Extraction.fromMap(m))
             .toList();
     final moments = (await _db.query('moments', orderBy: 'day')).map((m) => Moment.fromMap(m)).toList();
+    final tasks = (await _db.query('tasks', orderBy: 'due_at')).map((m) => TaskItem.fromMap(m)).toList();
     return AppData(
+      tasks: tasks,
       events: events,
       exceptions: exceptions,
       pending: pending,
@@ -61,6 +64,26 @@ class Repo {
     await _db.delete('events', where: 'id = ?', whereArgs: [id]);
     await _db.delete('event_exceptions', where: 'event_id = ?', whereArgs: [id]);
   }
+
+  /// Ảnh chụp một sự kiện kèm mọi ngoại lệ, để Hoàn tác đưa về đúng trạng thái trước khi sửa hoặc xoá.
+  Future<EventSnapshot?> snapshotEvent(String id) async {
+    final rows = await _db.query('events', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    final xs = await _db.query('event_exceptions', where: 'event_id = ?', whereArgs: [id]);
+    return EventSnapshot(CalEvent.fromMap(rows.first), xs.map((m) => EventException.fromMap(m)).toList());
+  }
+
+  Future<void> restoreEvent(EventSnapshot snap) async {
+    await deleteEvent(snap.event.id);
+    await insertEvent(snap.event);
+    for (final x in snap.exceptions) {
+      await insertException(x);
+    }
+  }
+
+  // ---- Việc cần làm ----
+  Future<void> upsertTask(TaskItem t) => _db.insert('tasks', t.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteTask(String id) => _db.delete('tasks', where: 'id = ?', whereArgs: [id]);
 
   Future<void> insertException(EventException x) =>
       _db.insert('event_exceptions', x.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -222,4 +245,11 @@ class Repo {
       await _db.delete(t);
     }
   }
+}
+
+/// Sự kiện và ngoại lệ của nó tại một thời điểm.
+class EventSnapshot {
+  const EventSnapshot(this.event, this.exceptions);
+  final CalEvent event;
+  final List<EventException> exceptions;
 }

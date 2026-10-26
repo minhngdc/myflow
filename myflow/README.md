@@ -1,8 +1,8 @@
 # MyFlow – Chụp là xếp
 
-**Chụp là xếp. Hẹn nhóm không lộ lịch. Lịch nhớ cả những buổi đã qua.**
+**Chụp là xếp. Hẹn nhóm không lộ lịch.** (đặc tả V15: Hôm nay · Lịch · Việc · Nhóm, mascot N8)
 
-App lịch cho người nhận lịch qua ảnh và tin nhắn. Chụp hoặc chia sẻ một ảnh có ngày giờ (thời khoá biểu, bảng ca, vé, tin giao hàng, thiệp mời) là thành sự kiện sau bước duyệt nhanh. Tin đổi lịch sửa đúng buổi cũ. Khi hẹn bạn bè, máy từng người tự trả lời "được/không" nên không ai lộ lịch. Lớp Lịch nhớ (nhắc rủ hội, hai streak, khoảnh khắc, tường ảnh tháng, đếm ngược) giữ lại cả những buổi đã qua.
+Lịch cá nhân cho mọi người có lịch qua ảnh, tin nhắn hoặc giọng nói. Dùng được như một app lịch tối giản: tạo/sửa/xoá sự kiện và việc cần làm, lặp ngày/tuần/tháng/năm (sửa, xoá theo phạm vi một lần / từ lần này / cả chuỗi, có Hoàn tác), chạm giờ trống trên lưới để tạo nhanh, tìm kiếm. Ảnh có ngày giờ (thời khoá biểu, bảng ca, vé, tin giao hàng) thành sự kiện sau bước duyệt; tin đổi lịch sửa đúng buổi cũ. Việc nằm ở tab riêng, chỉ cần tên (hạn tuỳ chọn); đếm ngược cho dịp đặc biệt; hình nền phủ toàn app; khung cảnh tuần N8 với nhân vật bạn chọn. Khi hẹn nhóm, máy từng người tự trả lời "được/không" nên không ai lộ lịch.
 
 - Không server, không API key, không tài khoản. Dữ liệu nằm trong một file SQLite trên máy.
 - Lõi thuật toán (Dart thuần, có test) nằm ở `lib/domain/`.
@@ -64,28 +64,51 @@ Rồi mở Pull Request vào `main` trên GitHub. Có xung đột khi rebase: s�
 lib/
   core/       theme (màu ngữ nghĩa), tiện ích thời gian, tạo id
   domain/     thuật toán Dart thuần: đọc ngày giờ tiếng Việt, phân loại ảnh, đọc lưới, bảng ca,
-              đối chiếu đổi lịch, báo trùng, mã lịch, Hỏi giờ, tuần nhẹ hay nặng, streak,
-              nhắc rủ, âm lịch, bộ đo OCR trên ảnh mẫu
+              đối chiếu đổi lịch, báo trùng và khoảng đệm, lặp (occurrence.dart), việc cần làm
+              (tasks.dart), mã lịch, Hỏi giờ, nhắc, âm lịch, bộ đo OCR trên ảnh mẫu
   data/       SQLite (sqflite), Repo, dữ liệu mẫu
   services/   OCR (ML Kit), nhận chia sẻ, gửi sang Zalo (share_plus), chọn ảnh, lịch điện thoại,
               nhắc nhở, widget
   state/      provider Riverpod, giờ bận của mình
-  features/   shell (3 tab + nút Chụp), onboarding, today, calendar, capture, review, change,
-              groups, memory (Lịch nhớ), settings, widgets dùng chung (có mascot Ghim)
+  core/kit.dart  đường dẫn bộ hình V15 (mascot N8, cảnh Nền nhà, avatar, icon minh hoạ, sticker)
+  features/   shell (4 tab + nút + Tạo), onboarding, today (lời chào, khung cảnh N8), calendar (lưới giờ,
+              tạo nhanh, biểu mẫu, tìm kiếm), tasks (tab Việc), pocket (Túi sự kiện, đếm ngược),
+              capture, review, change, groups, settings (Giao diện toàn app, Bạn đồng hành và Nền nhà),
+              widgets dùng chung (wallpaper.dart: hình nền toàn app; scene_view.dart: khung N8;
+              mascot.dart: nhân vật, sticker, avatar, icon)
 test/         test cho domain, test trên chữ thật của bộ ảnh mẫu, test dựng từng màn
 docs/         phân công, manifest mẫu, bộ ảnh mẫu có nhãn (dataset), prototype HTML
 ```
 
-Ánh xạ với tài liệu (mục 4):
+Ánh xạ với đặc tả V15:
 
 | Phần | Chức năng | Code chính |
 |---|---|---|
-| Vào lịch | V1 ảnh lưới, V2 ảnh đời sống, V3 gõ nhanh, V4 hộp duyệt, V5 lịch điện thoại | `capture`, `review`, `doc_classifier`, `timetable_parser`, `shift_parser`, `quick_parser`, `phonecal` |
-| Đổi thì sửa | D1 sửa đúng buổi, D2 báo trùng, D3 nhắc | `change`, `change_reconciler`, `conflict_detector`, `reminder_planner` |
-| Hẹn nhóm | H1 Hỏi giờ, H2 mức chia sẻ, H3 bản đồ giờ rảnh, H4 chốt, H5 Hỏi nhanh, H6 tự kiểm, H7 nhắn nhanh | `groups`, `ask_protocol`, `availability_codec`, `quick_message.dart` |
-| Lịch nhớ | N1 nhắc rủ, N2 streak, N3 khoảnh khắc + tường ảnh, N4 đếm ngược + widget, N5 tuần nhẹ/nặng, N6 thẻ tuần, N7 âm lịch | `memory`, `nudges`, `streaks`, `week_load`, `week_card_screen.dart`, `lunar_calendar` |
+| C0 baseline | CRUD sự kiện và việc, lặp + ngoại lệ, sửa/xoá theo phạm vi + Hoàn tác, nhắc, tìm kiếm | `calendar/event_actions.dart`, `event_editor_screen.dart`, `tasks/`, `search_screen.dart`, `domain/tasks.dart`, `occurrence.dart` |
+| Tạo như Google Calendar | Chạm giờ trống (tròn 30 phút, mặc định 60 phút), nhấn giữ rồi kéo chọn khoảng, nút + Tạo (Sự kiện / Việc; Nói, Ảnh là cách nhập), "Thêm tùy chọn" sang biểu mẫu đầy đủ | `calendar/quick_create.dart`, `calendar_screen.dart` |
+| Việc (tab riêng) | Chỉ cần tên; hạn, lặp, nhắc tuỳ chọn; lọc Đang làm / Hôm nay / Sắp tới / Quá hạn / Chưa có hạn / Đã xong; gõ nhanh "nộp báo cáo thứ 6 14h" tự hiểu hạn; "Xếp thời gian làm" giữ giờ trên Lịch; mốc hạn trên Lịch bật/tắt được (không chiếm giờ bận) | `tasks/tasks_screen.dart`, `task_editor_screen.dart`, `domain/tasks.dart` |
+| Mascot N8 | 4 nhân vật × 11 tư thế PNG ghép riêng với cảnh Nền nhà (8 cảnh) và cảnh theo dịp (quán, biển, núi, phố); trạng thái tính từ lịch/việc, sheet "Vì sao?", phản hồi chỉnh ngưỡng, xem thử có nhãn; sticker trạng thái ở trạng thái trống, đang đọc ảnh, xong việc | `today/scene_card.dart`, `widgets/scene_view.dart`, `widgets/mascot.dart`, `domain/scene_state.dart` |
+| Countdown | Cờ "Đếm ngược · dịp đặc biệt"; tối đa 2 ở Hôm nay, lớn ở Chi tiết, đầy đủ ở Túi sự kiện; đã qua là "Đã qua" | `pocket/pocket_screen.dart`, `AppData.countdowns` |
+| Giao diện toàn app | Sáng/tối/theo máy; hình nền phủ mọi màn (appbar, tab, màn con, cài đặt): 5 dải màu + 13 ảnh `assets/themes` + ảnh của bạn, 3 mức độ rõ; thẻ nội dung giữ nền đặc; bảng màu bề mặt. Tách hẳn khỏi Nền nhà của mascot | `settings/appearance_screen.dart`, `widgets/wallpaper.dart`, `settings/companion_screen.dart` |
+| Nhập thông minh | V1 ảnh lưới, V2 ảnh đời sống, V3 gõ, V4 hộp duyệt, V5 lịch điện thoại, V6 nói | `capture`, `review`, `doc_classifier`, `timetable_parser`, `shift_parser`, `quick_parser`, `phonecal` |
+| Đổi thì sửa | D1 sửa đúng buổi, D2 báo trùng + khoảng đệm, D3 nhắc | `change`, `change_reconciler`, `conflict_detector`, `reminder_planner` |
+| Hẹn nhóm | H1 Hỏi giờ, H2 mức chia sẻ, H3 bản đồ giờ rảnh (người chưa chia sẻ không tính là rảnh), H4 chốt | `groups`, `ask_protocol`, `availability_codec` |
 
-Ngoài phạm vi (đã bỏ khỏi code): to-do và kế hoạch theo hạn, dự án nhóm, hồ sơ người dùng, khoá PIN, thời gian di chuyển giữa cơ sở, hỏi cả lớp, chat trong app.
+Đã bỏ theo V15: Timeline việc (A18), Hỏi nhanh (H5), nhắn nhanh mẫu (H7), mã xin dời (giữ cảnh báo trùng), nhờ thay ca, streak mở app, nhắc rủ hội, tường ảnh tháng có nhân vật, Ghim (chỉ còn một nhân vật), thẻ tuần, màn môn học riêng. Không làm: chat trong app, Kanban/Pomodoro/giao việc, thanh toán, Cloud Storage.
+
+Bộ hình: `assets/visual_assets_complete/assets` (mascot, cảnh, avatar, icon, sticker) và `assets/themes` (hình nền toàn app, nén từ `assets/background`; thư mục `assets/background` không đóng gói vào app). Icon thao tác vẫn là Lucide để giữ tương phản và chế độ tối; icon PNG chỉ ở chỗ minh hoạ.
+
+Chưa làm (cần bước tiếp theo): đồng bộ Nhóm qua Firebase Spark (QR mời nhóm, duyệt thành viên, bitmap bận/rảnh theo đồng ý, Security Rules) — cần project Firebase và `flutterfire configure` trên tài khoản của nhóm; kéo khối sự kiện đã lưu trên lưới giờ (P1 nâng cấp).
+
+## Tài khoản và máy chủ
+
+Đăng nhập/đăng ký gọi máy chủ FastAPI (`/auth/register`, `/auth/login`, `/users/me`); có lối "Dùng ngay, không cần tài khoản". Token lưu bằng `flutter_secure_storage`, hết hạn sau 60 phút (máy chủ chưa có refresh token) thì app báo đăng nhập lại; lịch trên máy vẫn dùng bình thường.
+
+- Địa chỉ mặc định: `https://myflow-backend-kpei.onrender.com`. Chạy máy chủ local: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
+- Máy chủ miễn phí ngủ khi rảnh: lần gọi đầu có thể mất 30–60 giây, giao diện báo "đang đánh thức máy chủ".
+- Đồng bộ lịch và việc (`/tasks`, `/events`) tắt mặc định, bật trong Cài đặt → Tài khoản. So khớp ba chiều theo dấu vân tay; không gửi lịch riêng tư, ảnh nguồn, chữ OCR, giọng nói, lịch âm; việc chưa có hạn ở lại trên máy vì `due_at` bắt buộc; chặn xoá hàng loạt.
+- Nhóm online (`/groups`): tạo nhóm có mã mời, tham gia bằng mã hoặc QR `MFG.<mã>`, xem thành viên, rời/xoá nhóm. Giờ rảnh vẫn trao đổi bằng mã MyFlow.
+- Code: `lib/services/api/` (client, auth, sync, groups), `lib/state/account.dart`, `features/auth/`, `settings/account_screen.dart`, `groups/online_groups_screen.dart`; test với máy chủ giả: `test/api_sync_test.dart`.
 
 ## Các loại mã MyFlow
 

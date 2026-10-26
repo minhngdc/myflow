@@ -1,0 +1,58 @@
+{
+  "section": 7,
+  "version": "V15-section7",
+  "mascot": "cat",
+  "source": "source/sticker_catalog.png",
+  "background": "transparent RGBA",
+  "resolution_px": [
+    512,
+    512
+  ],
+  "notes": [
+    "Ảnh mục 7 dùng mascot mèo đại diện cho trạng thái giao diện, độc lập avatar N8 của từng người.",
+    "Các PNG là bản tách từ sheet tổng hợp 1536x1024 và phóng lên 512px: độ phân giải chi tiết gốc nhỏ, phù hợp demo/UI tham chiếu; cần dựng ảnh nguồn chất lượng cao trước khi release.",
+    "Biểu tượng thông báo cảnh báo cần thêm ngữ nghĩa và nhãn đọc màn hình bằng code; sticker không thay thế thông báo văn bản."
+  ],
+  "stickers": {
+    "task_done": {
+      "name_vi": "Hoàn thành việc",
+      "path": "assets/myflow/stickers/task_done.png"
+    },
+    "new_event": {
+      "name_vi": "Tạo lịch mới",
+      "path": "assets/myflow/stickers/new_event.png"
+    },
+    "no_data": {
+      "name_vi": "Không có dữ liệu",
+      "path": "assets/myflow/stickers/no_data.png"
+    },
+    "processing": {
+      "name_vi": "Đang xử lý",
+      "path": "assets/myflow/stickers/processing.png"
+    },
+    "success": {
+      "name_vi": "Thành công",
+      "path": "assets/myflow/stickers/success.png"
+    },
+    "retry_error": {
+      "name_vi": "Lỗi / Thử lại",
+      "path": "assets/myflow/stickers/retry_error.png"
+    },
+    "group_connected": {
+      "name_vi": "Kết nối nhóm",
+      "path": "assets/myflow/stickers/group_connected.png"
+    },
+    "offline": {
+      "name_vi": "Không có mạng",
+      "path": "assets/myflow/stickers/offline.png"
+    },
+    "take_a_break": {
+      "name_vi": "Nghỉ ngơi nhé",
+      "path": "assets/myflow/stickers/take_a_break.png"
+    },
+    "ready": {
+      "name_vi": "Sẵn sàng",
+      "path": "assets/myflow/stickers/ready.png"
+    }
+  }
+}

@@ -1,263 +1,286 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 
-/// Năm biểu cảm của Ghim (mục 7): mỗi biểu cảm gắn với một trạng thái app đã có.
-enum GhimMood {
-  /// Thong thả, vui: Hôm nay trống, Hộp duyệt về 0.
+/// Biểu cảm của avatar đồng hành ở các màn phụ (V15 mục 7): mỗi biểu cảm gắn với một trigger có thật,
+/// không "ốm", không đói, không bị phạt. Khung cảnh tuần đầy đủ nằm ở [N8Scene].
+enum CompanionMood {
+  /// Bình thường: không có việc đáng chú ý.
   happy,
 
-  /// Nheo mắt đọc: đang đọc ảnh.
+  /// Đang đọc ảnh (OCR).
   read,
 
-  /// Lo nhẹ: tuần nặng.
+  /// Hơi chú ý, không hoảng: hai buổi sát nhau hoặc trùng, tuần nặng.
   worry,
 
-  /// Động viên: chuỗi nghỉ hoặc đứt.
+  /// Vui: duyệt xong, nhóm tìm được giờ.
   cheer,
 
-  /// Nháy mắt: nhắc rủ hội.
+  /// Chào, gợi ý nhẹ.
   wink,
 }
 
-/// Bật/tắt Ghim cho cả app (Cài đặt → Ghim). Tắt thì chỉ còn chữ.
+N8Pose poseOfMood(CompanionMood m) => switch (m) {
+      CompanionMood.happy => N8Pose.idle,
+      CompanionMood.read => N8Pose.reading,
+      CompanionMood.worry => N8Pose.battle,
+      CompanionMood.cheer => N8Pose.celebrate,
+      CompanionMood.wink => N8Pose.portrait,
+    };
+
+/// Nhân vật người dùng chọn (mèo, cún, bạn nam, bạn nữ) cho cả app và ảnh đại diện tròn; tắt được trong Cài đặt,
+/// tắt thì chỉ còn chữ.
 class MascotScope extends InheritedWidget {
-  const MascotScope({super.key, required this.enabled, required super.child});
+  const MascotScope({
+    super.key,
+    required this.enabled,
+    this.species = 'cat',
+    this.avatar = 'cat',
+    required super.child,
+  });
   final bool enabled;
+  final String species;
+  final String avatar;
 
   static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MascotScope>()?.enabled ?? true;
 
+  static MascotScope? scopeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MascotScope>();
+
+  static String speciesOf(BuildContext context) => scopeOf(context)?.species ?? 'cat';
+
   @override
-  bool updateShouldNotify(MascotScope old) => old.enabled != enabled;
+  bool updateShouldNotify(MascotScope old) => old.enabled != enabled || old.species != species || old.avatar != avatar;
 }
 
-/// Ghim: tờ giấy note vàng có góc gập và cái ghim đỏ, biểu cảm vẽ ngay trên mặt giấy.
-/// Không phải tính năng: không có màn riêng, không nuôi, không tiền tệ; chỉ phản ánh trạng thái app.
-/// Không đặt Ghim ở màn quyền riêng tư, mã chia sẻ, xoá dữ liệu.
-class Ghim extends StatefulWidget {
-  const Ghim({super.key, this.mood = GhimMood.happy, this.size = 56, this.animate = false});
-  final GhimMood mood;
+/// Ảnh PNG trong bộ hình, giải mã đúng cỡ hiển thị (ảnh gốc 512 px) để nhẹ bộ nhớ.
+class KitImage extends StatelessWidget {
+  const KitImage(this.asset, {super.key, this.width, this.height, this.fit = BoxFit.contain, this.semanticLabel});
+  final String asset;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    final w = width ?? height;
+    return Image.asset(
+      asset,
+      width: width,
+      height: height,
+      fit: fit,
+      cacheWidth: w == null ? null : (w * dpr).round().clamp(32, 1200),
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      semanticLabel: semanticLabel,
+      excludeFromSemantics: semanticLabel == null,
+      errorBuilder: (_, __, ___) => SizedBox(width: width, height: height),
+    );
+  }
+}
+
+/// Nhân vật N8 ở một tư thế (ô vuông).
+class N8Image extends StatelessWidget {
+  const N8Image(this.pose, {super.key, this.size = 56, this.species});
+  final N8Pose pose;
   final double size;
 
-  /// Ghim lắc nhẹ (khi đang đọc). Tự tắt nếu máy bật giảm chuyển động.
-  final bool animate;
+  /// Mặc định là nhân vật đang chọn.
+  final String? species;
 
   @override
-  State<Ghim> createState() => _GhimState();
+  Widget build(BuildContext context) {
+    final sp = species ?? MascotScope.speciesOf(context);
+    return KitImage(Kit.mascot(sp, pose), width: size, height: size);
+  }
 }
 
-class _GhimState extends State<Ghim> with SingleTickerProviderStateMixin {
-  AnimationController? _c;
+/// Avatar đồng hành ở các màn phụ: một nhân vật duy nhất. Đổi biểu cảm thì nhún nhẹ vào chỗ; đứng yên khi máy bật
+/// giảm chuyển động (A17).
+class Companion extends StatelessWidget {
+  const Companion({super.key, this.mood = CompanionMood.happy, this.size = 56, this.animate = true, this.species});
+  final CompanionMood mood;
+  final double size;
+  final bool animate;
+  final String? species;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final img = N8Image(poseOfMood(mood), size: size, species: species);
+    if (!animate || reduce) return ExcludeSemantics(child: img);
+    return ExcludeSemantics(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 420),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (c, a) => FadeTransition(
+            opacity: a, child: ScaleTransition(scale: Tween(begin: 0.82, end: 1.0).animate(a), child: c)),
+        child: KeyedSubtree(key: ValueKey('${species ?? ''}${mood.name}'), child: img),
+      ),
+    );
+  }
+}
+
+/// Sticker trạng thái (đang xử lý, thành công, không có dữ liệu…) theo nhân vật đang chọn. Xuất hiện bằng một cú
+/// "bật" nhẹ một lần, không lặp; không thay chữ thông báo (luôn đi kèm câu chữ).
+class KitSticker extends StatefulWidget {
+  const KitSticker(this.sticker, {super.key, this.size = 120, this.species, this.pop = true});
+  final Sticker sticker;
+  final double size;
+  final String? species;
+  final bool pop;
+
+  @override
+  State<KitSticker> createState() => _KitStickerState();
+}
+
+class _KitStickerState extends State<KitSticker> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 520), value: widget.pop ? 0 : 1);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(Ghim old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final on = widget.animate && !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
-    if (on && _c == null) {
-      _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
-    } else if (!on && _c != null) {
-      _c!.dispose();
-      _c = null;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (_c.value == 0) {
+      _c.forward();
     }
   }
 
   @override
   void dispose() {
-    _c?.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!MascotScope.of(context)) return const SizedBox.shrink();
-    final label = switch (widget.mood) {
-      GhimMood.happy => 'Ghim đang vui',
-      GhimMood.read => 'Ghim đang đọc',
-      GhimMood.worry => 'Ghim hơi lo',
-      GhimMood.cheer => 'Ghim động viên',
-      GhimMood.wink => 'Ghim nháy mắt',
-    };
-    final paint = CustomPaint(
-      size: Size.square(widget.size),
-      painter: _GhimPainter(widget.mood, Theme.of(context).brightness == Brightness.dark),
-    );
-    final c = _c;
-    return Semantics(
-      label: label,
-      image: true,
-      child: c == null
-          ? paint
-          : AnimatedBuilder(
-              animation: c,
-              builder: (_, child) => Transform.rotate(
-                angle: (Curves.easeInOut.transform(c.value) - 0.5) * 0.12,
-                alignment: const Alignment(0, -0.68),
-                child: child,
-              ),
-              child: paint,
-            ),
+    final sp = widget.species ?? MascotScope.speciesOf(context);
+    final img = KitImage(Kit.sticker(sp, widget.sticker), width: widget.size, height: widget.size);
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final t = _c.value;
+          return Opacity(
+            opacity: Curves.easeOut.transform((t * 1.6).clamp(0, 1)),
+            child: Transform.scale(scale: 0.6 + 0.4 * Curves.elasticOut.transform(t), child: child),
+          );
+        },
+        child: img,
+      ),
     );
   }
 }
 
-class _GhimPainter extends CustomPainter {
-  _GhimPainter(this.mood, this.dark);
-  final GhimMood mood;
-  final bool dark;
+/// Icon minh hoạ PNG (lịch, việc, giọng nói, OCR…). Chỉ dùng ở chỗ minh hoạ; icon thao tác vẫn là Lucide.
+/// Ảnh gốc 240×216 tách từ catalog còn dính mép chữ nhãn ở đáy: chỉ hiện phần ô màu phía trên và bo góc lại.
+class KitIcon extends StatelessWidget {
+  const KitIcon(this.name, {super.key, this.size = 32});
+  final String name;
 
-  static const _paper = Color(0xFFFFD966);
-  static const _fold = Color(0xFFE0B020);
-  static const _pin = Color(0xFFD9462F);
-  static const _ink = Color(0xFF3A2E0B);
+  /// Bề rộng ô; chiều cao theo tỉ lệ phần ô màu.
+  final double size;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = size.width / 120;
-    canvas.save();
-    canvas.scale(k, k);
-
-    // Bóng mờ để Ghim nổi trên nền tối lẫn sáng.
-    final shadow = Path()
-      ..moveTo(18, 26)
-      ..lineTo(106, 26)
-      ..lineTo(106, 90)
-      ..lineTo(82, 114)
-      ..lineTo(18, 114)
-      ..close();
-    canvas.drawPath(
-        shadow,
-        Paint()
-          ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.10)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-
-    final body = Path()
-      ..moveTo(16, 22)
-      ..lineTo(104, 22)
-      ..lineTo(104, 86)
-      ..lineTo(80, 110)
-      ..lineTo(16, 110)
-      ..close();
-    canvas.drawPath(body, Paint()..color = _paper);
-    final fold = Path()
-      ..moveTo(80, 110)
-      ..lineTo(80, 86)
-      ..lineTo(104, 86)
-      ..close();
-    canvas.drawPath(fold, Paint()..color = _fold);
-
-    canvas.drawCircle(const Offset(60, 20), 8, Paint()..color = _pin);
-    canvas.drawCircle(const Offset(57.5, 17.5), 2.4, Paint()..color = Colors.white.withValues(alpha: 0.55));
-
-    final stroke = Paint()
-      ..color = _ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fill = Paint()..color = _ink;
-    void dots() {
-      canvas.drawCircle(const Offset(49, 60), 4, fill);
-      canvas.drawCircle(const Offset(71, 60), 4, fill);
-    }
-
-    // q: đường cong bậc hai, toạ độ tương đối như trong SVG.
-    Path q(double x, double y, double cx, double cy, double dx, double dy) =>
-        Path()
-          ..moveTo(x, y)
-          ..quadraticBezierTo(x + cx, y + cy, x + dx, y + dy);
-
-    switch (mood) {
-      case GhimMood.happy:
-        canvas.drawPath(q(44, 58, 6, -8, 12, 0), stroke);
-        canvas.drawPath(q(64, 58, 6, -8, 12, 0), stroke);
-        canvas.drawPath(q(48, 70, 12, 12, 24, 0), stroke);
-        _blush(canvas);
-      case GhimMood.read:
-        canvas.drawLine(const Offset(42, 60), const Offset(56, 60), stroke);
-        canvas.drawLine(const Offset(64, 60), const Offset(78, 60), stroke);
-        canvas.drawLine(const Offset(54, 74), const Offset(66, 74), stroke);
-        final dash = Paint()
-          ..color = const Color(0xFF2F5FD0)
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round;
-        for (var x = 26.0; x < 94; x += 8) {
-          canvas.drawLine(Offset(x, 46), Offset(math.min(x + 3, 94), 46), dash);
-        }
-      case GhimMood.worry:
-        canvas.drawLine(const Offset(41, 47), const Offset(54, 43), stroke);
-        canvas.drawLine(const Offset(79, 47), const Offset(66, 43), stroke);
-        final m = Path()
-          ..moveTo(50, 76)
-          ..quadraticBezierTo(55, 71, 60, 76)
-          ..quadraticBezierTo(65, 81, 70, 76);
-        canvas.drawPath(m, stroke);
-        dots();
-      case GhimMood.cheer:
-        canvas.drawPath(q(43, 49, 6, -4, 12, 0), stroke);
-        canvas.drawPath(q(65, 49, 6, -4, 12, 0), stroke);
-        canvas.drawPath(q(52, 72, 8, 6, 16, 0), stroke);
-        dots();
-        _blush(canvas);
-      case GhimMood.wink:
-        canvas.drawCircle(const Offset(49, 60), 4, fill);
-        canvas.drawPath(q(65, 60, 6, -7, 12, 0), stroke);
-        final mouth = Path()
-          ..moveTo(50, 68)
-          ..quadraticBezierTo(60, 82, 70, 68)
-          ..close();
-        canvas.drawPath(mouth, fill);
-        canvas.drawPath(mouth, stroke);
-        _blush(canvas);
-    }
-    canvas.restore();
-  }
-
-  void _blush(Canvas canvas) {
-    final p = Paint()..color = const Color(0xFFF29A7E).withValues(alpha: 0.55);
-    canvas.drawOval(const Rect.fromLTWH(30, 66, 11, 6), p);
-    canvas.drawOval(const Rect.fromLTWH(79, 66, 11, 6), p);
-  }
+  static const _imageRatio = 216 / 240;
+  static const _keep = 0.94;
 
   @override
-  bool shouldRepaint(_GhimPainter old) => old.mood != mood || old.dark != dark;
+  Widget build(BuildContext context) {
+    final h = size * _imageRatio;
+    return SizedBox(
+      width: size,
+      height: h * _keep,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: h,
+          minHeight: h,
+          child: KitImage(Kit.icon(name), width: size, height: h, fit: BoxFit.fill),
+        ),
+      ),
+    );
+  }
 }
 
-/// Ghim kèm một câu ngắn. Chữ luôn đi kèm biểu cảm; giọng rủ, không trách.
-class GhimSays extends StatelessWidget {
-  const GhimSays({
+/// Ảnh đại diện tròn của bạn (một trong 16 avatar), viền trắng mảnh.
+class ProfileAvatar extends StatelessWidget {
+  const ProfileAvatar({super.key, this.size = 36, this.avatar, this.ring = true});
+  final double size;
+  final String? avatar;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = avatar ?? MascotScope.scopeOf(context)?.avatar ?? 'cat';
+    return RoundAvatar(Kit.avatar(id), size: size, ring: ring);
+  }
+}
+
+/// Avatar tròn của thành viên nhóm: cố định theo tên.
+class MemberAvatar extends StatelessWidget {
+  const MemberAvatar(this.name, {super.key, this.size = 36, this.ring = false});
+  final String name;
+  final double size;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(label: name, child: RoundAvatar(Kit.avatar(Kit.avatarFor(name)), size: size, ring: ring));
+}
+
+class RoundAvatar extends StatelessWidget {
+  const RoundAvatar(this.asset, {super.key, this.size = 36, this.ring = true});
+  final String asset;
+  final double size;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(ring ? (size * 0.05).clamp(1.5, 3) : 0),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p.surface,
+        boxShadow:
+            ring ? [BoxShadow(color: p.ink.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2))] : null,
+      ),
+      child: ClipOval(child: KitImage(asset, width: size, height: size, fit: BoxFit.cover)),
+    );
+  }
+}
+
+/// Avatar kèm tối đa một câu ngắn. Giọng nhẹ, không trách.
+class CompanionSays extends StatelessWidget {
+  const CompanionSays({
     super.key,
-    required this.mood,
+    this.mood = CompanionMood.happy,
     required this.text,
     this.sub,
     this.size = 52,
     this.trailing,
-    this.animate = false,
   });
-  final GhimMood mood;
+  final CompanionMood mood;
   final String text;
   final String? sub;
   final double size;
   final Widget? trailing;
-  final bool animate;
 
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
     final show = MascotScope.of(context);
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      if (show) ...[Ghim(mood: mood, size: size, animate: animate), const SizedBox(width: 12)],
+      if (show) ...[Companion(mood: mood, size: size), const SizedBox(width: 12)],
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.ink, height: 1.3)),
@@ -268,6 +291,23 @@ class GhimSays extends StatelessWidget {
         ]),
       ),
       if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+    ]);
+  }
+}
+
+/// Nội dung thanh thông báo có sticker nhỏ bên trái (đã nhận lịch, xong việc…). Tắt avatar thì chỉ còn chữ.
+class StickerSnackContent extends StatelessWidget {
+  const StickerSnackContent({super.key, required this.sticker, required this.message});
+  final Sticker sticker;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!MascotScope.of(context)) return Text(message);
+    return Row(children: [
+      KitSticker(sticker, size: 36),
+      const SizedBox(width: 10),
+      Expanded(child: Text(message)),
     ]);
   }
 }

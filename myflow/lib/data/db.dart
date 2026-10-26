@@ -8,7 +8,7 @@ class AppDb {
   AppDb._(this.db);
   final Database db;
 
-  static const int version = 5;
+  static const int version = 7;
 
   static Future<AppDb> open({String? path}) async {
     final db = await openDatabase(
@@ -36,12 +36,14 @@ class AppDb {
             await db.execute(s);
           }
         }
+        if (from < 6) await _upgradeToV6(db);
+        if (from < 7) await _upgradeToV7(db);
       },
     );
     return AppDb._(db);
   }
 
-  /// Schema hiện tại (bản 5), dùng khi cài mới.
+  /// Schema hiện tại (bản 7), dùng khi cài mới.
   static const List<String> schema = [
     '''CREATE TABLE sources(
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, uri TEXT, anchor_at INTEGER NOT NULL,
@@ -54,8 +56,10 @@ class AppDb {
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, location TEXT,
       start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, weekly INTEGER NOT NULL DEFAULT 0,
       until_at INTEGER, source_id TEXT, team_id TEXT, is_private INTEGER NOT NULL DEFAULT 0,
-      lunar INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, place TEXT)''',
+      lunar INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, place TEXT,
+      repeat TEXT NOT NULL DEFAULT 'none', notes TEXT, all_day INTEGER NOT NULL DEFAULT 0, reminder_min INTEGER)''',
     'CREATE INDEX idx_events_start ON events(start_at)',
+    ..._tasks,
     '''CREATE TABLE event_exceptions(
       id TEXT PRIMARY KEY, event_id TEXT NOT NULL, original_date INTEGER NOT NULL, action TEXT NOT NULL,
       new_start INTEGER, new_end INTEGER, new_location TEXT, source_id TEXT)''',
@@ -92,6 +96,44 @@ class AppDb {
       week TEXT PRIMARY KEY, app_state TEXT NOT NULL, user_label TEXT NOT NULL,
       theta_before REAL NOT NULL, theta_after REAL NOT NULL, created_at INTEGER NOT NULL)''',
   ];
+
+  /// Việc cần làm (V15 mục 4.2): tách khỏi sự kiện; hạn tuỳ chọn; việc lặp lưu các lần đã xong trong done_keys.
+  static const List<String> _tasks = [
+    '''CREATE TABLE tasks(
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, start_at INTEGER, due_at INTEGER,
+      repeat TEXT NOT NULL DEFAULT 'none', until_at INTEGER, notes TEXT, reminder_min INTEGER, source_id TEXT,
+      done INTEGER NOT NULL DEFAULT 0, done_keys TEXT, created_at INTEGER NOT NULL, completed_at INTEGER)''',
+    'CREATE INDEX idx_tasks_due ON tasks(due_at)',
+  ];
+
+  /// Bản 7 (V15): việc không bắt buộc có hạn. SQLite không đổi được ràng buộc cột nên dựng lại bảng và chép dữ liệu.
+  static Future<void> _upgradeToV7(Database db) async {
+    const cols = 'id, title, start_at, due_at, repeat, until_at, notes, reminder_min, source_id, done, done_keys, '
+        'created_at, completed_at';
+    await db.execute('DROP INDEX IF EXISTS idx_tasks_due');
+    await db.execute('ALTER TABLE tasks RENAME TO tasks_v6');
+    for (final s in _tasks) {
+      await db.execute(s);
+    }
+    await db.execute('INSERT INTO tasks($cols) SELECT $cols FROM tasks_v6');
+    await db.execute('DROP TABLE tasks_v6');
+  }
+
+  /// Bản 6 (V14): lặp ngày/tháng/năm, ghi chú, cả ngày, nhắc riêng cho sự kiện; hạn nộp cũ chuyển thành việc.
+  static Future<void> _upgradeToV6(Database db) async {
+    await db.execute("ALTER TABLE events ADD COLUMN repeat TEXT NOT NULL DEFAULT 'none'");
+    await db.execute('ALTER TABLE events ADD COLUMN notes TEXT');
+    await db.execute('ALTER TABLE events ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0');
+    await db.execute('ALTER TABLE events ADD COLUMN reminder_min INTEGER');
+    await db.execute("UPDATE events SET repeat = 'weekly' WHERE weekly = 1");
+    for (final s in _tasks) {
+      await db.execute(s);
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.execute('''INSERT INTO tasks(id, title, due_at, repeat, until_at, source_id, done, created_at)
+      SELECT id, title, start_at, repeat, until_at, source_id, 0, $now FROM events WHERE kind = 'deadline' ''');
+    await db.execute("DELETE FROM events WHERE kind = 'deadline'");
+  }
 
   /// Bản 5 (vòng 10–11): điểm đến của chuyến đi, nhãn tuần.
   static const List<String> _upgradeV5 = [
@@ -134,20 +176,24 @@ class AppDb {
       id TEXT PRIMARY KEY, event_id TEXT, day INTEGER NOT NULL, photo_uri TEXT, emoji TEXT, note TEXT,
       created_at INTEGER NOT NULL)''');
     await db.execute('CREATE INDEX idx_moments_day ON moments(day)');
-    final tasks = await db.query('tasks', where: 'done = 0 AND due_at IS NOT NULL AND (assignee IS NULL OR assignee = \'\')');
+    final tasks =
+        await db.query('tasks', where: 'done = 0 AND due_at IS NOT NULL AND (assignee IS NULL OR assignee = \'\')');
     for (final t in tasks) {
-      await db.insert('events', {
-        'id': t['id'],
-        'kind': 'deadline',
-        'title': t['title'],
-        'start_at': t['due_at'],
-        'end_at': t['due_at'],
-        'weekly': 0,
-        'source_id': t['source_id'],
-        'is_private': 0,
-        'lunar': 0,
-        'pinned': 0,
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      await db.insert(
+          'events',
+          {
+            'id': t['id'],
+            'kind': 'deadline',
+            'title': t['title'],
+            'start_at': t['due_at'],
+            'end_at': t['due_at'],
+            'weekly': 0,
+            'source_id': t['source_id'],
+            'is_private': 0,
+            'lunar': 0,
+            'pinned': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore);
     }
     // Mục chờ duyệt dạng "việc" thành mục "hạn nộp".
     final pending = await db.query('extractions', where: "kind = 'task'");
@@ -194,5 +240,6 @@ class AppDb {
     'external_busy',
     'moments',
     'week_labels',
+    'tasks',
   ];
 }

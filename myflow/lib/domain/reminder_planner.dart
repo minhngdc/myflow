@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'tasks.dart';
 
 class Reminder {
   const Reminder(this.title, this.body, this.at, {this.insistent = false});
@@ -78,6 +79,15 @@ class ReminderPlanner {
     for (final o in occ) {
       final kind = o.event.kind;
       final where = (o.location ?? '').isEmpty ? '' : ' tại ${o.location}';
+      // Nhắc người dùng tự đặt cho sự kiện này (V14 mục 4.1) thay cho mặc định theo loại; âm là không nhắc.
+      final custom = o.event.reminderMin;
+      if (custom != null) {
+        if (custom >= 0) {
+          final lead = custom == 0 ? 'Bắt đầu ngay' : 'Sau ${_lead(custom)}';
+          add('$lead: ${o.event.title}', '${_hm(o.start)}$where', o.start.subtract(Duration(minutes: custom)));
+        }
+        continue;
+      }
       switch (kind) {
         case EventKind.exam:
           if (!exams) continue;
@@ -153,6 +163,33 @@ class ReminderPlanner {
     }
     return out;
   }
+
+  /// Nhắc việc cần làm: mặc định 1 ngày và 3 giờ trước hạn (như hạn nộp), hoặc theo mốc người dùng đặt.
+  /// Việc đã xong (kể cả từng lần của việc lặp) và việc chưa có hạn không nhắc.
+  List<Reminder> planTasks(List<TaskOcc> tasks, DateTime now) {
+    final out = <Reminder>[];
+    for (final t in tasks) {
+      if (t.done || !t.dated) continue;
+      final m = t.task.reminderMin;
+      void add(String title, DateTime at) {
+        if (at.isAfter(now)) out.add(Reminder(title, '${t.task.title}, hạn ${_hm(t.due)}', at));
+      }
+
+      if (m == null) {
+        if (!deadlines) continue;
+        add('Mai đến hạn', t.due.subtract(const Duration(days: 1)));
+        add('Còn 3 giờ tới hạn', t.due.subtract(const Duration(hours: 3)));
+      } else if (m >= 0) {
+        add(m == 0 ? 'Đến hạn' : 'Còn ${_lead(m)} tới hạn', t.due.subtract(Duration(minutes: m)));
+      }
+    }
+    out.sort((a, b) => a.at.compareTo(b.at));
+    return out;
+  }
+
+  static String _lead(int m) => m >= 1440 && m % 1440 == 0
+      ? '${m ~/ 1440} ngày'
+      : (m >= 60 && m % 60 == 0 ? '${m ~/ 60} giờ' : '$m phút');
 
   static String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../services/device_calendar_service.dart';
 import '../../services/notification_service.dart';
@@ -11,7 +12,7 @@ import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 
 /// Onboarding (màn 1): giới thiệu một câu; nói rõ từng quyền xin để làm gì và hỏi có đọc giờ bận từ lịch điện thoại
-/// không; rồi chọn bạn đồng hành (loài, màu áo, nền nhà, đã chọn sẵn mặc định). Không hỏi "Bạn là ai", không có hồ sơ.
+/// không; rồi chọn bạn đồng hành (nhân vật, Nền nhà, đã chọn sẵn mặc định). Không hỏi "Bạn là ai", không có hồ sơ.
 /// Bỏ qua được; mọi thứ sửa lại trong Cài đặt.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, this.replay = false});
@@ -30,8 +31,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _cal = false;
   bool _loaded = false;
   String _species = 'cat';
-  int _color = 0;
-  String _home = 'ban_hoc';
+  String _home = 'desk';
+  bool _forward = true;
 
   static const _pages = 3;
 
@@ -45,7 +46,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final repo = await ref.read(repoProvider.future);
     if (_name.text.trim().isNotEmpty) await repo.setSetting('my_name', _name.text.trim());
     await repo.setSetting('avatar_species', _species);
-    await repo.setSetting('avatar_color', '$_color');
     await repo.setSetting('home_bg', _home);
     await repo.setSetting('onboarded', '1');
     if (!widget.replay && capture) ref.read(pendingCaptureProvider.notifier).set(true);
@@ -82,7 +82,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _name.text = data.settings['my_name'] ?? '';
       _cal = data.deviceCalendarIds.isNotEmpty;
       _species = data.avatarSpecies;
-      _color = data.avatarColor;
       _home = data.homeBgId;
     }
     final p = context.flow;
@@ -98,7 +97,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         child: Column(children: [
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (c, a) {
+                final incoming = c.key == ValueKey(_page);
+                final dx = (incoming ? 1 : -1) * (_forward ? 0.12 : -0.12);
+                return FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(a), child: c),
+                );
+              },
               child: FlowList(
                 key: ValueKey(_page),
                 bottom: 16,
@@ -135,12 +144,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     icon: LucideIcons.arrowRight,
                     iconEnd: true,
                     expand: true,
-                    onPressed: () => setState(() => _page++)),
+                    onPressed: () => setState(() {
+                          _forward = true;
+                          _page++;
+                        })),
                 if (_page > 0)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
-                      onPressed: () => setState(() => _page--),
+                      onPressed: () => setState(() {
+                        _forward = false;
+                        _page--;
+                      }),
                       icon: const Icon(LucideIcons.arrowLeft, size: 18),
                       label: const Text('Quay lại'),
                     ),
@@ -154,7 +169,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 Row(children: [
                   TextButton.icon(
-                    onPressed: () => setState(() => _page--),
+                    onPressed: () => setState(() {
+                      _forward = false;
+                      _page--;
+                    }),
                     icon: const Icon(LucideIcons.arrowLeft, size: 18),
                     label: const Text('Quay lại'),
                   ),
@@ -171,36 +189,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _intro(BuildContext context) {
     final p = context.flow;
-    Widget row(IconData icon, Tone tone, String title, String sub) => ListRow(
-          lead: LeadIcon(icon, tone: tone),
+    Widget row(String icon, String title, String sub) => ListRow(
+          lead: KitIcon(icon, size: 40),
           title: title,
           subtitle: sub,
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-        decoration: BoxDecoration(color: p.soft(Tone.klass), borderRadius: BorderRadius.circular(26)),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(26), boxShadow: p.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Ghim(mood: GhimMood.happy, size: 76),
-          const SizedBox(height: 14),
+          if (MascotScope.of(context))
+            Center(child: FadeSlideIn(child: KitImage(Kit.portrait(_species), width: 132, height: 132))),
+          const SizedBox(height: 10),
           Text('Lịch nằm trong ảnh và tin nhắn', style: context.text.headlineSmall),
           const SizedBox(height: 6),
           Text(
             MascotScope.of(context)
-                ? 'Mình là Ghim. Bạn chụp hoặc chia sẻ, MyFlow xếp vào lịch. Mọi thứ xử lý ngay trên máy của bạn.'
+                ? 'Mình là bạn đồng hành của bạn. Chụp, nói hoặc gõ, MyFlow xếp vào lịch. Lịch cá nhân nằm ngay trên máy của bạn.'
                 : 'Bạn chụp hoặc chia sẻ, MyFlow xếp vào lịch. Mọi thứ xử lý ngay trên máy của bạn.',
             style: TextStyle(fontFamily: flowBodyFont, fontSize: 15, height: 1.45, color: p.ink2),
           ),
         ]),
       ),
       const SizedBox(height: 16),
-      ListGroup(inset: 64, children: [
-        row(LucideIcons.camera, Tone.klass, 'Chụp là xếp', 'Thời khoá biểu, bảng ca, vé, giao hàng, thiệp mời'),
-        row(LucideIcons.refreshCw, Tone.suggest, 'Đổi thì sửa',
-            'Tin nghỉ, dời phòng, học bù sửa đúng buổi, không tạo trùng'),
-        row(LucideIcons.usersRound, Tone.group, 'Hẹn nhóm không lộ lịch', 'Máy mỗi người tự trả lời được hay không'),
-        row(LucideIcons.images, Tone.deadline, 'Lịch nhớ cả những buổi đã qua',
-            'Khoảnh khắc sau buổi hẹn, tường ảnh tháng'),
+      ListGroup(inset: 68, children: [
+        row('ocr', 'Chụp, nói hoặc gõ là xếp', 'Ảnh lịch, vé, tin nhắn, câu nói → xem lại → vào lịch'),
+        row('tasks', 'Lịch và Việc tách rõ', 'Việc chỉ cần tên; hạn tuỳ chọn, không chiếm giờ bận'),
+        row('diff', 'Đổi thì sửa', 'Tin nghỉ, dời phòng, học bù sửa đúng buổi, có Hoàn tác'),
+        row('groups', 'Hẹn nhóm không lộ lịch', 'Chỉ chia sẻ giờ bận/rảnh khi bạn đồng ý'),
       ]),
     ]);
   }
@@ -212,9 +229,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         decoration: BoxDecoration(color: p.soft(Tone.deadline), borderRadius: BorderRadius.circular(26)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(LucideIcons.sparkles, size: 28, color: p.strong(Tone.deadline)),
-          const SizedBox(height: 10),
-          Text('Chọn bạn đồng hành', style: context.text.headlineSmall),
+          Row(children: [
+            Expanded(child: Text('Chọn bạn đồng hành', style: context.text.headlineSmall)),
+            if (MascotScope.of(context)) KitSticker(Sticker.ready, size: 64, species: _species),
+          ]),
           const SizedBox(height: 6),
           Text(
             'Nhân vật này diễn lại tuần của bạn: tuần căng thì “chiến”, sắp đi chơi thì mơ về chuyến đi. '
@@ -226,14 +244,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       const SizedBox(height: 16),
       CompanionPicker(
         species: _species,
-        color: _color,
         home: _home,
         onSpecies: (v) => setState(() => _species = v),
-        onColor: (v) => setState(() => _color = v),
         onHome: (v) => setState(() => _home = v),
       ),
       const SizedBox(height: 10),
-      const Muted('Đổi lại bất kỳ lúc nào: bấm vào khung cảnh ở màn Hôm nay.', size: 12.5),
+      const Muted('Đổi lại bất kỳ lúc nào trong Cài đặt → Bạn đồng hành. Hình nền cả app chỉnh riêng ở Giao diện.',
+          size: 12.5),
     ]);
   }
 

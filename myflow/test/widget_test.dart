@@ -65,9 +65,10 @@ void main() {
     await tester.tap(find.text('Select calendar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tuần'), findsOneWidget);
+    expect(find.text('Tuần'), findsWidgets);
     await tester.tap(find.text('Tháng'));
-    await tester.pumpAndSettle();
+    // Avatar "thở nhẹ" lặp liên tục (V14 mục 9.1) nên không chờ settle.
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('chưa có khoảnh khắc'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

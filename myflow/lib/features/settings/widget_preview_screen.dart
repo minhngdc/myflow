@@ -8,7 +8,6 @@ import '../../services/home_widget_service.dart';
 import '../../state/providers.dart';
 import '../capture/capture_actions.dart';
 import '../capture/quick_add_sheet.dart';
-import '../widgets/scene_svg.dart';
 import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 
@@ -54,14 +53,11 @@ class WidgetPreviewScreen extends ConsumerWidget {
                     if (data.sceneOn) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: SceneArt(sceneSvg(
-                          mood: data.scene(DateTime.now()).mood,
-                          bg: data.scene(DateTime.now()).bg,
-                          species: data.avatarSpecies,
-                          color: data.avatarColor,
-                          dream: data.scene(DateTime.now()).dream,
-                          ghim: false,
-                        )),
+                        child: Builder(builder: (context) {
+                          final now = DateTime.now();
+                          final r = data.scene(now);
+                          return N8Scene(bg: r.bg, pose: poseOfResult(r, now), radius: 14, animate: false);
+                        }),
                       ),
                       const SizedBox(height: 10),
                     ],
