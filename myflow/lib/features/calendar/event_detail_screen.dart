@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -38,7 +38,7 @@ class EventDetailScreen extends ConsumerWidget {
           return Scaffold(
             appBar: AppBar(),
             body: const EmptyState(
-                icon: LucideIcons.calendarX, title: 'Sự kiện này không còn', message: 'Có thể đã bị xoá.'),
+                icon: AppIcons.calendarX, title: 'Sự kiện này không còn', message: 'Có thể đã bị xoá.'),
           );
         }
         return _Body(ev: ev, data: data, focus: focus);
@@ -118,7 +118,7 @@ class _Body extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Thêm',
-            icon: const Icon(LucideIcons.ellipsisVertical),
+            icon: const Icon(AppIcons.ellipsisVertical),
             onSelected: (v) {
               if (v == 'phone') writeEventsToPhone(context, ref, [ev]);
               if (v == 'cover') pickAndSaveCover(context, ref, 'cover_event_${ev.id}', title: 'Ảnh cho “${ev.title}”');
@@ -136,9 +136,9 @@ class _Body extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               ToneChip(editableKindLabel(ev.kind), icon: kindIcon(ev.kind), tone: tone),
-              if (ev.recurring) ...[const SizedBox(width: 6), const ToneChip('Lặp', icon: LucideIcons.repeat)],
+              if (ev.recurring) ...[const SizedBox(width: 6), const ToneChip('Lặp', icon: AppIcons.repeat)],
               const Spacer(),
-              if (team != null) ToneChip(team.name, icon: LucideIcons.users, tone: Tone.group),
+              if (team != null) ToneChip(team.name, icon: AppIcons.users, tone: Tone.group),
             ]),
             TitleL(ev.isPrivate ? '${ev.title} · riêng tư' : ev.title,
                 margin: const EdgeInsets.only(top: 8, bottom: 2)),
@@ -150,7 +150,7 @@ class _Body extends ConsumerWidget {
           FlowCard(
             tone: Tone.deadline,
             child: Row(children: [
-              const LeadIcon(LucideIcons.timer, tone: Tone.deadline, size: 36),
+              const LeadIcon(AppIcons.timer, tone: Tone.deadline, size: 36),
               const SizedBox(width: 12),
               const Expanded(child: Text('Đếm ngược', style: TextStyle(fontWeight: FontWeight.w800))),
               Text(countdown.label(now),
@@ -159,14 +159,14 @@ class _Body extends ConsumerWidget {
           ),
         if (clashWith.isNotEmpty)
           NoteBox(
-            icon: LucideIcons.triangleAlert,
+            icon: AppIcons.triangleAlert,
             tone: Tone.alert,
             margin: const EdgeInsets.only(bottom: 12),
             child: Text('Trùng giờ với ${clashWith.join(', ')}. Chỉ cảnh báo, không tự xoá gì.'),
           ),
         if (gap != null)
           NoteBox(
-            icon: LucideIcons.timer,
+            icon: AppIcons.timer,
             tone: Tone.deadline,
             margin: const EdgeInsets.only(bottom: 12),
             child: Text('Hai buổi cách nhau ${gap.minutes} phút (khoảng đệm bạn chọn ${data.gapMinutes} phút).'),
@@ -175,7 +175,7 @@ class _Body extends ConsumerWidget {
           Expanded(
             child: ToneButton(
               label: 'Sửa',
-              icon: LucideIcons.pencil,
+              icon: AppIcons.pencil,
               onPressed: () => pushScreen(context, EventEditorScreen(event: ev, occStart: occ.start, occEnd: occ.end)),
             ),
           ),
@@ -183,7 +183,7 @@ class _Body extends ConsumerWidget {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: doDelete,
-              icon: const Icon(LucideIcons.trash2, size: 18),
+              icon: const Icon(AppIcons.trash2, size: 18),
               label: const Text('Xoá'),
               style: OutlinedButton.styleFrom(
                   foregroundColor: p.strong(Tone.alert),
@@ -196,7 +196,7 @@ class _Body extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 8),
             child: OutlinedButton.icon(
               onPressed: () => postponeOccurrence(ref, ScaffoldMessenger.of(context), occ),
-              icon: const Icon(LucideIcons.clockArrowUp, size: 18),
+              icon: const Icon(AppIcons.clockArrowUp, size: 18),
               label: Text(ev.recurring ? 'Dời riêng lần này thêm 30 phút' : 'Dời thêm 30 phút'),
             ),
           ),
@@ -221,7 +221,7 @@ class _Body extends ConsumerWidget {
         ListGroup(inset: 60, children: [
           if (ev.sourceId != null)
             ListRow(
-              lead: const LeadIcon(LucideIcons.image, tone: Tone.klass, size: 36),
+              lead: const LeadIcon(AppIcons.image, tone: Tone.klass, size: 36),
               title: 'Ảnh hoặc tin gốc',
               subtitle: 'Mở đúng bản đã chia sẻ, có khung chữ đã đọc',
               chevron: true,
@@ -229,14 +229,14 @@ class _Body extends ConsumerWidget {
               onTap: () => pushScreen(context, SourceViewerScreen(sourceId: ev.sourceId!)),
             ),
           ListRow(
-            lead: LeadIcon(link ? LucideIcons.link : LucideIcons.mapPin, tone: Tone.group, size: 36),
+            lead: LeadIcon(link ? AppIcons.link : AppIcons.mapPin, tone: Tone.group, size: 36),
             title: link ? 'Link họp' : 'Nơi đến',
             subtitle: occ.location ?? 'Chưa có địa điểm',
             dense: true,
           ),
           SwitchListTile(
             value: ev.pinned,
-            secondary: const LeadIcon(LucideIcons.timer, tone: Tone.deadline, size: 36),
+            secondary: const LeadIcon(AppIcons.timer, tone: Tone.deadline, size: 36),
             title: const Text('Đếm ngược · dịp đặc biệt', style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: const Text('Hiện ở Hôm nay (tối đa 2) và Túi sự kiện'),
             onChanged: (v) async {
@@ -257,7 +257,7 @@ class _Body extends ConsumerWidget {
           ListGroup(children: [
             for (final o in upcoming)
               ListRow(
-                lead: LeadIcon(o.extra ? LucideIcons.circlePlus : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind)),
+                lead: LeadIcon(o.extra ? AppIcons.circlePlus : (o.changed ? AppIcons.mapPin : kindIcon(ev.kind)),
                     tone: o.changed ? Tone.suggest : tone, size: 36),
                 title:
                     '${weekdayName(o.start)} ${ev.lunar ? dmy(o.start) : dm(o.start)}${sameDay(o.start, now) ? ' · hôm nay' : ''}',
@@ -278,7 +278,7 @@ class _Body extends ConsumerWidget {
         ListGroup(children: [
           for (final x in xs.reversed)
             ListRow(
-              lead: const LeadIcon(LucideIcons.history, size: 36),
+              lead: const LeadIcon(AppIcons.history, size: 36),
               title: '${dm(x.originalDate)} · ${_actionLabel(x)}',
               subtitle: x.sourceId == null ? 'Bạn sửa tay' : 'Từ thông báo · chạm để xem nguồn',
               dense: true,
@@ -299,7 +299,7 @@ class _Body extends ConsumerWidget {
               ),
             ),
           ListRow(
-            lead: LeadIcon(ev.sourceId == null ? LucideIcons.pencilLine : LucideIcons.image, size: 36),
+            lead: LeadIcon(ev.sourceId == null ? AppIcons.pencilLine : AppIcons.image, size: 36),
             title: ev.sourceId == null ? 'Tạo thủ công' : 'Tạo từ ảnh hoặc tin nhắn',
             subtitle: ev.sourceId == null ? 'Bạn tự thêm vào lịch' : 'Bạn đã duyệt trước khi ghi',
             dense: true,

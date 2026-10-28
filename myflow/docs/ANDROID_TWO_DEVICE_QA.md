@@ -57,3 +57,7 @@ QA APK SHA256 `da8cd6cad40882082a8d7d4e44632c52fc76e39457eb5b96da46cb1e1069c0bf`
 ### Artifact production cuối
 
 `build/releases/MyFlow-V15-production-unsigned.apk`: build/verify cấu trúc PASS, SHA256 `53d84d042f4b0403896c5d56153e12a8280f893a2f4bb5c0a5f40313de7d0d67`, ba ABI, package production, không dataset/integration plugin/marker QA đã kiểm tra. UNSIGNED, chưa cài/chạy trên điện thoại; ký chính thức BLOCKED, không coi build là runtime PASS. QA APK có package/chữ ký riêng và đã chạy native ở trên. Pubspec/test config đã khôi phục, lock bổ sung graph integration_test; không đổi phiên bản dependency đã có; log/hash/scope ở build/releases/release-final-summary.json và RELEASE_READINESS_V15.md. Production/schema/hosting không thay đổi.
+
+## Phạm vi sau merge UI/widget từ main
+
+Các bằng chứng native/release ở trên được thu trước merge `ddbb690` vào `8dcf2d4`. Sau merge, UI dùng AppIcons/Font Awesome và Quicksand, Android widget có thay đổi mới. Chưa chạy lại trên hai thiết bị; không chuyển các bài camera/micro/notification hoặc release runtime thành PASS. Kết quả compile/regression hậu merge xem VALIDATION.md.

@@ -44,7 +44,7 @@ class MyFlowWidgetProvider : HomeWidgetProvider() {
                 show(this, R.id.widget_old_room, widgetData.getString("mf_old_room", null))
                 setInt(R.id.widget_old_room, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
                 show(this, R.id.widget_deadline, widgetData.getString("mf_deadline", null)?.let { if (it.isEmpty()) it else "Hạn gần nhất · $it" })
-                show(this, R.id.widget_alert, widgetData.getString("mf_alert", null)?.let { if (it.isEmpty()) it else "⚠ $it" })
+                show(this, R.id.widget_alert, widgetData.getString("mf_alert", null)?.let { it })
                 val scene = widgetData.getString("mf_scene", null)
                 val bitmap = scene?.let { path -> File(path).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) } }
                 if (bitmap != null) {

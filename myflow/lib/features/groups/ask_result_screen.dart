@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -51,11 +51,11 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             }
           }
           if (ask == null || team == null) {
-            return const EmptyState(icon: LucideIcons.searchX, title: 'Không tìm thấy lời hẹn');
+            return const EmptyState(icon: AppIcons.searchX, title: 'Không tìm thấy lời hẹn');
           }
           final invite = AskProtocol.decodeInvite(ask.code);
           if (invite == null || invite.slots.isEmpty) {
-            return const EmptyState(icon: LucideIcons.circleAlert, title: 'Mã lời hẹn bị lỗi');
+            return const EmptyState(icon: AppIcons.circleAlert, title: 'Mã lời hẹn bị lỗi');
           }
           final records = repliesAsync.value ?? const <ReplyRecord>[];
           final replies = records.map((r) => AskProtocol.decodeReply(r.code)).whereType<AskReply>().toList();
@@ -108,7 +108,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
               ]),
             ),
             Row(children: [
-              Icon(LucideIcons.eyeOff, size: 18, color: context.flow.ink2),
+              Icon(AppIcons.eyeOff, size: 18, color: context.flow.ink2),
               const SizedBox(width: 8),
               const Expanded(child: Text('Ẩn tên, chỉ hiện số người', style: TextStyle(fontWeight: FontWeight.w700))),
               if (!invite.anonymous && !team.forceAnonymous)
@@ -164,24 +164,24 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             ],
             NoteBox.text(
               'Không ai thấy lịch của ai. Bạn chỉ nhận “được/không” và lựa chọn từ máy mỗi người.',
-              icon: LucideIcons.eyeOff,
+              icon: AppIcons.eyeOff,
               margin: const EdgeInsets.only(top: 4),
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               OutlinedButton.icon(
                 onPressed: () => scanAndHandle(context, ref),
-                icon: const Icon(LucideIcons.scanLine),
+                icon: const Icon(AppIcons.scanLine),
                 label: const Text('Quét câu trả lời'),
               ),
               OutlinedButton.icon(
                 onPressed: () => _pasteMany(context, invite),
-                icon: const Icon(LucideIcons.clipboardPaste),
+                icon: const Icon(AppIcons.clipboardPaste),
                 label: const Text('Dán nhiều mã'),
               ),
               TextButton.icon(
                 onPressed: () => _sampleReplies(team!, invite),
-                icon: const Icon(LucideIcons.flaskConical),
+                icon: const Icon(AppIcons.flaskConical),
                 label: const Text('Thành viên mẫu trả lời'),
               ),
             ]),
@@ -191,7 +191,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                 label: tally.best < 0
                     ? 'Chưa có khung nào được'
                     : 'Chốt khung ${tally.best + 1}${bestOpt >= 0 && tally.optionCounts[bestOpt] > 0 ? ' · ${invite.options[bestOpt]}' : ''}',
-                icon: LucideIcons.calendarCheck,
+                icon: AppIcons.calendarCheck,
                 tone: Tone.group,
                 expand: true,
                 onPressed: tally.best < 0
@@ -227,7 +227,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
               Muted('${hm(s.start)}–${hm(s.end)}', size: 13),
             ]),
           ),
-          if (best) ToneChip(isSwap ? 'Có người nhận' : 'Đông nhất', icon: LucideIcons.star, tone: Tone.group),
+          if (best) ToneChip(isSwap ? 'Có người nhận' : 'Đông nhất', icon: AppIcons.star, tone: Tone.group),
         ]),
         const SizedBox(height: 8),
         Row(children: [
@@ -336,7 +336,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const LeadIcon(LucideIcons.partyPopper, tone: Tone.group, size: 44),
+              const LeadIcon(AppIcons.partyPopper, tone: Tone.group, size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -351,7 +351,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             const SizedBox(height: 12),
             ToneButton(
               label: 'Gửi tin mời qua Zalo',
-              icon: LucideIcons.send,
+              icon: AppIcons.send,
               expand: true,
               onPressed: () async {
                 if (!await OutboundShare.text(msg) && ctx.mounted) showFlowSnack(ctx, 'Đã chép. Dán vào nhóm Zalo.');
@@ -365,7 +365,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                   showFlowSnack(ctx, ok ? 'Đã ghi vào lịch điện thoại' : 'Chưa ghi được. Kiểm tra quyền Lịch.');
                 }
               },
-              icon: const Icon(LucideIcons.calendarCheck),
+              icon: const Icon(AppIcons.calendarCheck),
               label: const Text('Ghi vào lịch điện thoại'),
             ),
             const SizedBox(height: 6),

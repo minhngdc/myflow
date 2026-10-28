@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -12,6 +12,7 @@ import '../../services/api/api_client.dart';
 import '../../state/account.dart';
 import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Đăng nhập và đăng ký tài khoản MyFlow (máy chủ FastAPI). Tài khoản dùng để sao lưu, đồng bộ và nhóm online;
 /// lịch và việc trên máy vẫn dùng được khi không đăng nhập ("Dùng ngay, không cần tài khoản").
@@ -199,7 +200,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                     opacity: card,
                     child: TextButton.icon(
                       onPressed: _busy ? null : _guest,
-                      icon: const Icon(LucideIcons.smartphone, size: 18),
+                      icon: const Icon(AppIcons.smartphone, size: 18),
                       label: const Text('Dùng ngay, không cần tài khoản'),
                     ),
                   ),
@@ -212,7 +213,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                       'Lịch và việc luôn nằm trên máy. Tài khoản chỉ dùng để sao lưu, đồng bộ khi bạn bật và tạo '
                       'nhóm online; ảnh nguồn và lịch riêng tư không bao giờ gửi đi.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: flowBodyFont, fontSize: 12.5, height: 1.4, color: p.ink2),
+                      style: GoogleFonts.quicksand(fontSize: 12.5, height: 1.4, color: p.ink2),
                     ),
                   ),
                 ),
@@ -262,7 +263,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.name],
-                            decoration: deco('Họ và tên', LucideIcons.userRound, field: 'full_name'),
+                            decoration: deco('Họ và tên', AppIcons.userRound, field: 'full_name'),
                             validator: (v) => (v ?? '').trim().isEmpty ? 'Hãy nhập họ tên.' : null,
                             onFieldSubmitted: (_) => _emailFocus.requestFocus(),
                           ),
@@ -278,7 +279,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                   textInputAction: TextInputAction.next,
                   autocorrect: false,
                   autofillHints: const [AutofillHints.email],
-                  decoration: deco('Email', LucideIcons.mail, field: 'email', hint: 'ban@example.com'),
+                  decoration: deco('Email', AppIcons.mail, field: 'email', hint: 'ban@example.com'),
                   validator: (v) => _emailRx.hasMatch((v ?? '').trim()) ? null : 'Email chưa đúng định dạng.',
                   onFieldSubmitted: (_) => _passFocus.requestFocus(),
                 ),
@@ -291,11 +292,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                   obscureText: _hide,
                   textInputAction: _register ? TextInputAction.next : TextInputAction.done,
                   autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
-                  decoration: deco('Mật khẩu', LucideIcons.lockKeyhole,
+                  decoration: deco('Mật khẩu', AppIcons.lockKeyhole,
                       field: 'password',
                       suffix: IconButton(
                         tooltip: _hide ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                        icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 19),
+                        icon: Icon(_hide ? AppIcons.eye : AppIcons.eyeOff, size: 19),
                         onPressed: () => setState(() => _hide = !_hide),
                       )),
                   onChanged: (_) => _register ? setState(() {}) : null,
@@ -341,7 +342,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                             enabled: !_busy,
                             obscureText: _hide,
                             textInputAction: TextInputAction.done,
-                            decoration: deco('Nhập lại mật khẩu', LucideIcons.shieldCheck),
+                            decoration: deco('Nhập lại mật khẩu', AppIcons.shieldCheck),
                             validator: (v) => !_register || v == _pass.text ? null : 'Hai mật khẩu chưa giống nhau.',
                             onFieldSubmitted: (_) => _submit(),
                           ),
@@ -354,7 +355,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> with TickerProviderStat
                       : Padding(
                           key: ValueKey(_error),
                           padding: const EdgeInsets.only(top: 12),
-                          child: NoteBox(icon: LucideIcons.circleAlert, tone: Tone.alert, child: Text(_error!)),
+                          child: NoteBox(icon: AppIcons.circleAlert, tone: Tone.alert, child: Text(_error!)),
                         ),
                 ),
                 const SizedBox(height: 6),
@@ -460,11 +461,8 @@ class _ModeSwitch extends StatelessWidget {
                 child: Center(
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 200),
-                    style: TextStyle(
-                        fontFamily: flowFont,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: register == value ? p.ink : p.ink3),
+                    style: GoogleFonts.quicksand(
+                        fontSize: 14.5, fontWeight: FontWeight.w800, color: register == value ? p.ink : p.ink3),
                     child: Text(label),
                   ),
                 ),
@@ -551,8 +549,8 @@ class _SubmitButtonState extends State<_SubmitButton> {
                           )
                         : Text(widget.label,
                             key: ValueKey(widget.label),
-                            style: const TextStyle(
-                                fontFamily: flowFont, fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                            style:
+                                GoogleFonts.quicksand(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
                   ),
                 ),
               ),

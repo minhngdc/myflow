@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart' show Sticker;
 import '../../core/theme.dart';
@@ -141,7 +141,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
           autofocus: true,
           decoration: const InputDecoration(
               labelText: 'Mã mời',
-              prefixIcon: Icon(LucideIcons.keyRound, size: 18)),
+              prefixIcon: Icon(AppIcons.keyRound, size: 18)),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
@@ -178,7 +178,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
       body: !auth.canSync
           ? FlowList(children: [
               EmptyState(
-                icon: LucideIcons.cloudOff,
+                icon: AppIcons.cloudOff,
                 sticker: Sticker.offline,
                 title: auth.signedIn
                     ? 'Phiên đăng nhập đã hết hạn'
@@ -189,7 +189,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                 actions: [
                   ToneButton(
                     label: 'Đăng nhập',
-                    icon: LucideIcons.logIn,
+                    icon: AppIcons.logIn,
                     onPressed: () async {
                       await pushScreen<bool>(
                           context, const AuthScreen(pushed: true));
@@ -206,7 +206,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   Expanded(
                     child: ToneButton(
                         label: 'Tạo nhóm',
-                        icon: LucideIcons.plus,
+                        icon: AppIcons.plus,
                         onPressed: _create,
                         expand: true),
                   ),
@@ -214,7 +214,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   Expanded(
                     child: ToneButton(
                         label: 'Tham gia',
-                        icon: LucideIcons.keyRound,
+                        icon: AppIcons.keyRound,
                         soft: true,
                         onPressed: _join,
                         expand: true),
@@ -232,7 +232,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                     ]),
                   ),
                   error: (e, _) => EmptyState(
-                    icon: LucideIcons.cloudOff,
+                    icon: AppIcons.cloudOff,
                     sticker: e is ApiException && e.offline
                         ? Sticker.offline
                         : Sticker.retryError,
@@ -246,7 +246,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   ),
                   data: (list) => list.isEmpty
                       ? const EmptyState(
-                          icon: LucideIcons.usersRound,
+                          icon: AppIcons.usersRound,
                           sticker: Sticker.groupConnected,
                           title: 'Chưa có nhóm online',
                           message:
@@ -277,7 +277,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   ),
                 const SizedBox(height: 10),
                 const NoteBox(
-                  icon: LucideIcons.eyeOff,
+                  icon: AppIcons.eyeOff,
                   child: Text(
                       'Nhóm online chỉ lưu tên nhóm và thành viên. Lịch riêng, ghi chú và ảnh không gửi lên '
                       'nhóm; giờ rảnh vẫn chia sẻ bằng mã khi bạn đồng ý.'),
@@ -323,7 +323,7 @@ class _GroupCard extends ConsumerWidget {
           IconButton(
               tooltip: 'Mã mời',
               onPressed: onInvite,
-              icon: Icon(LucideIcons.qrCode, color: p.strong(Tone.group))),
+              icon: Icon(AppIcons.qrCode, color: p.strong(Tone.group))),
       ]),
     );
   }

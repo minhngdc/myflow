@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -25,6 +25,7 @@ import '../settings/companion_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Menu bên (V15): thẻ đầu có avatar và ba số đếm trong ngày, ba lối nhập nhanh, bốn màn chính, rồi các nhóm tính
 /// năng. Chỉ giữ lối tắt tạo giá trị; không có Hỏi nhanh, nhắn nhanh mẫu, mã xin dời, Timeline (A18, A19).
@@ -216,14 +217,13 @@ class AppDrawer extends ConsumerWidget {
                                       const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
                               Text('${weekdayName(now)}, ${dm(now)}',
                                   maxLines: 1,
-                                  style: TextStyle(
-                                      fontFamily: flowBodyFont,
+                                  style: GoogleFonts.quicksand(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.white.withValues(alpha: 0.85))),
                             ]),
                           ),
-                          const Icon(LucideIcons.settings, size: 20, color: Colors.white),
+                          const Icon(AppIcons.settings, size: 20, color: Colors.white),
                           const SizedBox(width: 6),
                         ]),
                         const SizedBox(height: 12),
@@ -256,39 +256,37 @@ class AppDrawer extends ConsumerWidget {
                   ]),
                 ),
                 label('Màn chính'),
-                item(LucideIcons.sun, 'Hôm nay', () => goTab(Tabs.today),
+                item(AppIcons.sun, 'Hôm nay', () => goTab(Tabs.today),
                     current: tab == Tabs.today, count: todayCount, tone: Tone.klass),
-                item(LucideIcons.calendarDays, 'Lịch', () => goTab(Tabs.calendar),
+                item(AppIcons.calendarDays, 'Lịch', () => goTab(Tabs.calendar),
                     current: tab == Tabs.calendar, tone: Tone.klass),
-                item(LucideIcons.listChecks, 'Việc', () => goTab(Tabs.tasks),
+                item(AppIcons.listChecks, 'Việc', () => goTab(Tabs.tasks),
                     current: tab == Tabs.tasks, count: openTasks, alert: overdue > 0, tone: Tone.deadline),
-                item(LucideIcons.usersRound, 'Nhóm', () => goTab(Tabs.groups),
+                item(AppIcons.usersRound, 'Nhóm', () => goTab(Tabs.groups),
                     current: tab == Tabs.groups, count: data.inboxInvites.length, alert: true, tone: Tone.group),
                 label('Nhập và đối chiếu'),
-                item(LucideIcons.inbox, 'Hộp duyệt', () => open(const ReviewScreen()),
+                item(AppIcons.inbox, 'Hộp duyệt', () => open(const ReviewScreen()),
                     count: data.pending.length, alert: true, tone: Tone.klass),
-                item(LucideIcons.refreshCw, 'Đối chiếu tin đổi lịch', () => open(const ChangeScreen()),
+                item(AppIcons.refreshCw, 'Đối chiếu tin đổi lịch', () => open(const ChangeScreen()),
                     tone: Tone.suggest),
-                item(LucideIcons.fileImage, 'Ảnh gốc đã đọc', () => open(const SourcesScreen()), tone: Tone.event),
-                item(LucideIcons.smartphone, 'Lịch điện thoại', () => open(const PhoneCalendarScreen()),
-                    tone: Tone.event),
+                item(AppIcons.fileImage, 'Ảnh gốc đã đọc', () => open(const SourcesScreen()), tone: Tone.event),
+                item(AppIcons.smartphone, 'Lịch điện thoại', () => open(const PhoneCalendarScreen()), tone: Tone.event),
                 label('Tính năng'),
-                item(LucideIcons.layoutGrid, 'Giờ rảnh và mức chia sẻ', () => open(const MyCodeScreen()),
+                item(AppIcons.layoutGrid, 'Giờ rảnh và mức chia sẻ', () => open(const MyCodeScreen()),
                     tone: Tone.group),
-                item(LucideIcons.scanLine, 'Quét mã của bạn', () => run(() => scanAndHandle(context, ref)),
+                item(AppIcons.scanLine, 'Quét mã của bạn', () => run(() => scanAndHandle(context, ref)),
                     tone: Tone.group),
-                item(LucideIcons.ticket, 'Túi sự kiện', () => open(const PocketScreen()),
+                item(AppIcons.ticket, 'Túi sự kiện', () => open(const PocketScreen()),
                     count: data.countdowns(now).where((c) => !c.passed).length, tone: Tone.deadline),
                 label('Khác'),
-                item(LucideIcons.cloud, auth.signedIn ? 'Tài khoản và đồng bộ' : 'Đăng nhập để đồng bộ',
+                item(AppIcons.cloud, auth.signedIn ? 'Tài khoản và đồng bộ' : 'Đăng nhập để đồng bộ',
                     () => open(auth.signedIn ? const AccountScreen() : const AuthScreen(pushed: true)),
                     tone: Tone.klass),
-                item(LucideIcons.search, 'Tìm lịch và việc', () => open(const SearchScreen())),
-                item(LucideIcons.wallpaper, 'Giao diện toàn app', () => open(const AppearanceScreen()),
-                    tone: Tone.event),
-                item(LucideIcons.smile, 'Bạn đồng hành và Nền nhà', () => open(const CompanionScreen()),
+                item(AppIcons.search, 'Tìm lịch và việc', () => open(const SearchScreen())),
+                item(AppIcons.wallpaper, 'Giao diện toàn app', () => open(const AppearanceScreen()), tone: Tone.event),
+                item(AppIcons.smile, 'Bạn đồng hành và Nền nhà', () => open(const CompanionScreen()),
                     tone: Tone.deadline),
-                item(LucideIcons.settings, 'Cài đặt và quyền riêng tư', () => open(const SettingsScreen())),
+                item(AppIcons.settings, 'Cài đặt và quyền riêng tư', () => open(const SettingsScreen())),
               ],
             ),
           ),
@@ -298,12 +296,11 @@ class AppDrawer extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(color: p.soft(Tone.group), borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-                Icon(LucideIcons.shieldCheck, size: 18, color: p.strong(Tone.group)),
+                Icon(AppIcons.shieldCheck, size: 18, color: p.strong(Tone.group)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text('Ảnh và lịch không rời máy. Chỉ mã bạn chủ động gửi mới đi ra ngoài.',
-                      style: TextStyle(
-                          fontFamily: flowBodyFont, fontSize: 12.5, height: 1.35, color: p.strong(Tone.group))),
+                      style: GoogleFonts.quicksand(fontSize: 12.5, height: 1.35, color: p.strong(Tone.group))),
                 ),
               ]),
             ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -281,7 +281,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
             DropdownButtonFormField<String>(
               initialValue: _lunar ? 'lunar' : _repeat.name,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Lặp lại', prefixIcon: Icon(LucideIcons.repeat, size: 18)),
+              decoration: const InputDecoration(labelText: 'Lặp lại', prefixIcon: Icon(AppIcons.repeat, size: 18)),
               items: [
                 for (final r in Repeat.values) DropdownMenuItem(value: r.name, child: Text(repeatLabels[r]!)),
                 DropdownMenuItem(value: 'lunar', child: Text('Hằng năm theo âm lịch ($lunarLabel)')),
@@ -297,14 +297,14 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         const SectionHeader('Chi tiết'),
         TextField(
           controller: _place,
-          decoration: const InputDecoration(
-              labelText: 'Địa điểm hoặc link họp', prefixIcon: Icon(LucideIcons.mapPin, size: 18)),
+          decoration:
+              const InputDecoration(labelText: 'Địa điểm hoặc link họp', prefixIcon: Icon(AppIcons.mapPin, size: 18)),
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<int?>(
           initialValue: reminderChoices.containsKey(_reminder) ? _reminder : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Nhắc', prefixIcon: Icon(LucideIcons.bell, size: 18)),
+          decoration: const InputDecoration(labelText: 'Nhắc', prefixIcon: Icon(AppIcons.bell, size: 18)),
           items: [for (final e in reminderChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _reminder = v),
         ),
@@ -319,7 +319,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _countdown,
-          secondary: LeadIcon(LucideIcons.timer, tone: Tone.deadline, size: 36),
+          secondary: LeadIcon(AppIcons.timer, tone: Tone.deadline, size: 36),
           title: const Text('Đếm ngược · dịp đặc biệt', style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: const Text('Hiện số ngày còn lại ở Hôm nay, Chi tiết và Túi sự kiện'),
           onChanged: (v) => setState(() => _countdown = v),
@@ -327,7 +327,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _private,
-          secondary: LeadIcon(LucideIcons.lock, size: 36),
+          secondary: LeadIcon(AppIcons.lock, size: 36),
           title: const Text('Riêng tư', style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: const Text('Ẩn tên trên thẻ chia sẻ; nhóm chỉ thấy là giờ bận'),
           onChanged: (v) => setState(() => _private = v),
@@ -336,14 +336,14 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Row(children: [
-              Icon(LucideIcons.circleAlert, size: 17, color: p.strong(Tone.alert)),
+              Icon(AppIcons.circleAlert, size: 17, color: p.strong(Tone.alert)),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(_error!, style: TextStyle(color: p.strong(Tone.alert), fontWeight: FontWeight.w700))),
             ]),
           ),
         const SizedBox(height: 16),
-        ToneButton(label: _editing ? 'Lưu thay đổi' : 'Thêm vào lịch', icon: LucideIcons.check, onPressed: _save),
+        ToneButton(label: _editing ? 'Lưu thay đổi' : 'Thêm vào lịch', icon: AppIcons.check, onPressed: _save),
       ]),
     );
   }

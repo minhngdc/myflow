@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -34,11 +34,11 @@ Tone _toneOf(QuickKind k) => switch (k) {
     };
 
 IconData _iconOf(QuickKind k) => switch (k) {
-      QuickKind.deadline => LucideIcons.hourglass,
-      QuickKind.exam => LucideIcons.squarePen,
-      QuickKind.meeting => LucideIcons.users,
-      QuickKind.klass => LucideIcons.graduationCap,
-      QuickKind.event => LucideIcons.calendarClock,
+      QuickKind.deadline => AppIcons.hourglass,
+      QuickKind.exam => AppIcons.squarePen,
+      QuickKind.meeting => AppIcons.users,
+      QuickKind.klass => AppIcons.graduationCap,
+      QuickKind.event => AppIcons.calendarClock,
     };
 
 Tone _spanTone(SpanKind k) => switch (k) {
@@ -314,7 +314,7 @@ class _QuickAddState extends State<_QuickAdd>
     final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.cloud, color: p.strong(Tone.klass)),
+        icon: Icon(AppIcons.cloud, color: p.strong(Tone.klass)),
         title: const Text('Nhận giọng qua Google?'),
         content: const Text(
             'Máy chưa có gói nhận giọng tiếng Việt ngoại tuyến. Nếu bạn đồng ý, âm thanh câu nói sẽ đi qua dịch vụ '
@@ -395,7 +395,7 @@ class _QuickAddState extends State<_QuickAdd>
                   minimumSize: const Size(40, 34),
                   visualDensity: VisualDensity.compact),
               onPressed: () => setState(() => _ignored.add(sp)),
-              icon: const Icon(LucideIcons.x, size: 15),
+              icon: const Icon(AppIcons.x, size: 15),
               label: const Text('Bỏ'),
             ),
         ]),
@@ -427,7 +427,7 @@ class _QuickAddState extends State<_QuickAdd>
                         style: context.text.titleLarge)),
                 ToneChip(
                     'Neo: ${shortWeekday(_anchor)} ${dm(_anchor)}, ${hm(_anchor)}',
-                    icon: LucideIcons.anchor),
+                    icon: AppIcons.anchor),
               ]),
               const SizedBox(height: 12),
               Container(
@@ -502,11 +502,11 @@ class _QuickAddState extends State<_QuickAdd>
               ] else if (_voiceNote != null) ...[
                 const SizedBox(height: 10),
                 NoteBox.text(_voiceNote!,
-                    icon: LucideIcons.micOff, tone: Tone.alert),
+                    icon: AppIcons.micOff, tone: Tone.alert),
               ] else if (r == null) ...[
                 const SizedBox(height: 8),
                 Row(children: [
-                  Icon(LucideIcons.mic, size: 14, color: p.ink3),
+                  Icon(AppIcons.mic, size: 14, color: p.ink3),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Muted(
@@ -547,7 +547,7 @@ class _QuickAddState extends State<_QuickAdd>
                           const Spacer(),
                           if (_fromVoice) ...[
                             const ToneChip('Từ giọng nói',
-                                icon: LucideIcons.mic, tone: Tone.suggest),
+                                icon: AppIcons.mic, tone: Tone.suggest),
                             const SizedBox(width: 6),
                           ],
                           ToneChip(quickKindLabel(r.kind),
@@ -556,13 +556,13 @@ class _QuickAddState extends State<_QuickAdd>
                         ]),
                         const SizedBox(height: 6),
                         Text(r.title, style: context.text.titleMedium),
-                        part(SpanKind.date, LucideIcons.calendarDays, 'Ngày',
+                        part(SpanKind.date, AppIcons.calendarDays, 'Ngày',
                             dayText()),
                         if (hasTime)
-                          part(SpanKind.time, LucideIcons.clock, 'Giờ',
-                              timeText()),
+                          part(
+                              SpanKind.time, AppIcons.clock, 'Giờ', timeText()),
                         if (r.location != null)
-                          part(SpanKind.place, LucideIcons.mapPin, 'Nơi',
+                          part(SpanKind.place, AppIcons.mapPin, 'Nơi',
                               r.location!),
                         const SizedBox(height: 8),
                         Row(children: [
@@ -584,20 +584,20 @@ class _QuickAddState extends State<_QuickAdd>
                 ),
               const SizedBox(height: 8),
               Row(children: [
-                tool(LucideIcons.calendarDays, 'Chọn ngày giờ', _pickDate,
+                tool(AppIcons.calendarDays, 'Chọn ngày giờ', _pickDate,
                     color: _at != null ? p.strong(Tone.klass) : null),
                 Container(
                     width: 1,
                     height: 22,
                     color: p.line,
                     margin: const EdgeInsets.symmetric(horizontal: 2)),
-                tool(LucideIcons.camera, 'Chụp ảnh',
+                tool(AppIcons.camera, 'Chụp ảnh',
                     () => _close(_QuickAction.camera)),
-                tool(LucideIcons.image, 'Chọn ảnh',
+                tool(AppIcons.image, 'Chọn ảnh',
                     () => _close(_QuickAction.gallery)),
-                tool(LucideIcons.clipboardPaste, 'Dán tin đổi lịch',
+                tool(AppIcons.clipboardPaste, 'Dán tin đổi lịch',
                     () => _close(_QuickAction.paste)),
-                tool(LucideIcons.scanLine, 'Quét mã nhóm',
+                tool(AppIcons.scanLine, 'Quét mã nhóm',
                     () => _close(_QuickAction.scan)),
                 const Spacer(),
                 FilledButton.icon(
@@ -610,7 +610,7 @@ class _QuickAddState extends State<_QuickAdd>
                               at: _at,
                               ignored: List.of(_ignored),
                               voice: _fromVoice)),
-                  icon: const Icon(LucideIcons.arrowUp, size: 18),
+                  icon: const Icon(AppIcons.arrowUp, size: 18),
                   label: const Text('Thêm'),
                 ),
               ]),
@@ -658,7 +658,7 @@ class _MicButton extends StatelessWidget {
             child: SizedBox(
               width: 48,
               height: 48,
-              child: Icon(listening ? LucideIcons.square : LucideIcons.mic,
+              child: Icon(listening ? AppIcons.square : AppIcons.mic,
                   color: p.onAccent, size: listening ? 18 : 22),
             ),
           ),

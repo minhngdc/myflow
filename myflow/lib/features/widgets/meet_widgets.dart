@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -10,11 +10,11 @@ import '../../domain/models.dart';
 import 'ui.dart';
 
 IconData purposeIcon(MeetPurpose p) => switch (p) {
-      MeetPurpose.study => LucideIcons.bookOpen,
-      MeetPurpose.work => LucideIcons.briefcase,
-      MeetPurpose.coffee => LucideIcons.coffee,
-      MeetPurpose.meal => LucideIcons.utensils,
-      MeetPurpose.hangout => LucideIcons.partyPopper,
+      MeetPurpose.study => AppIcons.bookOpen,
+      MeetPurpose.work => AppIcons.briefcase,
+      MeetPurpose.coffee => AppIcons.coffee,
+      MeetPurpose.meal => AppIcons.utensils,
+      MeetPurpose.hangout => AppIcons.partyPopper,
     };
 
 /// Mã giờ rảnh còn hạn của các thành viên trong nhóm.
@@ -125,15 +125,15 @@ class SuggestionTile extends StatelessWidget {
                   s.total == 1
                       ? 'Bạn rảnh'
                       : (s.everyone ? 'Cả ${s.total} người rảnh' : '${s.free}/${s.total} người rảnh'),
-                  icon: LucideIcons.users,
+                  icon: AppIcons.users,
                   tone: s.everyone ? Tone.group : Tone.neutral,
                 ),
-                if (s.sweet) const ToneChip('Giờ đẹp', icon: LucideIcons.sparkles, tone: Tone.deadline),
-                if (late) const ToneChip('Khuya', icon: LucideIcons.moon),
+                if (s.sweet) const ToneChip('Giờ đẹp', icon: AppIcons.sparkles, tone: Tone.deadline),
+                if (late) const ToneChip('Khuya', icon: AppIcons.moon),
               ]),
             ]),
           ),
-          Icon(added ? LucideIcons.circleCheck : LucideIcons.circlePlus,
+          Icon(added ? AppIcons.circleCheck : AppIcons.circlePlus,
               color: added ? p.base(Tone.group) : p.strong(Tone.klass)),
         ]),
       ),

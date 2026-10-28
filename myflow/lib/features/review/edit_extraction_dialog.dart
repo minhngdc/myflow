@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -357,7 +357,7 @@ class _EditSheetState extends State<_EditSheet> {
               ] else if (_kind != _Kind.task || !_isChange) ...[
                 OutlinedButton.icon(
                   onPressed: _pickDate,
-                  icon: const Icon(LucideIcons.calendar, size: 18),
+                  icon: const Icon(AppIcons.calendar, size: 18),
                   label: Text(s == null
                       ? (_kind == _Kind.task ? 'Chọn hạn' : 'Chọn ngày')
                       : '${weekdayName(s)} ${dmy(s)}'),
@@ -367,7 +367,7 @@ class _EditSheetState extends State<_EditSheet> {
               if (_kind == _Kind.task && !_isChange)
                 OutlinedButton.icon(
                   onPressed: () => _pickTime(true),
-                  icon: const Icon(LucideIcons.clock, size: 18),
+                  icon: const Icon(AppIcons.clock, size: 18),
                   label: Text(s == null ? 'Giờ hạn' : 'Hạn lúc ${hm(s)}'),
                 )
               else if (!(_isChange && p['action'] == 'cancel'))
@@ -401,7 +401,7 @@ class _EditSheetState extends State<_EditSheet> {
               const SizedBox(height: 16),
               ToneButton(
                   label: 'Lưu và nhận',
-                  icon: LucideIcons.check,
+                  icon: AppIcons.check,
                   expand: true,
                   onPressed: _save),
               const SizedBox(height: 6),

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -144,7 +144,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           dense: true,
         );
     Widget tog(String key, String title, String sub) =>
-        row(LucideIcons.bell, Tone.deadline, title,
+        row(AppIcons.bell, Tone.deadline, title,
             sub: sub,
             trailing: Switch(
                 value: data.flag(key),
@@ -177,7 +177,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   size: 12.5),
             ]),
           ),
-          Icon(LucideIcons.chevronRight, size: 18, color: context.flow.ink3),
+          Icon(AppIcons.chevronRight, size: 18, color: context.flow.ink3),
         ]),
       ),
       FlowCard(
@@ -200,7 +200,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         shape: BoxShape.circle,
                         border:
                             Border.all(color: context.flow.surface, width: 2)),
-                    child: Icon(LucideIcons.pencil,
+                    child: Icon(AppIcons.pencil,
                         size: 11, color: context.flow.onAccent),
                   ),
                 ),
@@ -217,7 +217,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 helperText: 'Chỉ dùng khi bạn trả lời Hỏi giờ có tên',
                 suffixIcon: IconButton(
                   tooltip: 'Lưu tên',
-                  icon: const Icon(LucideIcons.check),
+                  icon: const Icon(AppIcons.check),
                   onPressed: () =>
                       _save('my_name', _name.text.trim(), toast: true),
                 ),
@@ -229,14 +229,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       const SectionHeader('Giờ tiết hoặc giờ ca · tuỳ chọn', first: true),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
+        row(AppIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
             sub: '${data.periods.periods.length} tiết · nhập tay, sửa được',
             onTap: () => _open(SettingsSection.periods)),
-        row(LucideIcons.table, Tone.shift, 'Bảng mã ca',
+        row(AppIcons.table, Tone.shift, 'Bảng mã ca',
             sub:
                 '${data.shiftCodes.codes.keys.join(', ')} · đổi mã ca trong ảnh sang giờ',
             onTap: () => _open(SettingsSection.shift)),
-        row(LucideIcons.handshake, Tone.group, 'Giờ nhận hẹn',
+        row(AppIcons.handshake, Tone.group, 'Giờ nhận hẹn',
             sub:
                 '${hmMin(data.meetFrom)}–${hmMin(data.meetTo)} · app chỉ gợi ý và tự trả lời “được” trong giờ này',
             onTap: () => _editMeetWindow(data)),
@@ -250,13 +250,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         tog('rem_deadline', 'Trước hạn của việc',
             '1 ngày và 3 giờ trước, hoặc mốc bạn đặt cho từng việc'),
         tog('rem_room', 'Khi đổi phòng', 'Báo ngay khi có thay đổi'),
-        row(LucideIcons.bellRing, Tone.alert,
-            'Nhắc kiên trì cho giờ thi, ca làm',
+        row(AppIcons.bellRing, Tone.alert, 'Nhắc kiên trì cho giờ thi, ca làm',
             sub: 'Chuông lặp đến khi bấm “Đã thấy”',
             trailing: Switch(
                 value: data.flag('rem_insist'),
                 onChanged: (v) => _save('rem_insist', v ? '1' : '0'))),
-        row(LucideIcons.sunrise, Tone.klass, 'Bản tin sáng',
+        row(AppIcons.sunrise, Tone.klass, 'Bản tin sáng',
             sub: data.settings['brief'] == '1'
                 ? 'Lúc ${hmMin(int.tryParse(data.settings['brief_at'] ?? '') ?? 420)} · hôm nay có gì, gì vừa đổi'
                 : 'Tắt sẵn · một thông báo mỗi sáng',
@@ -274,7 +273,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ]),
       const SectionHeader('Lịch và nhắc'),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.timer, Tone.deadline, 'Khoảng đệm giữa hai lịch',
+        row(AppIcons.timer, Tone.deadline, 'Khoảng đệm giữa hai lịch',
             sub: data.gapMinutes == 0
                 ? 'Tắt'
                 : '${data.gapMinutes} phút · cảnh báo nhẹ khi hai buổi sát nhau, không tự dời',
@@ -306,21 +305,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ]),
       const SectionHeader('Vào lịch'),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.smartphone, Tone.klass, 'Lịch điện thoại',
+        row(AppIcons.smartphone, Tone.klass, 'Lịch điện thoại',
             sub: data.deviceCalendarIds.isEmpty
                 ? 'Chưa bật · chỉ đọc giờ bận'
                 : '${data.deviceCalendarIds.length} lịch · chỉ đọc giờ bận',
             onTap: () => pushScreen(context, const PhoneCalendarScreen())),
-        row(LucideIcons.checkCheck, Tone.suggest, 'Tự ghi mục rất chắc',
+        row(AppIcons.checkCheck, Tone.suggest, 'Tự ghi mục rất chắc',
             sub:
                 'Chỉ mục từ 0,90 và không trùng lịch. Mục khác vẫn vào hộp duyệt',
             trailing: Switch(
                 value: data.settings['auto_accept'] == '1',
                 onChanged: (v) => _save('auto_accept', v ? '1' : '0'))),
-        row(LucideIcons.layoutPanelTop, Tone.deadline, 'Widget màn hình chính',
+        row(AppIcons.layoutPanelTop, Tone.deadline, 'Widget màn hình chính',
             sub: 'Khung cảnh, sự kiện kế tiếp, nút Chụp và Nói',
             onTap: () => pushScreen(context, const WidgetPreviewScreen())),
-        row(LucideIcons.mic, Tone.group, 'Nói nhanh qua dịch vụ của Google',
+        row(AppIcons.mic, Tone.group, 'Nói nhanh qua dịch vụ của Google',
             sub: data.settings['voice_cloud'] == '1'
                 ? 'Đang cho phép khi máy không có gói tiếng Việt ngoại tuyến'
                 : 'Tắt: chỉ nhận giọng trên máy; nếu không được, app hỏi trước',
@@ -330,18 +329,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ]),
       const SectionHeader('Riêng tư và dữ liệu'),
       ListGroup(inset: 60, children: [
-        row(LucideIcons.shieldCheck, Tone.suggest, 'Quyền riêng tư',
+        row(AppIcons.shieldCheck, Tone.suggest, 'Quyền riêng tư',
             sub: 'Dữ liệu nào ở đâu, gửi gì đi',
             onTap: () => pushScreen(context, const PrivacyScreen())),
-        row(LucideIcons.qrCode, Tone.group, 'Mã đã phát',
+        row(AppIcons.qrCode, Tone.group, 'Mã đã phát',
             sub: 'Xem hạn dùng, thu hồi',
             onTap: () => _open(SettingsSection.codes)),
-        row(LucideIcons.keySquare, Tone.neutral, 'Quyền của app',
+        row(AppIcons.keySquare, Tone.neutral, 'Quyền của app',
             onTap: () => _open(SettingsSection.permissions)),
-        row(LucideIcons.database, Tone.neutral, 'Dữ liệu trên máy',
+        row(AppIcons.database, Tone.neutral, 'Dữ liệu trên máy',
             sub: 'Dữ liệu mẫu, kiểm tra OCR, xoá',
             onTap: () => _open(SettingsSection.data)),
-        row(LucideIcons.flag, Tone.neutral, 'Xem lại phần giới thiệu',
+        row(AppIcons.flag, Tone.neutral, 'Xem lại phần giới thiệu',
             onTap: () =>
                 pushScreen(context, const OnboardingScreen(replay: true))),
       ]),
@@ -411,7 +410,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }),
               IconButton(
                 tooltip: 'Bỏ tiết',
-                icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
+                icon: Icon(AppIcons.x, size: 18, color: p.ink3),
                 onPressed: list.length <= 1
                     ? null
                     : () {
@@ -429,7 +428,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             list.add([last + 5, last + 50]);
             save(list);
           },
-          icon: const Icon(LucideIcons.plus),
+          icon: const Icon(AppIcons.plus),
           label: const Text('Thêm tiết'),
         ),
         TextButton(
@@ -461,7 +460,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         SwitchListTile(
           value: data.mascot,
           secondary:
-              const LeadIcon(LucideIcons.smile, tone: Tone.deadline, size: 34),
+              const LeadIcon(AppIcons.smile, tone: Tone.deadline, size: 34),
           title: const Text('Hiện avatar',
               style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: const Text('Tắt thì chỉ còn chữ'),
@@ -551,7 +550,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 await save(codes);
               }),
               IconButton(
-                  icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
+                  icon: Icon(AppIcons.x, size: 18, color: p.ink3),
                   onPressed: codes.length <= 1
                       ? null
                       : () => save([...codes]..removeAt(i))),
@@ -574,7 +573,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           }
           await save([...codes, MapEntry(r.$1.toUpperCase(), v)]);
         },
-        icon: const Icon(LucideIcons.plus),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Thêm mã ca'),
       ),
     ];
@@ -593,7 +592,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ListGroup(children: [
           for (final c in codes.take(8))
             ListRow(
-              lead: LeadIcon(LucideIcons.qrCode,
+              lead: LeadIcon(AppIcons.qrCode,
                   tone: c.active ? Tone.group : Tone.neutral),
               title:
                   '${shareLevelLabel(c.level)} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
@@ -627,13 +626,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: 4),
         ListGroup(children: [
           const ListRow(
-            lead: LeadIcon(LucideIcons.bell),
+            lead: LeadIcon(AppIcons.bell),
             title: 'Gửi thông báo',
             subtitle: 'Để nhắc giờ học, thi, ca làm, khi đổi phòng',
             trailing: ToneChip('Hỏi khi mở app'),
           ),
           ListRow(
-            lead: const LeadIcon(LucideIcons.calendarRange),
+            lead: const LeadIcon(AppIcons.calendarRange),
             title: 'Lịch',
             subtitle: 'Đọc giờ bận (không đọc tiêu đề), ghi buổi hẹn',
             trailing: _calPermission == true
@@ -642,7 +641,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => pushScreen(context, const PhoneCalendarScreen()),
           ),
           const ListRow(
-            lead: LeadIcon(LucideIcons.camera),
+            lead: LeadIcon(AppIcons.camera),
             title: 'Camera',
             subtitle: 'Chỉ khi chụp ảnh hoặc quét QR',
             trailing: ToneChip('Hỏi khi cần'),
@@ -657,7 +656,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: 8),
         ListGroup(children: [
           ListRow(
-            lead: const LeadIcon(LucideIcons.shieldCheck, tone: Tone.suggest),
+            lead: const LeadIcon(AppIcons.shieldCheck, tone: Tone.suggest),
             title: 'Quyền riêng tư',
             subtitle: 'Dữ liệu nào ở đâu, gửi gì đi, xoá thế nào',
             chevron: true,
@@ -677,7 +676,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const SizedBox(height: 8),
       ListGroup(children: [
         ListRow(
-          lead: const LeadIcon(LucideIcons.rotateCcw),
+          lead: const LeadIcon(AppIcons.rotateCcw),
           title: 'Nạp lại dữ liệu mẫu',
           subtitle: 'Một học kỳ mẫu để thử app; xoá dữ liệu hiện có',
           onTap: () async {
@@ -699,7 +698,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         if (!kReleaseMode)
           ListRow(
-            lead: const LeadIcon(LucideIcons.scanText),
+            lead: const LeadIcon(AppIcons.scanText),
             title: 'Kiểm tra OCR bằng bộ ảnh mẫu',
             subtitle:
                 'Gate G1: đọc ảnh mẫu trên máy, so với nhãn, xem đúng bao nhiêu',
@@ -707,7 +706,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => pushScreen(context, const OcrCheckScreen()),
           ),
         ListRow(
-          lead: const LeadIcon(LucideIcons.braces),
+          lead: const LeadIcon(AppIcons.braces),
           title: 'Chép dữ liệu để gửi chẩn đoán',
           subtitle: 'Chép dạng JSON vào bộ nhớ tạm; dữ liệu vẫn nằm trên máy',
           onTap: () async {
@@ -724,7 +723,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!_wipe)
         ToneButton(
           label: 'Xoá toàn bộ dữ liệu trên máy',
-          icon: LucideIcons.trash2,
+          icon: AppIcons.trash2,
           tone: Tone.alert,
           soft: true,
           expand: true,
@@ -924,8 +923,7 @@ class PaletteGrid extends StatelessWidget {
               const SizedBox(height: 6),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (on) ...[
-                  Icon(LucideIcons.check,
-                      size: 13, color: p.strong(Tone.klass)),
+                  Icon(AppIcons.check, size: 13, color: p.strong(Tone.klass)),
                   const SizedBox(width: 3)
                 ],
                 Flexible(
@@ -959,7 +957,7 @@ class PaletteGrid extends StatelessWidget {
           tile(s.id, s.name, dark ? s.dark.paper : s.light.paper,
               dark ? s.dark.surface : s.light.surface),
         tile(Palettes.dynamicId, 'Theo hình nền', p.surface2, p.surface,
-            icon: LucideIcons.wallpaper),
+            icon: AppIcons.wallpaper),
       ],
     );
   }

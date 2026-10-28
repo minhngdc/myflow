@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -133,19 +133,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 8, 2),
             child: Row(children: [
-              IconButton(tooltip: 'Trước', onPressed: () => _move(-1), icon: const Icon(LucideIcons.chevronLeft)),
+              IconButton(tooltip: 'Trước', onPressed: () => _move(-1), icon: const Icon(AppIcons.chevronLeft)),
               Expanded(
                 child: Text(_title(),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: p.ink)),
               ),
-              IconButton(tooltip: 'Sau', onPressed: () => _move(1), icon: const Icon(LucideIcons.chevronRight)),
+              IconButton(tooltip: 'Sau', onPressed: () => _move(1), icon: const Icon(AppIcons.chevronRight)),
               if (!isNow)
                 TextButton(onPressed: _goToday, child: const Text('Hôm nay'))
               else
                 PopupMenuButton<String>(
                   tooltip: 'Thêm',
-                  icon: Icon(LucideIcons.ellipsisVertical, color: p.ink2),
+                  icon: Icon(AppIcons.ellipsisVertical, color: p.ink2),
                   onSelected: (v) {
                     if (v == 'write') {
                       writeEventsToPhone(
@@ -408,7 +408,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       if (dayOcc.isEmpty)
         FlowCard(
           child: Row(children: [
-            const LeadIcon(LucideIcons.calendarCheck, tone: Tone.group),
+            const LeadIcon(AppIcons.calendarCheck, tone: Tone.group),
             const SizedBox(width: 12),
             const Expanded(child: Muted('Ngày trống. Chưa có lịch nào.')),
             TextButton(
@@ -431,7 +431,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => showMomentSheet(context, ref, day: _selected),
-            icon: const Icon(LucideIcons.imagePlus, size: 18),
+            icon: const Icon(AppIcons.imagePlus, size: 18),
             label: Text('Thêm khoảnh khắc ${dayLabel(_selected, now).toLowerCase()}'),
           ),
         ),
@@ -483,7 +483,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         tone: Tone.alert,
         onTap: () => pushScreen(context, EventDetailScreen(eventId: c.a.event.id, focus: c.a.start)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          LeadIcon(LucideIcons.triangleAlert, tone: Tone.alert, background: context.flow.surface, size: 36),
+          LeadIcon(AppIcons.triangleAlert, tone: Tone.alert, background: context.flow.surface, size: 36),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -762,7 +762,7 @@ class _TimeGrid extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(color: p.surface2, border: Border(bottom: BorderSide(color: p.line))),
             child: Row(children: [
-              Icon(LucideIcons.moon, size: 15, color: p.ink3),
+              Icon(AppIcons.moon, size: 15, color: p.ink3),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -775,7 +775,7 @@ class _TimeGrid extends StatelessWidget {
                       color: nightCount > 0 && !showNight ? p.strong(Tone.klass) : p.ink3),
                 ),
               ),
-              Icon(showNight ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: p.ink3),
+              Icon(showNight ? AppIcons.chevronUp : AppIcons.chevronDown, size: 16, color: p.ink3),
             ]),
           ),
         ),
@@ -1107,7 +1107,7 @@ class _TaskMark extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
           ),
           child: Row(children: [
-            Icon(LucideIcons.circleCheckBig, size: 11, color: p.onBase(Tone.deadline)),
+            Icon(AppIcons.circleCheckBig, size: 11, color: p.onBase(Tone.deadline)),
             const SizedBox(width: 3),
             Expanded(
               child: Text(wide ? 'Hạn ${hm(t.due)} · ${t.task.title}' : hm(t.due),
@@ -1266,7 +1266,7 @@ class _KindFilter extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(LucideIcons.filterX, size: 14, color: p.paper),
+                    Icon(AppIcons.filterX, size: 14, color: p.paper),
                     const SizedBox(width: 5),
                     Text('Hiện tất cả', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.paper)),
                   ]),
@@ -1276,12 +1276,12 @@ class _KindFilter extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           for (final (t, label) in _filters) ...[chip(t, label), const SizedBox(width: 6)],
-          chip(Tone.deadline, 'Hạn việc', isOn: tasks, onTap: onTasks, icon: LucideIcons.circleCheckBig),
+          chip(Tone.deadline, 'Hạn việc', isOn: tasks, onTap: onTasks, icon: AppIcons.circleCheckBig),
           const SizedBox(width: 6),
           if (phone)
             Center(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.smartphone, size: 14, color: p.ink3),
+                Icon(AppIcons.smartphone, size: 14, color: p.ink3),
                 const SizedBox(width: 4),
                 Text('Sọc xám: bận từ điện thoại',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -32,6 +32,7 @@ import '../today/today_screen.dart';
 import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'app_drawer.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Khung chính (V15 mục 2): 4 tab Hôm nay · Lịch · Việc · Nhóm, nút "+ Tạo" ở giữa thanh dưới (Sự kiện hoặc Việc;
 /// Nói nhanh, Chụp/Ảnh là cách nhập; giữ để nói). Hộp duyệt có số đếm trên thanh trên, cài đặt nằm ở ảnh đại diện.
@@ -288,7 +289,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
             leading: Builder(
               builder: (ctx) => IconButton(
                 tooltip: 'Mở menu',
-                icon: const Icon(LucideIcons.menu),
+                icon: const Icon(AppIcons.menu),
                 onPressed: () => Scaffold.of(ctx).openDrawer(),
               ),
             ),
@@ -309,9 +310,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
                 children: [
                   Text(_titles[tab], style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                   if (sub != null)
-                    Text(sub,
-                        style: TextStyle(
-                            fontFamily: flowBodyFont, fontSize: 12.5, fontWeight: FontWeight.w600, color: p.ink2)),
+                    Text(sub, style: GoogleFonts.quicksand(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.ink2)),
                 ],
               ),
             ),
@@ -322,20 +321,20 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
                   isLabelVisible: data.pending.isNotEmpty,
                   backgroundColor: p.base(Tone.klass),
                   label: Text('${data.pending.length}'),
-                  child: const Icon(LucideIcons.inbox),
+                  child: const Icon(AppIcons.inbox),
                 ),
                 onPressed: () => pushScreen(context, const ReviewScreen()),
               ),
               if (tab != Tabs.groups)
                 IconButton(
                   tooltip: 'Tìm lịch và việc',
-                  icon: const Icon(LucideIcons.search),
+                  icon: const Icon(AppIcons.search),
                   onPressed: () => pushScreen(context, const SearchScreen()),
                 )
               else
                 IconButton(
                   tooltip: 'Quét mã của bạn',
-                  icon: const Icon(LucideIcons.scanLine),
+                  icon: const Icon(AppIcons.scanLine),
                   onPressed: () => scanAndHandle(context, ref),
                 ),
               Padding(
@@ -503,13 +502,13 @@ class _BottomBar extends StatelessWidget {
                 child: Row(children: [
                   _NavItem(
                       key: const ValueKey('nav-0'),
-                      icon: LucideIcons.sun,
+                      icon: AppIcons.sun,
                       label: 'Hôm nay',
                       selected: tab == Tabs.today,
                       onTap: () => onTab(Tabs.today)),
                   _NavItem(
                       key: const ValueKey('nav-1'),
-                      icon: LucideIcons.calendarDays,
+                      icon: AppIcons.calendarDays,
                       label: 'Lịch',
                       selected: tab == Tabs.calendar,
                       badge: clashes,
@@ -517,14 +516,14 @@ class _BottomBar extends StatelessWidget {
                   Expanded(child: Center(child: _CreateButton(onTap: onCapture, onLong: onCaptureLong))),
                   _NavItem(
                       key: const ValueKey('nav-2'),
-                      icon: LucideIcons.listChecks,
+                      icon: AppIcons.listChecks,
                       label: 'Việc',
                       selected: tab == Tabs.tasks,
                       badge: overdue,
                       onTap: () => onTab(Tabs.tasks)),
                   _NavItem(
                       key: const ValueKey('nav-3'),
-                      icon: LucideIcons.usersRound,
+                      icon: AppIcons.usersRound,
                       label: 'Nhóm',
                       selected: tab == Tabs.groups,
                       badge: groupBadge,
@@ -592,7 +591,7 @@ class _CreateButtonState extends State<_CreateButton> {
                       HapticFeedback.lightImpact();
                       widget.onTap();
                     },
-                    child: SizedBox(width: 52, height: 52, child: Icon(LucideIcons.plus, size: 27, color: p.onAccent)),
+                    child: SizedBox(width: 52, height: 52, child: Icon(AppIcons.plus, size: 27, color: p.onAccent)),
                   ),
                 ),
               ),
@@ -658,11 +657,8 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 3),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
-              style: TextStyle(
-                  fontFamily: flowFont,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: fg),
+              style: GoogleFonts.quicksand(
+                  fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: fg),
               child: Text(label, maxLines: 1),
             ),
           ]),

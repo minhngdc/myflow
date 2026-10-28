@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -91,7 +91,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
           if (busy == null) return const LoadingView();
           if (data.teams.isEmpty) {
             return const EmptyState(
-                icon: LucideIcons.usersRound, title: 'Chưa có nhóm', message: 'Tạo nhóm ở tab Nhóm trước.');
+                icon: AppIcons.usersRound, title: 'Chưa có nhóm', message: 'Tạo nhóm ở tab Nhóm trước.');
           }
           final team = data.team(_teamId ?? '') ?? data.teams.first;
           final level = team.kind == 'class' ? 'answer' : (data.settings['share_${team.id}'] ?? 'blur2');
@@ -174,7 +174,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
               const SizedBox(height: 8),
               ToneButton(
                 label: last == null || !last.active ? 'Tạo mã giờ rảnh tuần này' : 'Tạo mã mới',
-                icon: LucideIcons.qrCode,
+                icon: AppIcons.qrCode,
                 expand: true,
                 onPressed: () => _issue(team, level, busy, data),
               ),
@@ -182,7 +182,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
             SectionHeader('Bản đồ giờ rảnh chung · $people người'),
             if (lv == 0 && team.kind == 'class')
               NoteBox.text('Cả lớp chỉ trả lời được/không nên không có bản đồ. Dùng lời hẹn để chốt giờ.',
-                  icon: LucideIcons.eyeOff)
+                  icon: AppIcons.eyeOff)
             else ...[
               FlowCard(
                 child: AvailabilityHeatmap(
@@ -223,7 +223,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
               ListGroup(children: [
                 for (final c in codes)
                   ListRow(
-                    lead: LeadIcon(LucideIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
+                    lead: LeadIcon(AppIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
                     title: shareLevelLabels[c.level] ?? c.level,
                     subtitle: 'Gửi ${dm(c.createdAt)} · hết hạn ${dm(c.expires)}',
                     trailing: c.revoked
@@ -236,7 +236,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
             NoteBox.text(
               'Mỗi lần chia sẻ là một lần bạn đồng ý, có hạn dùng và thu hồi được. Mã chỉ có ô bận/rảnh, '
               'không có tên môn, phòng hay nội dung.',
-              icon: LucideIcons.shieldCheck,
+              icon: AppIcons.shieldCheck,
             ),
           ]);
         },

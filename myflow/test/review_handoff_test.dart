@@ -1,4 +1,4 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:myflow/core/app_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +55,7 @@ void main() {
     });
     await settle();
     expect(find.text('Nhận'), findsOneWidget);
-    await t.tap(find.byIcon(LucideIcons.check));
+    await t.tap(find.byIcon(AppIcons.check));
     await settle();
     await t.runAsync(() async {
       expect((await repo.loadAll()).exceptions.single.newLocation, 'B2-402');

@@ -51,3 +51,15 @@ QA APK SHA256 `da8cd6cad40882082a8d7d4e44632c52fc76e39457eb5b96da46cb1e1069c0bf`
 ### Artifact production cuối
 
 `build/releases/MyFlow-V15-production-unsigned.apk`: build/verify cấu trúc PASS, SHA256 `53d84d042f4b0403896c5d56153e12a8280f893a2f4bb5c0a5f40313de7d0d67`, ba ABI, package production, không dataset/integration plugin/marker QA đã kiểm tra. UNSIGNED, chưa cài/chạy trên điện thoại; ký chính thức BLOCKED, không coi build là runtime PASS. QA APK có package/chữ ký riêng và đã chạy native ở trên. Pubspec/test config đã khôi phục, lock bổ sung graph integration_test; không đổi phiên bản dependency đã có; log/hash/scope ở build/releases/release-final-summary.json và RELEASE_READINESS_V15.md. Production/schema/hosting không thay đổi.
+
+## Kiểm tra sau merge origin/main ddbb690
+
+Đã gộp UI/widget từ main vào bản V15 commit 8dcf2d4. Giải quyết 8 conflict (7 Dart và pubspec.lock): giữ logic OCR/Voice/Review/Undo/session/task/nhóm của V15, chuyển icon sang AppIcons theo main; AccountScreen dùng Quicksand mới. So sánh token sau chuẩn hóa icon/format xác nhận logic của cả 7 file Dart không bị thay thế. Các test/native fixture dùng icon đã được chuyển cùng adapter, không xóa hoặc nới assertion.
+
+- PASS: flutter analyze --no-pub, No issues found, 117.5s; build/merge-analyze.log.
+- PASS: targeted regression 18/18, 10s; build/merge-targeted.log.
+- PASS: full Flutter 262/262, 117s, concurrency=1; build/merge-flutter-full.log.
+- Dependencies: giữ nguyên phiên bản trong lock của main, thêm lại 6 package dev/transitive cần cho integration_test. Google Fonts/Font Awesome đã resolve; không nâng runtime dependency ngoài main.
+- Android: PASS assembleDebug (451.2s), build/merge-android-build.log; APK build/merge-validation/MyFlow-V15-merged-QA-debug.apk, SHA256 ec1bf69880e8d12324c58c4c35abf488a98ef32c8fe534ec2d1a585dc0afb7ea; đã kiểm package vn.myflow.myflow.qa và ZIP CRC. Chỉ tạo debug QA, không cài trên máy, không thay app chính. Kết quả build không thay thế runtime.
+- Backend: không có thay đổi trong merge này, không chạy lại PostgreSQL suite; 22/22 trước merge là bằng chứng lịch sử của cùng backend source.
+- Chưa chạy lại native trên thiết bị hoặc build release sau thay đổi UI/widget. Các APK release/hash và native ảnh trong báo cáo trước thuộc source trước merge; cần nghiệm thu lại trước phát hành.

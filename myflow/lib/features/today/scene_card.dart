@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -38,7 +38,7 @@ class SceneCard extends ConsumerWidget {
       pose: pose,
       say: say,
       semanticLabel: 'Khung cảnh tuần: $label. ${say.isEmpty ? '' : '$say. '}Chạm để xem vì sao.',
-      badge: SceneBadge(label: label, icon: LucideIcons.sparkles, trailing: 'Vì sao?'),
+      badge: SceneBadge(label: label, icon: AppIcons.sparkles, trailing: 'Vì sao?'),
       onTap: () => showSceneSheet(context, ref),
     );
   }
@@ -118,12 +118,12 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
     final pose = preview == null ? poseOfResult(r, now) : poseForMood(preview, dream: _previewDream);
     final label = preview == null ? sceneLabel(r, data, now) : sceneMoodLabel(preview);
     IconData whyIcon(String kind) => switch (kind) {
-          'data' => LucideIcons.database,
-          'due' => LucideIcons.hourglass,
-          'relative' => LucideIcons.trendingUp,
-          'trip' => LucideIcons.plane,
-          'meetup' => LucideIcons.usersRound,
-          _ => LucideIcons.gauge,
+          'data' => AppIcons.database,
+          'due' => AppIcons.hourglass,
+          'relative' => AppIcons.trendingUp,
+          'trip' => AppIcons.plane,
+          'meetup' => AppIcons.usersRound,
+          _ => AppIcons.gauge,
         };
     return DraggableScrollableSheet(
       expand: false,
@@ -145,8 +145,8 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
           pose: pose,
           say: preview == null ? r.say : null,
           badge: preview == null
-              ? SceneBadge(label: label, icon: LucideIcons.sparkles)
-              : SceneBadge(label: 'Xem thử · $label', icon: LucideIcons.eye, preview: true),
+              ? SceneBadge(label: label, icon: AppIcons.sparkles)
+              : SceneBadge(label: 'Xem thử · $label', icon: AppIcons.eye, preview: true),
         ),
         if (preview == null) ...[
           const SizedBox(height: 14),
@@ -154,7 +154,7 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
             for (final w in r.why)
               ListRow(
                 dense: true,
-                lead: LeadIcon(w.matched ? LucideIcons.circleCheck : whyIcon(w.kind),
+                lead: LeadIcon(w.matched ? AppIcons.circleCheck : whyIcon(w.kind),
                     tone: w.matched ? Tone.group : Tone.neutral, size: 34),
                 title: w.rule,
                 subtitle: w.detail,
@@ -164,7 +164,7 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
           if (r.dream != null) ...[
             const SizedBox(height: 10),
             NoteBox(
-              icon: LucideIcons.cloud,
+              icon: AppIcons.cloud,
               tone: Tone.suggest,
               child: Text('Bong bóng mơ có từ chuyến đi “${r.trip?.event.title ?? 'sắp tới'}” '
                   '(${placeName(dreamBg)}). Xoá chuyến đi thì bong bóng mất.'),
@@ -194,7 +194,7 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
             ),
           if (preview != null)
             ActionChip(
-              avatar: const Icon(LucideIcons.rotateCcw, size: 15),
+              avatar: const Icon(AppIcons.rotateCcw, size: 15),
               label: const Text('Về tự tính'),
               onPressed: () => setState(() => _preview = null),
             ),
@@ -202,7 +202,7 @@ class _SceneSheetState extends ConsumerState<_SceneSheet> {
         const SizedBox(height: 18),
         ToneButton(
           label: 'Đổi nhân vật và Nền nhà',
-          icon: LucideIcons.palette,
+          icon: AppIcons.palette,
           soft: true,
           expand: true,
           onPressed: () {

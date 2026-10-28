@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:myflow/core/app_icons.dart';
 import 'package:myflow/core/theme.dart';
 import 'package:myflow/features/capture/capture_actions.dart';
 import 'package:myflow/features/capture/capture_controller.dart';
@@ -48,7 +48,7 @@ void main() {
     expect(find.textContaining('Hãy chọn lại ảnh'), findsOneWidget);
     expect(find.textContaining('private-path'), findsNothing);
     expect(find.textContaining('PlatformException'), findsNothing);
-    expect(find.byIcon(LucideIcons.check), findsNothing);
+    expect(find.byIcon(AppIcons.check), findsNothing);
     expect(container.read(readingProvider), isTrue);
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();

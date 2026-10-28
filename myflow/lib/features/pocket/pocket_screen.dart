@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -68,7 +68,7 @@ class PocketScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverToBoxAdapter(
                   child: NoteBox(
-                    icon: LucideIcons.timer,
+                    icon: AppIcons.timer,
                     child: Text('Chưa có sự kiện nào bật “Đếm ngược”. Bật trong chi tiết sự kiện '
                         '(vé, sinh nhật, chuyến đi, ngày chuyển nhà…).'),
                   ),
@@ -103,7 +103,7 @@ class PocketScreen extends ConsumerWidget {
                             lead: LeadIcon(kindIcon(o.event.kind), tone: kindTone(o.event.kind)),
                             title: o.event.title,
                             subtitle: '${whenLabel(o.start, now)}${o.location == null ? '' : ' · ${o.location}'}',
-                            trailing: const ToneChip('Ảnh gốc', icon: LucideIcons.image),
+                            trailing: const ToneChip('Ảnh gốc', icon: AppIcons.image),
                             onTap: () => pushScreen(context, EventDetailScreen(eventId: o.event.id, focus: o.start)),
                           ),
                       ]),

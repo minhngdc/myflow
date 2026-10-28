@@ -3,10 +3,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:myflow/core/app_icons.dart';
 import 'package:myflow/features/calendar/calendar_screen.dart';
 import 'package:myflow/features/groups/groups_screen.dart';
 import 'package:myflow/features/today/today_screen.dart';
@@ -53,17 +53,8 @@ void main() {
   late List<SourceDoc> sources;
 
   setUpAll(() async {
-    // Dùng font thật để đo bề rộng chữ như trên máy (font mặc định của test rộng gấp đôi).
-    Future<void> loadFont(String family, List<String> files) async {
-      final font = FontLoader(family);
-      for (final f in files) {
-        font.addFont(File('assets/fonts/$f.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
-      }
-      await font.load();
-    }
-
-    await loadFont(flowFont, ['Manrope-500', 'Manrope-600', 'Manrope-700', 'Manrope-800']);
-    await loadFont(flowBodyFont, ['NunitoSans-400', 'NunitoSans-600']);
+    // Dùng Quicksand nhúng sẵn, không tải qua mạng, để đo bề rộng chữ như trên máy.
+    GoogleFonts.config.allowRuntimeFetching = false; // dùng Quicksand nhúng trong assets/google_fonts
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     final dir = await Directory.systemTemp.createTemp('myflow_test');
@@ -108,8 +99,8 @@ void main() {
       child: const MyFlowApp(showSplash: false),
     ));
     await settle(tester);
-    expect(find.byIcon(LucideIcons.inbox), findsWidgets);
-    expect(find.byIcon(LucideIcons.plus), findsWidgets);
+    expect(find.byIcon(AppIcons.inbox), findsWidgets);
+    expect(find.byIcon(AppIcons.plus), findsWidgets);
     for (final tab in [1, 2, 3, 0]) {
       await tester.tap(find.byKey(ValueKey('nav-$tab')));
       await settle(tester);

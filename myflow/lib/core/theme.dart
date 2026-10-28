@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Bảng màu thương hiệu MyFlow (bộ nhận diện): nền Ice Blue 60%, xanh chính 25%, xám trung tính 10%, vàng nhấn 5%.
 class Brand {
@@ -266,8 +267,6 @@ extension FlowThemeX on BuildContext {
 }
 
 /// Manrope cho tiêu đề, nút, nhãn; Nunito Sans cho nội dung (cả hai đủ dấu tiếng Việt, nhúng sẵn).
-const String flowFont = 'Manrope';
-const String flowBodyFont = 'NunitoSans';
 
 ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynamicScheme}) {
   final base0 = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
@@ -296,10 +295,10 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
     outline: p.ink3,
     outlineVariant: p.line,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: flowFont, brightness: brightness);
-  final tt = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink, fontFamily: flowFont);
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  final tt = GoogleFonts.quicksandTextTheme(base.textTheme).apply(bodyColor: p.ink, displayColor: p.ink);
   TextStyle? body(TextStyle? s, double size, {Color? color}) =>
-      s?.copyWith(fontFamily: flowBodyFont, fontSize: size, fontWeight: FontWeight.w400, height: 1.45, color: color);
+      s?.copyWith(fontSize: size, fontWeight: FontWeight.w400, height: 1.45, color: color);
   final textTheme = tt.copyWith(
     headlineMedium: tt.headlineMedium?.copyWith(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6),
     headlineSmall: tt.headlineSmall?.copyWith(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4),
@@ -313,7 +312,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
     labelMedium: tt.labelMedium?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.ink2),
     labelSmall: tt.labelSmall?.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.ink3),
   );
-  const btnText = TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w700, fontSize: 15);
+  final btnText = GoogleFonts.quicksand(fontWeight: FontWeight.w700, fontSize: 15);
   final r16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return base.copyWith(
     textTheme: textTheme,
@@ -334,7 +333,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
       centerTitle: false,
       iconTheme: IconThemeData(color: p.ink, size: 22),
       actionsIconTheme: IconThemeData(color: p.ink2, size: 22),
-      titleTextStyle: TextStyle(fontFamily: flowFont, fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
+      titleTextStyle: GoogleFonts.quicksand(fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
     ),
     cardTheme: CardThemeData(
       color: p.surface,
@@ -351,8 +350,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
       elevation: 0,
       height: 66,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-            fontFamily: flowFont,
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => GoogleFonts.quicksand(
             fontSize: 11.5,
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
             color: s.contains(WidgetState.selected) ? p.strong(Tone.klass) : p.ink3,
@@ -416,7 +414,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
       fillColor: p.surface,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      hintStyle: TextStyle(fontFamily: flowBodyFont, color: p.ink3, fontSize: 14.5),
+      hintStyle: GoogleFonts.quicksand(color: p.ink3, fontSize: 14.5),
       labelStyle: TextStyle(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 14),
       floatingLabelStyle: TextStyle(color: p.strong(Tone.klass), fontWeight: FontWeight.w700),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.line)),
@@ -439,7 +437,7 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: brightness == Brightness.light ? Brand.navy : p.surface3,
-      contentTextStyle: const TextStyle(fontFamily: flowBodyFont, color: Colors.white, fontSize: 14),
+      contentTextStyle: GoogleFonts.quicksand(color: Colors.white, fontSize: 14),
       actionTextColor: p.snackAction,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
@@ -457,8 +455,8 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: TextStyle(fontFamily: flowFont, fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
-      contentTextStyle: TextStyle(fontFamily: flowBodyFont, fontSize: 14.5, color: p.ink2, height: 1.45),
+      titleTextStyle: GoogleFonts.quicksand(fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
+      contentTextStyle: GoogleFonts.quicksand(fontSize: 14.5, color: p.ink2, height: 1.45),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     datePickerTheme: DatePickerThemeData(
@@ -480,17 +478,17 @@ ThemeData buildTheme(Brightness brightness, {String? palette, ColorScheme? dynam
       selectedColor: p.soft(Tone.klass),
       side: BorderSide(color: p.line),
       shape: const StadiumBorder(),
-      labelStyle: TextStyle(fontFamily: flowFont, color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
+      labelStyle: GoogleFonts.quicksand(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: p.surface,
       surfaceTintColor: Colors.transparent,
       shape: r16,
-      textStyle: TextStyle(fontFamily: flowFont, fontSize: 14.5, fontWeight: FontWeight.w600, color: p.ink),
+      textStyle: GoogleFonts.quicksand(fontSize: 14.5, fontWeight: FontWeight.w600, color: p.ink),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: Brand.navy, borderRadius: BorderRadius.circular(8)),
-      textStyle: const TextStyle(fontFamily: flowFont, color: Colors.white, fontSize: 12.5),
+      textStyle: GoogleFonts.quicksand(color: Colors.white, fontSize: 12.5),
     ),
     expansionTileTheme: ExpansionTileThemeData(shape: r16, collapsedShape: r16),
     badgeTheme: BadgeThemeData(backgroundColor: p.base(Tone.alert), textColor: Colors.white),

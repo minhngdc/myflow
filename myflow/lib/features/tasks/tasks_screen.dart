@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/kit.dart';
@@ -214,7 +214,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       ),
       const SizedBox(height: 18),
       const NoteBox(
-        icon: LucideIcons.info,
+        icon: AppIcons.info,
         child: Text('Việc có hạn hiện thành mốc trên Lịch, không chiếm giờ bận. Muốn dành giờ để làm: mở việc → '
             '“Xếp thời gian làm”.'),
       ),
@@ -225,24 +225,24 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     void add() => _focus.requestFocus();
     return switch (_filter) {
       TaskFilter.done => const EmptyState(
-          icon: LucideIcons.listChecks,
+          icon: AppIcons.listChecks,
           sticker: Sticker.noData,
           title: 'Chưa có việc nào xong',
           message: 'Chạm vòng tròn bên trái một việc để đánh dấu xong.'),
       TaskFilter.overdue => const EmptyState(
-          icon: LucideIcons.circleCheckBig,
+          icon: AppIcons.circleCheckBig,
           sticker: Sticker.success,
           tone: Tone.group,
           title: 'Không có việc quá hạn',
           message: 'Mọi việc đều trong hạn. Cứ thong thả nhé.'),
       TaskFilter.undated => EmptyState(
-          icon: LucideIcons.inbox,
+          icon: AppIcons.inbox,
           sticker: Sticker.ready,
           title: 'Chưa có việc nào không hạn',
           message: 'Gõ tên việc vào ô phía trên rồi nhấn Thêm. Không cần chọn ngày.',
           actions: [OutlinedButton(onPressed: add, child: const Text('Thêm việc'))]),
       _ => EmptyState(
-          icon: LucideIcons.circleCheckBig,
+          icon: AppIcons.circleCheckBig,
           sticker: Sticker.taskDone,
           tone: Tone.group,
           title: _filter == TaskFilter.open ? 'Không còn việc nào đang chờ' : 'Không có việc nào ở đây',
@@ -285,7 +285,7 @@ class _QuickAddBar extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               const SizedBox(width: 8),
-              Icon(LucideIcons.circlePlus, size: 22, color: p.base(Tone.klass)),
+              Icon(AppIcons.circlePlus, size: 22, color: p.base(Tone.klass)),
               Expanded(
                 child: TextField(
                   controller: controller,
@@ -315,7 +315,7 @@ class _QuickAddBar extends StatelessWidget {
                   child: IconButton.filled(
                     tooltip: 'Thêm việc',
                     onPressed: onSubmit,
-                    icon: const Icon(LucideIcons.arrowUp, size: 20),
+                    icon: const Icon(AppIcons.arrowUp, size: 20),
                   ),
                 ),
               ),
@@ -333,7 +333,7 @@ class _QuickAddBar extends StatelessWidget {
                           decoration:
                               BoxDecoration(color: p.soft(Tone.deadline), borderRadius: BorderRadius.circular(999)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(LucideIcons.hourglass, size: 13, color: p.strong(Tone.deadline)),
+                            Icon(AppIcons.hourglass, size: 13, color: p.strong(Tone.deadline)),
                             const SizedBox(width: 5),
                             Text(
                                 'Hạn ${dayLabel(due!, now).toLowerCase()}'
@@ -345,7 +345,7 @@ class _QuickAddBar extends StatelessWidget {
                               onTap: onClearDate,
                               child: Padding(
                                 padding: const EdgeInsets.all(3),
-                                child: Icon(LucideIcons.x, size: 13, color: p.strong(Tone.deadline)),
+                                child: Icon(AppIcons.x, size: 13, color: p.strong(Tone.deadline)),
                               ),
                             ),
                           ]),

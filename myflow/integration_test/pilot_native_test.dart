@@ -1,4 +1,4 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:myflow/core/app_icons.dart';
 // Native pilot probes. Build only with MYFLOW_QA_BUILD=1; never install over the user's app.
 import 'dart:convert';
 import 'dart:io';
@@ -149,7 +149,7 @@ void main() {
       await settle(t);
     }
     expect(find.text('Nhận'), findsOneWidget);
-    await t.tap(find.byIcon(LucideIcons.check));
+    await t.tap(find.byIcon(AppIcons.check));
     await settle(t);
     await t.runAsync(() async {
       expect((await repo.loadAll()).exceptions.single.newLocation, 'B2-402');

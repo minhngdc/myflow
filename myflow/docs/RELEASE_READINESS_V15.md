@@ -1,5 +1,7 @@
 # MyFlow V15 — nghiệm thu pilot/release Android
 
+> Sau merge UI/widget từ `origin/main` (`ddbb690`) vào bản V15 (`8dcf2d4`): các APK release và bằng chứng native ở mục 7 thuộc source **trước merge**, không đại diện bản giao diện hiện tại. Kết quả hậu merge được ghi ở cuối VALIDATION.md. Cần build release và nghiệm thu thiết bị lại trước phát hành; trạng thái vẫn chưa production-ready.
+
 Ngày 28/10/2026 (Asia/Saigon). **Chưa production-ready.** Đây là candidate đã sửa các lỗi có bằng chứng; không deploy, không kết nối database production, không tạo Firebase hoặc dịch vụ trả phí.
 
 ## 1. Các hạng mục đã hoàn tất và checklist

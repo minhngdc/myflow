@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -182,7 +182,7 @@ Future<void> showMomentSheet(BuildContext context, WidgetRef ref, {Occurrence? o
               Expanded(
                 child: ToneButton(
                   label: 'Chụp một tấm',
-                  icon: LucideIcons.camera,
+                  icon: AppIcons.camera,
                   tone: Tone.suggest,
                   onPressed: () async {
                     Navigator.pop(ctx);
@@ -195,7 +195,7 @@ Future<void> showMomentSheet(BuildContext context, WidgetRef ref, {Occurrence? o
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  icon: const Icon(LucideIcons.image, size: 18),
+                  icon: const Icon(AppIcons.image, size: 18),
                   label: const Text('Chọn ảnh'),
                   onPressed: () async {
                     Navigator.pop(ctx);

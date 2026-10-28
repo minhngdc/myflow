@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -15,6 +15,7 @@ import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'event_actions.dart';
 import 'event_editor_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Menu "+ Tạo" (V15 mục 2): Sự kiện hoặc Việc là hai kiểu dữ liệu; Nói nhanh và Chụp/Ảnh chỉ là cách nhập,
 /// luôn qua bước xem lại trước khi ghi.
@@ -40,7 +41,7 @@ Future<void> showCreateMenu(BuildContext context, WidgetRef ref, {DateTime? day}
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
               child: Text('Ảnh và giọng nói luôn vào bước xem lại, không tự ghi.',
-                  style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2)),
+                  style: GoogleFonts.quicksand(fontSize: 13, color: p.ink2)),
             ),
             Row(children: [
               Expanded(
@@ -134,9 +135,7 @@ class _CreateTile extends StatelessWidget {
               const SizedBox(height: 10),
               Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.ink)),
               const SizedBox(height: 2),
-              Text(sub,
-                  maxLines: 2,
-                  style: TextStyle(fontFamily: flowBodyFont, fontSize: 12.5, height: 1.3, color: p.strong(tone))),
+              Text(sub, maxLines: 2, style: GoogleFonts.quicksand(fontSize: 12.5, height: 1.3, color: p.strong(tone))),
             ]),
           ),
         ),
@@ -352,17 +351,17 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
               alignment: Alignment.topCenter,
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 if (!(_task && _noDue)) ...[
-                  chip(LucideIcons.calendarDays, '${weekdayName(_day)}, ${dmy(_day)}', _pickDay),
+                  chip(AppIcons.calendarDays, '${weekdayName(_day)}, ${dmy(_day)}', _pickDay),
                   if (_task)
-                    chip(LucideIcons.hourglass, 'Hạn ${hm(_at(_from))}', () => _pickTime(true))
+                    chip(AppIcons.hourglass, 'Hạn ${hm(_at(_from))}', () => _pickTime(true))
                   else ...[
-                    chip(LucideIcons.clock, 'Bắt đầu ${hm(_at(_from))}', () => _pickTime(true)),
-                    chip(LucideIcons.clockArrowDown, 'Kết thúc ${hm(_endAt)}', () => _pickTime(false)),
+                    chip(AppIcons.clock, 'Bắt đầu ${hm(_at(_from))}', () => _pickTime(true)),
+                    chip(AppIcons.clockArrowDown, 'Kết thúc ${hm(_endAt)}', () => _pickTime(false)),
                   ],
                 ],
                 if (_task)
-                  chip(_noDue ? LucideIcons.check : LucideIcons.inbox, 'Không đặt hạn',
-                      () => setState(() => _noDue = !_noDue),
+                  chip(
+                      _noDue ? AppIcons.check : AppIcons.inbox, 'Không đặt hạn', () => setState(() => _noDue = !_noDue),
                       on: _noDue),
               ]),
             ),
@@ -371,7 +370,7 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
               TextField(
                 controller: _place,
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(LucideIcons.mapPin, size: 18), hintText: 'Địa điểm hoặc link (tuỳ chọn)'),
+                    prefixIcon: Icon(AppIcons.mapPin, size: 18), hintText: 'Địa điểm hoặc link (tuỳ chọn)'),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -397,7 +396,7 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                       key: ValueKey(_error),
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(children: [
-                        Icon(LucideIcons.circleAlert, size: 16, color: p.strong(Tone.alert)),
+                        Icon(AppIcons.circleAlert, size: 16, color: p.strong(Tone.alert)),
                         const SizedBox(width: 6),
                         Expanded(
                             child: Text(_error!,

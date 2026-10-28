@@ -4,7 +4,9 @@
     <color name="myflow_widget_ink">#FFE6EBF3</color>
     <color name="myflow_widget_ink2">#FFA1ACBE</color>
     <color name="myflow_widget_ink3">#FF6F7B8F</color>
-    <color name="myflow_widget_klass">#FF2F6FEB</color>
+    <color name="myflow_widget_klass">#FF5AAEFF</color>
+    <color name="myflow_widget_klass_soft">#FF24364F</color>
+    <color name="myflow_widget_on_klass">#FF0E1726</color>
     <color name="myflow_widget_deadline">#FFF7BE80</color>
     <color name="myflow_widget_alert">#FFF8A0A0</color>
 </resources>

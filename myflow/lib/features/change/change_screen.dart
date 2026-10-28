@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -172,7 +172,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _paste,
-                icon: const Icon(LucideIcons.clipboardPaste),
+                icon: const Icon(AppIcons.clipboardPaste),
                 label: const Text('Dán từ bộ nhớ'),
               ),
             ),
@@ -180,7 +180,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
             Expanded(
               child: ToneButton(
                 label: 'Đối chiếu',
-                icon: LucideIcons.search,
+                icon: AppIcons.search,
                 onPressed: _text.text.trim().isEmpty && widget.initialText == null ? null : _analyze,
               ),
             ),
@@ -199,7 +199,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
         NoteBox.text(
           'Không thấy tin nghỉ, dời phòng, học bù hay đổi giờ trong đoạn chữ này. '
           'Nếu là lịch mới, dùng Thêm ảnh hoặc Gõ nhanh.',
-          icon: LucideIcons.info,
+          icon: AppIcons.info,
         ),
       ];
     }
@@ -221,7 +221,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
       FlowCard(
         radius: 20,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Eyebrow('Đọc lúc ${hm(_anchor)} · ${items.length} thay đổi', icon: LucideIcons.messageCircle),
+          Eyebrow('Đọc lúc ${hm(_anchor)} · ${items.length} thay đổi', icon: AppIcons.messageCircle),
           const SizedBox(height: 6),
           Text(_text.text.trim(), style: const TextStyle(fontSize: 13.5)),
         ]),
@@ -235,7 +235,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: applied ? null : () => _pickOther(data, items[i]),
-            icon: const Icon(LucideIcons.arrowUpDown, size: 18),
+            icon: const Icon(AppIcons.arrowUpDown, size: 18),
             label: Text(items[i].match == null ? 'Chọn buổi bị ảnh hưởng' : 'Không đúng môn? Chọn buổi khác'),
           ),
         ),
@@ -243,7 +243,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
       for (final c in dayConflicts)
         NoteBox.text(
           'Sau khi đổi: ${c.a.event.title} ${hm(c.a.start)} trùng ${c.b.event.title} ${hm(c.b.start)}–${hm(c.b.end)}.',
-          icon: LucideIcons.triangleAlert,
+          icon: AppIcons.triangleAlert,
           tone: Tone.alert,
           margin: const EdgeInsets.only(bottom: 10),
         ),
@@ -254,13 +254,13 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
               '${x.newLocation == null ? '' : ', ${x.newLocation}'}${x.action == 'extra' && x.newStart != null ? ', ${hm(x.newStart!)}–${hm(x.newEnd ?? x.newStart!)}' : ''})').join('\n')}'),
       const SizedBox(height: 14),
       if (applied)
-        OutlinedButton.icon(onPressed: _undo, icon: const Icon(LucideIcons.undo2), label: const Text('Hoàn tác'))
+        OutlinedButton.icon(onPressed: _undo, icon: const Icon(AppIcons.undo2), label: const Text('Hoàn tác'))
       else
         ToneButton(
           label: xs.length == items.length
               ? 'Nhận cả ${xs.length} thay đổi'
               : 'Nhận ${xs.length}/${items.length} thay đổi',
-          icon: LucideIcons.checkCheck,
+          icon: AppIcons.checkCheck,
           expand: true,
           onPressed: xs.isEmpty ? null : _apply,
         ),
@@ -295,7 +295,7 @@ class _ScoreTable extends StatelessWidget {
     final rows = item.scores.take(3).toList();
     if (rows.isEmpty) {
       return NoteBox.text('Không có buổi nào trong ±7 ngày để so.',
-          icon: LucideIcons.circleQuestionMark, tone: Tone.deadline);
+          icon: AppIcons.circleQuestionMark, tone: Tone.deadline);
     }
     TextStyle head = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.ink2);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -366,9 +366,9 @@ class _BeforeAfter extends StatelessWidget {
     final n = item.notice;
     final o = item.match;
     final (label, icon, tone) = switch (n.action) {
-      ChangeAction.cancel => ('Nghỉ', LucideIcons.calendarX, Tone.alert),
-      ChangeAction.extra => ('Học bù', LucideIcons.circlePlus, Tone.klass),
-      ChangeAction.move => (n.newLocation != null ? 'Dời phòng' : 'Đổi giờ', LucideIcons.mapPin, Tone.suggest),
+      ChangeAction.cancel => ('Nghỉ', AppIcons.calendarX, Tone.alert),
+      ChangeAction.extra => ('Học bù', AppIcons.circlePlus, Tone.klass),
+      ChangeAction.move => (n.newLocation != null ? 'Dời phòng' : 'Đổi giờ', AppIcons.mapPin, Tone.suggest),
     };
     if (o == null) {
       return FlowCard(
@@ -406,7 +406,7 @@ class _BeforeAfter extends StatelessWidget {
           Text(o.event.title, style: context.text.titleMedium),
           const SizedBox(height: 4),
           Row(children: [
-            Icon(LucideIcons.circlePlus, size: 16, color: p.strong(Tone.klass)),
+            Icon(AppIcons.circlePlus, size: 16, color: p.strong(Tone.klass)),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -417,12 +417,12 @@ class _BeforeAfter extends StatelessWidget {
           const SizedBox(height: 4),
           clash.isEmpty
               ? Row(children: [
-                  Icon(LucideIcons.circleCheck, size: 16, color: p.strong(Tone.group)),
+                  Icon(AppIcons.circleCheck, size: 16, color: p.strong(Tone.group)),
                   const SizedBox(width: 6),
                   const Muted('Không trùng lịch nào khác.', size: 12),
                 ])
               : Row(children: [
-                  Icon(LucideIcons.triangleAlert, size: 16, color: p.strong(Tone.alert)),
+                  Icon(AppIcons.triangleAlert, size: 16, color: p.strong(Tone.alert)),
                   const SizedBox(width: 6),
                   Expanded(
                       child: Text('Trùng ${clash.first.event.title} ${hm(clash.first.start)}',

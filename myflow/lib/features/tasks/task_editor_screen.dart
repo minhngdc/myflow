@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -133,7 +133,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           onTap: onTap,
           trailing: onClear == null
               ? null
-              : IconButton(tooltip: 'Bỏ', icon: const Icon(LucideIcons.x, size: 18), onPressed: onClear),
+              : IconButton(tooltip: 'Bỏ', icon: const Icon(AppIcons.x, size: 18), onPressed: onClear),
           chevron: onClear == null,
         );
     return Scaffold(
@@ -143,7 +143,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           if (_editing)
             IconButton(
               tooltip: 'Xoá việc',
-              icon: const Icon(LucideIcons.trash2),
+              icon: const Icon(AppIcons.trash2),
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 if (!await confirmDialog(context, 'Xoá “${_base.title}”?',
@@ -178,7 +178,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               ),
               ToneButton(
                 label: occ.done ? 'Chưa xong' : 'Xong',
-                icon: occ.done ? LucideIcons.rotateCcw : LucideIcons.check,
+                icon: occ.done ? AppIcons.rotateCcw : AppIcons.check,
                 tone: Tone.group,
                 small: true,
                 soft: occ.done,
@@ -202,7 +202,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         ),
         ListGroup(inset: 60, children: [
           row(
-            LucideIcons.hourglass,
+            AppIcons.hourglass,
             'Hạn (tuỳ chọn)',
             due == null ? 'Chưa có hạn · chạm để đặt' : '${weekdayName(due)} ${dmy(due)} · ${hm(due)}',
             () async {
@@ -227,7 +227,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                 ('Cuối tuần', DateTime(now.year, now.month, now.day + (7 - now.weekday), 18)),
               ])
                 ActionChip(
-                  avatar: const Icon(LucideIcons.plus, size: 15),
+                  avatar: const Icon(AppIcons.plus, size: 15),
                   label: Text(label),
                   onPressed: () => setState(() => _due = at),
                 ),
@@ -240,7 +240,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           isExpanded: true,
           decoration: InputDecoration(
               labelText: due == null ? 'Lặp lại (cần có hạn)' : 'Lặp lại',
-              prefixIcon: const Icon(LucideIcons.repeat, size: 18)),
+              prefixIcon: const Icon(AppIcons.repeat, size: 18)),
           items: [for (final r in Repeat.values) DropdownMenuItem(value: r, child: Text(repeatLabels[r]!))],
           onChanged: due == null ? null : (v) => setState(() => _repeat = v ?? Repeat.none),
         ),
@@ -253,7 +253,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         DropdownButtonFormField<int?>(
           initialValue: taskReminderChoices.containsKey(_reminder) ? _reminder : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Nhắc', prefixIcon: Icon(LucideIcons.bell, size: 18)),
+          decoration: const InputDecoration(labelText: 'Nhắc', prefixIcon: Icon(AppIcons.bell, size: 18)),
           items: [for (final e in taskReminderChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _reminder = v),
         ),
@@ -268,7 +268,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           const SizedBox(height: 14),
           ListGroup(children: [
             ListRow(
-              lead: const LeadIcon(LucideIcons.calendarClock, tone: Tone.klass, size: 36),
+              lead: const LeadIcon(AppIcons.calendarClock, tone: Tone.klass, size: 36),
               title: 'Xếp thời gian làm',
               subtitle: 'Giữ một khung giờ trên Lịch để làm việc này',
               chevron: true,
@@ -286,7 +286,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           const SectionHeader('Nguồn'),
           ListGroup(children: [
             ListRow(
-              lead: const LeadIcon(LucideIcons.image),
+              lead: const LeadIcon(AppIcons.image),
               title: 'Đọc từ ảnh hoặc tin nhắn',
               subtitle: 'Chạm để mở bản gốc có khung chữ đã đọc',
               chevron: true,
@@ -298,14 +298,14 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(children: [
-              Icon(LucideIcons.circleAlert, size: 17, color: p.strong(Tone.alert)),
+              Icon(AppIcons.circleAlert, size: 17, color: p.strong(Tone.alert)),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(_error!, style: TextStyle(color: p.strong(Tone.alert), fontWeight: FontWeight.w700))),
             ]),
           ),
         const SizedBox(height: 16),
-        ToneButton(label: _editing ? 'Lưu thay đổi' : 'Thêm việc', icon: LucideIcons.check, onPressed: _save),
+        ToneButton(label: _editing ? 'Lưu thay đổi' : 'Thêm việc', icon: AppIcons.check, onPressed: _save),
       ]),
     );
   }
