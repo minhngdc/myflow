@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút chính (Chụp): nền xanh đậm. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/myflow_widget_klass" />
+    <corners android:radius="17dp" />
+</shape>
