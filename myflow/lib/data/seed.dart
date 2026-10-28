@@ -4,6 +4,8 @@ import '../domain/ask_protocol.dart';
 import '../domain/availability_codec.dart';
 import '../domain/models.dart';
 import '../domain/period_table.dart';
+import '../domain/streaks.dart';
+import '../domain/tasks.dart';
 import 'repo.dart';
 
 /// Bảng giờ tiết mẫu kiểu UEH (thí điểm): 1–3 07:10–09:30 … 13–15 17:45–20:05.
@@ -25,8 +27,9 @@ const List<List<int>> uehPeriods = [
   [1160, 1205],
 ];
 
-/// Dữ liệu mẫu để app chạy được ngay và để demo (theo kịch bản docs/prototype).
-/// Gọi lại từ Cài đặt → Nạp lại dữ liệu mẫu.
+/// Dữ liệu mẫu trung tính để app chạy được ngay và để demo (mục 14, 19): một thời khoá biểu, lịch hẹn nha khoa
+/// trùng buổi thi, tin giao hàng, ba nhóm (bạn học, bạn cấp 3, gia đình), lịch sử buổi hẹn và khoảnh khắc.
+/// Mọi ngày giờ tính theo hôm nay để luôn còn ở phía trước. Gọi lại từ Cài đặt → Nạp lại dữ liệu mẫu.
 Future<void> seedIfNeeded(Repo repo, {bool force = false}) async {
   final s = await repo.settings();
   if (!force && s['seeded'] == '1') return;
@@ -43,7 +46,7 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   final until = wk(7 * 16, 0, 0);
 
   Future<String> weekly(EventKind kind, String title, int day, int sh, int sm, int eh, int em, String? room,
-      {bool private = false}) async {
+      {bool private = false, String? sourceId}) async {
     final id = newId();
     await repo.insertEvent(CalEvent(
       id: id,
@@ -55,26 +58,74 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
       weekly: true,
       until: until,
       isPrivate: private,
+      sourceId: sourceId,
     ));
     return id;
   }
 
   Future<String> once(EventKind kind, String title, DateTime start, DateTime end, String? room,
-      {String? teamId}) async {
+      {String? teamId, String? sourceId, bool pinned = false, bool lunar = false, String? place}) async {
     final id = newId();
-    await repo.insertEvent(
-        CalEvent(id: id, kind: kind, title: title, location: room, start: start, end: end, teamId: teamId));
+    await repo.insertEvent(CalEvent(
+      id: id,
+      kind: kind,
+      title: title,
+      location: room,
+      place: place,
+      start: start,
+      end: end,
+      teamId: teamId,
+      sourceId: sourceId,
+      pinned: pinned,
+      lunar: lunar,
+    ));
     return id;
   }
 
-  // ---- Thời khoá biểu (lặp hằng tuần, một dòng mỗi môn) ----
-  final qth = await weekly(EventKind.klass, 'Quản trị học', 0, 7, 10, 9, 30, 'B1-201');
-  await weekly(EventKind.klass, 'Tiếng Anh thương mại', 0, 12, 45, 15, 5, 'N2-105');
-  await weekly(EventKind.klass, 'Riêng tư', 0, 19, 0, 20, 0, null, private: true);
-  await weekly(EventKind.klass, 'Tài chính doanh nghiệp', 1, 9, 45, 12, 0, 'B1-305');
-  await weekly(EventKind.klass, 'Marketing căn bản', 2, 7, 10, 9, 30, 'N2-201');
-  final ktl = await weekly(EventKind.klass, 'Kinh tế lượng', 3, 12, 45, 15, 5, 'B1-305');
-  await weekly(EventKind.klass, 'Kỹ năng thuyết trình', 3, 15, 20, 17, 40, 'N2-105');
+  /// Việc cần làm mẫu (V15): hạn tuỳ chọn ([at] null là việc chưa có hạn).
+  Future<String> due(String title, DateTime? at, {String? sourceId, Repeat repeat = Repeat.none, String? notes}) async {
+    final id = newId();
+    await repo.upsertTask(TaskItem(
+        id: id, title: title, due: at, repeat: repeat, sourceId: sourceId, notes: notes, createdAt: now));
+    return id;
+  }
+
+  Future<String> textSource(String text, String docType, double conf, DateTime at) async {
+    final id = newId();
+    await repo
+        .insertSource(SourceDoc(id: id, kind: 'text', anchorAt: at, ocrText: text, docType: docType, typeConf: conf));
+    return id;
+  }
+
+  Future<void> moment(String? key, DateTime day, String emoji) => repo.upsertMoment(Moment(
+        id: newId(),
+        eventId: key,
+        day: dateOnly(day),
+        emoji: emoji,
+        createdAt: day,
+      ));
+
+  // ---- Nguồn mẫu để mở "Ảnh gốc": thời khoá biểu dựng từ khung chữ ----
+  final ttSrc = newId();
+  final ttBlocks = _timetableBlocks();
+  await repo.insertSource(SourceDoc(
+    id: ttSrc,
+    kind: 'photo',
+    anchorAt: monday.subtract(const Duration(days: 35)),
+    ocrText: ttBlocks.map((b) => b.text).join('\n'),
+    blocks: ttBlocks,
+    docType: 'timetable',
+    typeConf: 0.92,
+  ));
+
+  // ---- Thời khoá biểu (lặp hằng tuần, một dòng mỗi môn, trỏ về ảnh nguồn) ----
+  final qth = await weekly(EventKind.klass, 'Quản trị học', 0, 7, 10, 9, 30, 'B1-201', sourceId: ttSrc);
+  await weekly(EventKind.klass, 'Tiếng Anh thương mại', 0, 12, 45, 15, 5, 'N2-105', sourceId: ttSrc);
+  await weekly(EventKind.event, 'Riêng tư', 0, 19, 0, 20, 0, null, private: true);
+  await weekly(EventKind.klass, 'Tài chính doanh nghiệp', 1, 9, 45, 12, 0, 'B1-305', sourceId: ttSrc);
+  await weekly(EventKind.klass, 'Marketing căn bản', 2, 7, 10, 9, 30, 'N2-201', sourceId: ttSrc);
+  final ktl = await weekly(EventKind.klass, 'Kinh tế lượng', 3, 12, 45, 15, 5, 'B1-305', sourceId: ttSrc);
+  await weekly(EventKind.klass, 'Kỹ năng thuyết trình', 3, 15, 20, 17, 40, 'N2-105', sourceId: ttSrc);
 
   // ---- Đổi lịch KTL: buổi tới dời phòng, buổi sau nghỉ, học bù Chủ nhật ----
   var nextKtl = wk(3, 12, 45);
@@ -122,68 +173,99 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     sourceId: changeSrc,
   ));
 
-  // ---- Nhóm ----
+  // ---- Ba nhóm: bạn học, bạn cấp 3, gia đình ----
   final mkt = newId();
-  await repo.insertTeam(mkt, 'Nhóm Marketing');
-  final klassTeam = newId();
-  await repo.insertTeam(klassTeam, 'Lớp Kinh tế lượng', kind: 'class');
-  final cafe = newId();
-  await repo.insertTeam(cafe, 'Quán Mây · CN Q3', kind: 'work');
+  await repo.insertTeam(mkt, 'Nhóm Marketing', createdAt: DateTime(now.year, now.month - 2, 3));
   final friends = newId();
-  await repo.insertTeam(friends, 'Hội bạn cấp 3');
+  await repo.insertTeam(friends, 'Hội bạn cấp 3', role: 'member', createdAt: DateTime(now.year, now.month - 8, 1));
+  final family = newId();
+  await repo.insertTeam(family, 'Gia đình',
+      kind: 'family', role: 'member', createdAt: DateTime(now.year, now.month - 8, 1));
 
-  // ---- Thi, ca làm, buổi hẹn (tính theo hôm nay để luôn còn ở phía trước) ----
-  await once(EventKind.exam, 'Thi giữa kỳ Kinh tế lượng', td(2, 8, 0), td(2, 9, 30), 'A.116');
-  await once(EventKind.shift, 'Ca sáng', td(2, 7, 0), td(2, 11, 0), 'Quán Mây');
-  await once(EventKind.shift, 'Ca tối', td(3, 18, 0), td(3, 22, 0), 'Quán Mây');
+  // ---- Thi và lịch hẹn nha khoa trùng giờ (D2), tính theo hôm nay ----
+  final examDay = td(2, 0, 0);
+  final examSrc0 = await textSource(
+      'LỊCH THI GIỮA KỲ · Kinh tế lượng · ${weekdayName(examDay)} ${dmy(examDay)} · 08h00 · Phòng A.116 · SBD 024',
+      'exam',
+      0.88,
+      now.subtract(const Duration(days: 6)));
+  await once(EventKind.exam, 'Thi giữa kỳ Kinh tế lượng', td(2, 8, 0), td(2, 9, 30), 'A.116', sourceId: examSrc0);
+  final dentalSrc = await textSource(
+      'Nha khoa Việt xác nhận lịch hẹn: ${weekdayName(examDay)} ${dm(examDay)}, 7h30 - 9h00. Vui lòng đến trước 10 phút.',
+      'event',
+      0.84,
+      now.subtract(const Duration(days: 1)));
+  await once(EventKind.event, 'Khám răng', td(2, 7, 30), td(2, 9, 0), 'Nha khoa Việt', sourceId: dentalSrc);
+
+  // ---- Ảnh và tin trong đời sống (V2): giao hàng, vé, sinh nhật ----
+  final shipSrc = await textSource('Shopee: Đơn hàng 2410XK của bạn dự kiến giao hôm nay, 15:30 - 17:30.', 'event',
+      0.86, now.subtract(const Duration(hours: 3)));
+  await once(EventKind.event, 'Đơn Shopee giao hàng', td(0, 15, 30), td(0, 17, 30), null, sourceId: shipSrc);
+  final ticketSrc = await textSource(
+      'CGV · Vé xem phim · ${weekdayName(td(3, 0, 0))} ${dm(td(3, 0, 0))} · Suất 19:45 · Rạp 5 · Ghế F7, F8',
+      'event',
+      0.9,
+      now.subtract(const Duration(days: 2)));
+  await once(EventKind.event, 'Xem phim với Vy', td(3, 19, 45), td(3, 21, 50), 'CGV Vincom', sourceId: ticketSrc);
+  await once(EventKind.event, 'Sinh nhật Hằng', td(6, 18, 0), td(6, 21, 0), 'Nhà hàng Ngon', pinned: true);
+  // Vé xe đi Đà Lạt trong 7 ngày tới: tuần dày thì nhân vật "chiến và mơ" về đồi thông (N8).
+  final busSrc = await textSource(
+      'Phương Trang · Vé xe khách · TP.HCM → Đà Lạt · Khởi hành 22:00 ${dmy(td(7, 0, 0))} · Ghế B12 · Bến xe Miền Đông mới',
+      'ticket',
+      0.9,
+      now.subtract(const Duration(days: 1)));
+  await once(EventKind.trip, 'Đi Đà Lạt', td(7, 22, 0), td(8, 5, 30), 'Bến xe Miền Đông mới',
+      sourceId: busSrc, pinned: true, place: 'Đà Lạt');
+
+  // ---- Hạn nộp: một mốc trên lịch, không chiếm giờ ----
+  await due('Bài tập KTL chương 4', td(3, 23, 59));
+  await due('Essay Tiếng Anh thương mại', td(6, 23, 59));
+  await due('Nộp minh chứng hoạt động', td(0, 17, 0));
+  await due('Báo cáo nhóm Marketing (bản nháp)', td(1, 23, 59));
+  await due('Gửi kế hoạch tuần', td(-1, 17, 0));
+  await due('Thanh toán tiền điện', td(4, 20, 0), repeat: Repeat.monthly);
+  await due('Chuẩn bị đồ cho chuyến đi', td(5, 18, 0));
+  // Việc chưa có hạn (V15 mục 4.2): vẫn hiện ở tab Việc, không lên Lịch.
+  await due('Mua quà sinh nhật mẹ', null, notes: 'Mẹ thích khăn lụa, màu xanh nhạt');
+  await due('Đọc xong “Atomic Habits”', null);
+  await due('Gọi điện hỏi thăm ông bà', null);
+
+  // ---- Buổi hẹn nhóm: sắp tới và đã qua (cho streak Hội gặp đều, nhắc rủ, tường ảnh) ----
   await once(EventKind.meeting, 'Họp nhóm Marketing', td(1, 19, 30), td(1, 21, 0), 'Google Meet', teamId: mkt);
   await once(EventKind.meeting, 'Chốt slide Marketing', td(5, 15, 20), td(5, 17, 0), 'Thư viện cơ sở B', teamId: mkt);
-  await once(EventKind.shift, 'Ca chiều', td(5, 14, 0), td(5, 18, 0), 'Quán Mây');
-
-  // ---- Việc ----
-  final tasks = [
-    TaskItem(id: newId(), title: 'Nộp minh chứng hoạt động', due: td(-1, 17, 0), estimateMin: 15, priority: 3),
-    TaskItem(id: newId(), title: 'Ôn thi giữa kỳ Kinh tế lượng', due: td(2, 8, 0), estimateMin: 240, priority: 3),
-    TaskItem(id: newId(), title: 'Bài tập KTL chương 4', due: td(3, 23, 59), estimateMin: 180, priority: 2),
-    TaskItem(id: newId(), title: 'Đọc chương 5 Quản trị học', due: td(4, 7, 10), estimateMin: 60, priority: 1),
-    TaskItem(id: newId(), title: 'Essay Tiếng Anh thương mại', due: td(6, 23, 59), estimateMin: 150, priority: 2),
-  ];
-  for (final t in tasks) {
-    await repo.upsertTask(t);
+  await once(EventKind.event, 'Hẹn sửa laptop', td(5, 16, 0), td(5, 17, 0), 'Trung tâm bảo hành');
+  Future<void> pastMeet(String team, String title, DateTime start, int minutes, String? where, String emoji) async {
+    final id = await once(EventKind.meeting, title, start, start.add(Duration(minutes: minutes)), where, teamId: team);
+    await moment('$id|${start.millisecondsSinceEpoch}', start, emoji);
   }
 
-  // ---- Dự án nhóm: hạn nội bộ tính lùi từ hạn chính ----
-  final projectId = newId();
-  final projectDue = td(10, 23, 59);
-  await repo.upsertProject(Project(
-    id: projectId,
-    title: 'Kế hoạch ra mắt sản phẩm',
-    teamId: mkt,
-    due: projectDue,
-    course: 'Marketing căn bản',
-    createdAt: now.subtract(const Duration(days: 10)),
-  ));
-  Future<void> sub(String title, String? who, int offset, int est, {bool done = false}) => repo.upsertTask(TaskItem(
-        id: newId(),
-        title: title,
-        due: addDays(projectDue, -offset),
-        estimateMin: est,
-        priority: 2,
-        done: done,
-        teamId: mkt,
-        projectId: projectId,
-        assignee: who,
-        offsetDays: offset,
-      ));
-  await sub('Nháp slide phần 2–3', null, 9, 120);
-  await sub('Khảo sát 30 khách hàng', 'Lan', 7, 180, done: true);
-  await sub('Phân tích và nội dung', 'Huy, Thảo', 4, 240);
-  await sub('Ghép bài và tập thuyết trình', 'Cả nhóm', 2, 120);
+  await pastMeet(mkt, 'Họp khởi động dự án', DateTime(now.year, now.month - 2, 10, 19, 30), 90, 'Google Meet', '🤩');
+  await pastMeet(mkt, 'Làm khảo sát cùng nhau', DateTime(now.year, now.month - 1, 12, 14, 0), 120, 'Thư viện', '😄');
+  final thisMonth = today.day - 6;
+  if (thisMonth >= 1) {
+    await pastMeet(
+        mkt, 'Họp nhóm Marketing', DateTime(now.year, now.month, thisMonth, 19, 30), 90, 'Cà phê Cộng', '😌');
+  }
+  await pastMeet(friends, 'Cà phê họp lớp', td(-47, 18, 0), 150, 'Quán quen gần trường', '🥰');
+  await pastMeet(friends, 'Đi Vũng Tàu', td(-110, 7, 0), 600, 'Vũng Tàu', '😂');
+  await pastMeet(family, 'Ăn tối cả nhà', td(-9, 18, 30), 120, 'Nhà', '🥰');
+  await pastMeet(family, 'Đi chợ hoa', td(-40, 8, 0), 120, 'Chợ hoa', '😄');
+  // Buổi vừa qua chưa có khoảnh khắc → app hỏi "Hôm đó thế nào?" (N3).
+  await once(EventKind.event, 'Cà phê với Vy', td(-1, 18, 0), td(-1, 19, 30), 'Cộng Cà Phê');
+  await moment(null, td(-3, 12, 0), '😴');
+  await moment(null, td(-13, 12, 0), '🤩');
+
+  // ---- Lặp hằng năm theo âm lịch (N7) ----
+  await once(EventKind.event, 'Giỗ ông nội', td(38, 17, 0), td(38, 20, 0), 'Nhà nội', teamId: family, lunar: true);
 
   // ---- Thành viên mẫu có mã lịch tuần này (demo bản đồ giờ rảnh, Hỏi giờ, đổi ca) ----
   List<TimeRange> pattern(List<List<int>> spans) =>
       spans.map((p) => TimeRange(wk(p[0], p[1], 0), wk(p[0], p[2], 0))).toList();
   Future<void> member(String team, String name, String level, List<List<int>> busy) async {
+    if (level == 'answer') {
+      await repo.upsertMember(Member(id: newId(), teamId: team, name: name));
+      return;
+    }
     final blur = level == 'blur2' ? 2 : (level == 'blur1' ? 1 : 0);
     final code = AvailabilityCodec.encode(
       AvailabilityCodec.busyBits(pattern(busy), monday, blurHours: blur),
@@ -205,7 +287,7 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     [5, 8, 12],
     [6, 9, 11]
   ]);
-  await member(mkt, 'Thảo', 'blur1', [
+  await member(mkt, 'Thảo', 'blur2', [
     [0, 18, 22],
     [1, 18, 22],
     [2, 13, 16],
@@ -216,30 +298,6 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     [3, 7, 11],
     [4, 18, 21],
     [6, 14, 18]
-  ]);
-  await member(cafe, 'Lan', 'busy', [
-    [0, 7, 12],
-    [2, 7, 12],
-    [4, 13, 17]
-  ]);
-  await member(cafe, 'Đức', 'busy', [
-    [1, 7, 11],
-    [3, 13, 17],
-    [6, 13, 17]
-  ]);
-  await member(cafe, 'An', 'busy', [
-    [0, 7, 11],
-    [1, 7, 11],
-    [3, 13, 17],
-    [4, 18, 22],
-    [5, 7, 12]
-  ]);
-  await member(cafe, 'Bình', 'busy', [
-    [0, 18, 22],
-    [2, 7, 11],
-    [3, 7, 11],
-    [5, 7, 11],
-    [6, 13, 17]
   ]);
   await member(friends, 'Ngọc', 'blur2', [
     [0, 8, 17],
@@ -264,6 +322,16 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     [5, 9, 12]
   ]);
 
+  await member(family, 'Mẹ', 'answer', const []);
+  await member(family, 'Ba', 'answer', const []);
+  await member(family, 'Na', 'blur2', [
+    [0, 7, 17],
+    [1, 7, 17],
+    [2, 7, 17],
+    [3, 7, 17],
+    [4, 7, 17],
+  ]);
+
   // Mã lịch mình đã phát cho Nhóm Marketing (thu hồi được trong Cài đặt).
   await repo.issueCode(
     AvailabilityCodec.encode(List<bool>.filled(WeekAvailability.totalSlots, false), monday, level: 3),
@@ -285,24 +353,14 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
     expires: now.add(const Duration(hours: 22)),
   );
 
-  // ---- Nguồn mẫu để mở "Ảnh gốc": thời khoá biểu và bảng ca dựng từ khung chữ ----
-  final ttSrc = newId();
-  final ttBlocks = _timetableBlocks();
-  await repo.insertSource(SourceDoc(
-    id: ttSrc,
-    kind: 'photo',
-    anchorAt: monday.subtract(const Duration(days: 35)),
-    ocrText: ttBlocks.map((b) => b.text).join('\n'),
-    blocks: ttBlocks,
-    docType: 'timetable',
-    typeConf: 0.92,
-  ));
+  // ---- Ảnh bảng ca (V1): chạm vào tên mình để lấy đúng hàng; ca sáng trùng giờ thi (D2) ----
   final myName = (settings['my_name'] ?? '').isEmpty ? 'Minh' : settings['my_name']!;
-  final shiftBlocks = _shiftBlocks(myName, monday);
+  final shiftMonday = startOfWeek(examDay);
+  final shiftBlocks = _shiftBlocks(myName, shiftMonday, examDay.weekday - 1);
   await repo.insertSource(SourceDoc(
     id: newId(),
     kind: 'photo',
-    anchorAt: monday,
+    anchorAt: shiftMonday,
     ocrText: shiftBlocks.map((b) => b.text).join('\n'),
     blocks: shiftBlocks,
     docType: 'shift',
@@ -349,11 +407,14 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
   ));
   await pending(
       msgSrc,
-      'task',
+      'event',
       {
+        'kind': EventKind.deadline.name,
         'title': 'Bài tập nhóm Tài chính doanh nghiệp',
-        'due': td(5, 23, 59).millisecondsSinceEpoch,
-        'estimate': 120,
+        'location': null,
+        'start': td(5, 23, 59).millisecondsSinceEpoch,
+        'end': td(5, 23, 59).millisecondsSinceEpoch,
+        'weekly': false,
         'quote': 'nộp … trước 23h59 thứ 6',
       },
       0.76,
@@ -432,11 +493,24 @@ Future<void> _writeSeedData(Repo repo, Map<String, String> settings) async {
       0.9,
       docType: 'change');
 
+  // ---- Streak mẫu: Hộp duyệt sạch 3 tuần, kỷ lục 5; Nhóm Marketing gặp đều ----
+  final since = addDays(monday, -7 * 10);
+  final clean = <String>[];
+  for (var w = -10; w <= -1; w++) {
+    if (w == -5 || w == -4) continue; // hai tuần bận: lần nghỉ miễn đứt dùng một tuần, tuần sau đứt chuỗi
+    for (var d = 0; d < 6; d++) {
+      clean.add(Streak.dayKey(addDays(monday, 7 * w + d)));
+    }
+  }
+  for (var d = 0; d < today.weekday - 1 && d < 3; d++) {
+    clean.add(Streak.dayKey(addDays(monday, d)));
+  }
+  await repo.setSetting('streak_since', since.toIso8601String());
+  await repo.setSetting('inbox_days', clean.join(','));
+  await repo.setSetting('best_inbox', '5');
+
   await repo.setSetting('seeded', '1');
-  await repo.setSetting('k', '1.2');
   await repo.setSetting('periods', const PeriodTable(uehPeriods).encode());
-  await repo.setSetting('campuses', 'B1:B,B2:B,N1:N,N2:N,A.:A');
-  await repo.setSetting('travel', 'B|N:35,A|B:15,A|N:40');
   await repo.setSetting('shift_codes', 'S=07:00-11:00,C=13:00-17:00,T=18:00-22:00');
   await repo.setSetting('inbox_invites', AskProtocol.encodeInvite(invite));
   await repo.setSetting('inbox_from', 'Lan');
@@ -470,15 +544,18 @@ List<OcrBlock> _timetableBlocks() {
   ];
 }
 
-/// Khung chữ một ảnh bảng ca tuần này của quán; hàng có tên [me] là của mình.
-List<OcrBlock> _shiftBlocks(String me, DateTime monday) {
+/// Khung chữ một ảnh bảng ca tuần [monday] của quán; hàng có tên [me] là của mình, ca sáng rơi vào [clashDay].
+List<OcrBlock> _shiftBlocks(String me, DateTime monday, int clashDay) {
   OcrBlock b(String t, double x, double y, [double w = 30]) => OcrBlock(t, x, y, x + w, y + 20);
   const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   double col(int i) => 130.0 + i * 64;
   final rows = <String, List<String>>{
     'An': ['S', 'S', '–', 'C', 'T', '–', '–'],
     'Bình': ['T', '–', 'S', 'S', '–', 'C', 'C'],
-    me: ['–', 'T', 'T', '–', '–', 'S', 'C'],
+    me: [
+      for (var i = 0; i < 7; i++)
+        i == clashDay ? 'S' : (i == (clashDay + 2) % 7 ? 'C' : (i == (clashDay + 5) % 7 ? 'T' : '–'))
+    ],
     'Lan': ['C', 'C', '–', 'T', 'S', '–', 'S'],
     'Đức': ['–', 'S', 'C', '–', 'T', 'T', '–'],
     'Huy': ['T', '–', '–', 'S', 'C', 'C', 'T'],

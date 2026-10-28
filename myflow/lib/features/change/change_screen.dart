@@ -213,8 +213,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
           if (it.notice.newStart != null) dateOnly(it.notice.newStart!)
         ]
     };
-    final detector = ConflictDetector(campusByPrefix: data.campusPrefixes, travelMin: data.travelTimes);
-    final dayConflicts = detector.find(after.where((o) => affectedDays.contains(dateOnly(o.start))).toList());
+    final dayConflicts = ConflictDetector().find(after.where((o) => affectedDays.contains(dateOnly(o.start))).toList());
     final applied = _appliedIds != null;
 
     return [
@@ -241,21 +240,7 @@ class _ChangeScreenState extends ConsumerState<ChangeScreen> {
           ),
         ),
       ],
-      for (final c in dayConflicts.where((c) => c.reason == 'travel'))
-        FlowCard(
-          tone: Tone.deadline,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Kịp di chuyển · B4', icon: LucideIcons.footprints, tone: Tone.deadline),
-            const SizedBox(height: 6),
-            Text(
-                '${c.a.event.title} kết thúc ${hm(c.a.end)} ở ${c.a.location}. ${c.b.event.title} bắt đầu ${hm(c.b.start)} ở ${c.b.location}.',
-                style: const TextStyle(fontSize: 13)),
-            const SizedBox(height: 8),
-            CodeBox('${hm(c.b.start)} − ${hm(c.a.end)} = ${c.b.start.difference(c.a.end).inMinutes} phút  <  '
-                'T ${c.needMin} + đệm 10 = ${(c.needMin ?? 0) + 10} phút'),
-          ]),
-        ),
-      for (final c in dayConflicts.where((c) => c.reason == 'overlap'))
+      for (final c in dayConflicts)
         NoteBox.text(
           'Sau khi đổi: ${c.a.event.title} ${hm(c.a.start)} trùng ${c.b.event.title} ${hm(c.b.start)}–${hm(c.b.end)}.',
           icon: AppIcons.triangleAlert,
@@ -309,12 +294,8 @@ class _ScoreTable extends StatelessWidget {
     String f(double v) => v.toStringAsFixed(v == 0 || v == 1 ? 0 : 2).replaceAll('.', ',');
     final rows = item.scores.take(3).toList();
     if (rows.isEmpty) {
-<<<<<<< Updated upstream
-      return NoteBox.text('Không có buổi nào trong ±7 ngày để so.', icon: LucideIcons.circleQuestionMark, tone: Tone.deadline);
-=======
       return NoteBox.text('Không có buổi nào trong ±7 ngày để so.',
           icon: AppIcons.circleQuestionMark, tone: Tone.deadline);
->>>>>>> Stashed changes
     }
     TextStyle head = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.ink2);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -385,19 +366,9 @@ class _BeforeAfter extends StatelessWidget {
     final n = item.notice;
     final o = item.match;
     final (label, icon, tone) = switch (n.action) {
-<<<<<<< Updated upstream
-      ChangeAction.cancel => ('Nghỉ', LucideIcons.calendarX, Tone.alert),
-      ChangeAction.extra => ('Học bù', LucideIcons.circlePlus, Tone.klass),
-      ChangeAction.move => (
-          n.newLocation != null ? 'Dời phòng' : 'Đổi giờ',
-          LucideIcons.mapPin,
-          Tone.suggest
-        ),
-=======
       ChangeAction.cancel => ('Nghỉ', AppIcons.calendarX, Tone.alert),
       ChangeAction.extra => ('Học bù', AppIcons.circlePlus, Tone.klass),
       ChangeAction.move => (n.newLocation != null ? 'Dời phòng' : 'Đổi giờ', AppIcons.mapPin, Tone.suggest),
->>>>>>> Stashed changes
     };
     if (o == null) {
       return FlowCard(

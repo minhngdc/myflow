@@ -1,40 +1,62 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
-<<<<<<< Updated upstream
-=======
 import '../widgets/mascot.dart';
 import 'package:google_fonts/google_fonts.dart';
->>>>>>> Stashed changes
 
-/// Màn chào: logo, khẩu hiệu và các mảng màu thương hiệu ở góc.
-class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key});
+/// Màn chào. Nối tiếp màn chờ gốc của Android (cùng nền Ice Blue và cùng hình logo ở giữa) nên không bị nháy:
+/// logo nhún và toả hai vòng sóng → chữ MyFlow trượt lên → bốn nhân vật N8 bật lên thành vòng cung rồi lơ lửng
+/// → khẩu hiệu → chấm chờ. Gọi [onDone] khi phần chính chạy xong (khoảng 1,8 giây); nếu dữ liệu chưa nạp xong,
+/// màn giữ khung cuối và chấm chờ tiếp tục nhảy. Máy bật giảm chuyển động thì hiện ngay khung cuối.
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key, this.onDone});
+  final VoidCallback? onDone;
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  /// Nhịp lặp nhẹ: nhân vật lơ lửng, vệt màu trôi, chấm chờ.
+  late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) widget.onDone?.call();
+      });
+    } else {
+      _loop.repeat();
+      _c.forward().whenComplete(() => widget.onDone?.call());
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _loop.dispose();
+    super.dispose();
+  }
+
+  double _iv(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
+      curve.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final p = context.flow;
+    final dark = p.isDark;
     return Scaffold(
-<<<<<<< Updated upstream
-      body: Stack(
-        children: [
-          Positioned(top: -70, right: -60, child: _Blob(190, Brand.blue.withValues(alpha: dark ? 0.35 : 0.22))),
-          Positioned(top: 40, right: 30, child: _Blob(70, Brand.yellow.withValues(alpha: dark ? 0.55 : 0.85))),
-          Positioned(bottom: 90, left: -70, child: _Blob(190, Brand.blue.withValues(alpha: dark ? 0.35 : 0.22))),
-          Positioned(bottom: -50, right: -30, child: _Blob(190, Brand.yellow.withValues(alpha: dark ? 0.55 : 0.85))),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset('assets/images/logo.png', width: 220, semanticLabel: 'MyFlow'),
-                const SizedBox(height: 12),
-                Text('Organize your life, your way.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Brand.slate)),
-              ],
-            ),
-          ),
-        ],
-=======
       backgroundColor: p.paper,
       body: AnimatedBuilder(
         animation: Listenable.merge([_c, _loop]),
@@ -160,18 +182,31 @@ class SplashScreen extends StatelessWidget {
             ),
           ]);
         },
->>>>>>> Stashed changes
       ),
     );
   }
 }
 
-class _Blob extends StatelessWidget {
-  const _Blob(this.size, this.color);
-  final double size;
+/// Một vệt sáng tròn loang mềm (dải màu toả tròn, không viền).
+class _Glow extends StatelessWidget {
+  const _Glow({required this.center, required this.radius, required this.color});
+  final Offset center;
+  final double radius;
   final Color color;
 
   @override
-  Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  Widget build(BuildContext context) => Positioned(
+        left: center.dx - radius,
+        top: center.dy - radius,
+        width: radius * 2,
+        height: radius * 2,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+            ),
+          ),
+        ),
+      );
 }

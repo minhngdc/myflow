@@ -11,7 +11,6 @@ void main() {
   testWidgets('MyFlow app builds', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: MyFlowApp()));
     await tester.pump(const Duration(seconds: 2)); // qua màn chào
-    await tester.pumpAndSettle();
 
     expect(find.byType(MaterialApp), findsOneWidget);
   });
@@ -25,7 +24,6 @@ void main() {
     final data = AppData(
       events: [],
       exceptions: [],
-      tasks: [],
       pending: [],
       teams: [],
       settings: {},
@@ -67,7 +65,11 @@ void main() {
     await tester.tap(find.text('Select calendar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Không có lịch'), findsOneWidget);
+    expect(find.text('Tuần'), findsWidgets);
+    await tester.tap(find.text('Tháng'));
+    // Avatar "thở nhẹ" lặp liên tục (V14 mục 9.1) nên không chờ settle.
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('chưa có khoảnh khắc'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

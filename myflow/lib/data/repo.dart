@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/models.dart';
+import '../domain/tasks.dart';
 import 'app_data.dart';
 import 'db.dart';
 
@@ -22,21 +23,20 @@ class Repo {
   Future<AppData> loadAll() async {
     final events = (await _db.query('events')).map((m) => CalEvent.fromMap(m)).toList();
     final exceptions = (await _db.query('event_exceptions')).map((m) => EventException.fromMap(m)).toList();
-    final tasks =
-        (await _db.query('tasks', orderBy: 'due_at IS NULL, due_at')).map((m) => TaskItem.fromMap(m)).toList();
     final pending =
         (await _db.query('extractions', where: 'state = ?', whereArgs: ['pending'], orderBy: 'confidence ASC'))
             .map((m) => Extraction.fromMap(m))
             .toList();
-    final projects = (await _db.query('projects', orderBy: 'due_at')).map((m) => Project.fromMap(m)).toList();
+    final moments = (await _db.query('moments', orderBy: 'day')).map((m) => Moment.fromMap(m)).toList();
+    final tasks = (await _db.query('tasks', orderBy: 'due_at')).map((m) => TaskItem.fromMap(m)).toList();
     return AppData(
+      tasks: tasks,
       events: events,
       exceptions: exceptions,
-      tasks: tasks,
       pending: pending,
       teams: await loadTeams(),
       settings: await settings(),
-      projects: projects,
+      moments: moments,
     );
   }
 
@@ -53,6 +53,7 @@ class Repo {
         kind: t['kind'] as String? ?? 'group',
         members: memberRows.where((m) => m['team_id'] == id).map((m) => Member.fromMap(m)).toList(),
         asks: askRows.where((a) => a['team_id'] == id).map((a) => AskRecord.fromMap(a)).toList(),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(t['created_at'] as int),
       );
     }).toList();
   }
@@ -64,13 +65,33 @@ class Repo {
     await _db.delete('event_exceptions', where: 'event_id = ?', whereArgs: [id]);
   }
 
+  /// Ảnh chụp một sự kiện kèm mọi ngoại lệ, để Hoàn tác đưa về đúng trạng thái trước khi sửa hoặc xoá.
+  Future<EventSnapshot?> snapshotEvent(String id) async {
+    final rows = await _db.query('events', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    final xs = await _db.query('event_exceptions', where: 'event_id = ?', whereArgs: [id]);
+    return EventSnapshot(CalEvent.fromMap(rows.first), xs.map((m) => EventException.fromMap(m)).toList());
+  }
+
+  Future<void> restoreEvent(EventSnapshot snap) async {
+    await deleteEvent(snap.event.id);
+    await insertEvent(snap.event);
+    for (final x in snap.exceptions) {
+      await insertException(x);
+    }
+  }
+
+  // ---- Việc cần làm ----
+  Future<void> upsertTask(TaskItem t) => _db.insert('tasks', t.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteTask(String id) => _db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+
   Future<void> insertException(EventException x) =>
       _db.insert('event_exceptions', x.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   Future<void> deleteException(String id) => _db.delete('event_exceptions', where: 'id = ?', whereArgs: [id]);
 
-  // ---- Việc ----
-  Future<void> upsertTask(TaskItem t) => _db.insert('tasks', t.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
-  Future<void> deleteTask(String id) => _db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+  // ---- Khoảnh khắc ----
+  Future<void> upsertMoment(Moment m) => _db.insert('moments', m.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> deleteMoment(String id) => _db.delete('moments', where: 'id = ?', whereArgs: [id]);
 
   // ---- Nguồn và mục trích được ----
   Future<void> insertSource(SourceDoc s) =>
@@ -97,9 +118,17 @@ class Repo {
       _db.update('extractions', {'state': state}, where: 'id = ?', whereArgs: [id]);
 
   // ---- Nhóm ----
-  Future<void> insertTeam(String id, String name, {String role = 'organizer', String kind = 'group'}) => _db.insert(
+  Future<void> insertTeam(String id, String name,
+          {String role = 'organizer', String kind = 'group', DateTime? createdAt}) =>
+      _db.insert(
         'teams',
-        {'id': id, 'name': name, 'my_role': role, 'kind': kind, 'created_at': DateTime.now().millisecondsSinceEpoch},
+        {
+          'id': id,
+          'name': name,
+          'my_role': role,
+          'kind': kind,
+          'created_at': (createdAt ?? DateTime.now()).millisecondsSinceEpoch
+        },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
@@ -115,37 +144,6 @@ class Repo {
     await _db.delete('asks', where: 'team_id = ?', whereArgs: [id]);
     await _db.delete('teams', where: 'id = ?', whereArgs: [id]);
   }
-
-  // ---- Dự án nhóm ----
-  Future<void> upsertProject(Project p) =>
-      _db.insert('projects', p.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
-
-  Future<void> deleteProject(String id) async {
-    await _db.delete('tasks', where: 'project_id = ?', whereArgs: [id]);
-    await _db.delete('projects', where: 'id = ?', whereArgs: [id]);
-  }
-
-  // ---- Nhờ đổi ca ----
-  Future<void> insertSwapRequest({
-    required String id,
-    required String teamId,
-    required String title,
-    required DateTime start,
-    required DateTime end,
-    required String askId,
-  }) =>
-      _db.insert(
-          'swap_requests',
-          {
-            'id': id,
-            'team_id': teamId,
-            'title': title,
-            'ask_id': askId,
-            'start_at': start.millisecondsSinceEpoch,
-            'end_at': end.millisecondsSinceEpoch,
-            'created_at': DateTime.now().millisecondsSinceEpoch,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<List<IssuedCode>> issuedCodes() async =>
       (await _db.query('issued_codes', orderBy: 'created_at DESC')).map((m) => IssuedCode.fromMap(m)).toList();
@@ -218,10 +216,40 @@ class Repo {
 
   Future<void> deleteExtraction(String id) => _db.delete('extractions', where: 'id = ?', whereArgs: [id]);
 
+  /// Nhãn tự báo "tuần này đúng là vậy không?" (10K2, quy tắc 6). Mỗi tuần giữ lần sửa cuối; chỉ trên máy,
+  /// dùng để chỉnh ngưỡng riêng và đo độ khớp Cohen's κ trong pilot (RQ3).
+  Future<void> upsertWeekLabel({
+    required String week,
+    required String appState,
+    required String userLabel,
+    required double thetaBefore,
+    required double thetaAfter,
+  }) =>
+      _db.insert(
+          'week_labels',
+          {
+            'week': week,
+            'app_state': appState,
+            'user_label': userLabel,
+            'theta_before': thetaBefore,
+            'theta_after': thetaAfter,
+            'created_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<List<Map<String, Object?>>> weekLabels() => _db.query('week_labels', orderBy: 'week');
+
   Future<void> clearAll({bool keepSettings = true}) async {
     for (final t in AppDb.tables) {
       if (keepSettings && t == 'settings') continue;
       await _db.delete(t);
     }
   }
+}
+
+/// Sự kiện và ngoại lệ của nó tại một thời điểm.
+class EventSnapshot {
+  const EventSnapshot(this.event, this.exceptions);
+  final CalEvent event;
+  final List<EventException> exceptions;
 }

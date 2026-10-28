@@ -1,7 +1,9 @@
 // Mô hình dữ liệu dùng chung cho domain và data. Dart thuần, không phụ thuộc Flutter.
 import 'dart:convert';
 
-enum EventKind { klass, exam, shift, event, meeting }
+/// Loại mục trên lịch. [deadline] là một mốc hạn (giờ bắt đầu = giờ kết thúc), không chiếm giờ bận.
+/// [trip] là chuyến đi từ vé có điểm đến (V2): điểm đến chọn nền khung cảnh tuần (N8).
+enum EventKind { klass, exam, shift, event, meeting, deadline, trip }
 
 EventKind eventKindFrom(String? s) => EventKind.values.firstWhere((k) => k.name == s, orElse: () => EventKind.event);
 
@@ -14,9 +16,13 @@ String eventKindLabel(EventKind k) {
     case EventKind.shift:
       return 'Ca làm';
     case EventKind.meeting:
-      return 'Hẹn nhóm';
+      return 'Buổi hẹn';
     case EventKind.event:
       return 'Sự kiện';
+    case EventKind.deadline:
+      return 'Hạn nộp';
+    case EventKind.trip:
+      return 'Chuyến đi';
   }
 }
 
@@ -53,6 +59,19 @@ class OcrBlock {
   }
 }
 
+/// Quy tắc lặp của sự kiện và việc (lưu một dòng gốc, mở rộng khi hiển thị; không nhân ra hàng trăm dòng).
+enum Repeat { none, daily, weekly, monthly, yearly }
+
+Repeat repeatFrom(String? s) => Repeat.values.firstWhere((r) => r.name == s, orElse: () => Repeat.none);
+
+const Map<Repeat, String> repeatLabels = {
+  Repeat.none: 'Không lặp',
+  Repeat.daily: 'Hằng ngày',
+  Repeat.weekly: 'Hằng tuần',
+  Repeat.monthly: 'Hằng tháng',
+  Repeat.yearly: 'Hằng năm',
+};
+
 class CalEvent {
   const CalEvent({
     required this.id,
@@ -61,12 +80,19 @@ class CalEvent {
     this.location,
     required this.start,
     required this.end,
-    this.weekly = false,
+    bool weekly = false,
+    Repeat? repeat,
     this.until,
     this.sourceId,
     this.teamId,
     this.isPrivate = false,
-  });
+    this.lunar = false,
+    this.pinned = false,
+    this.place,
+    this.notes,
+    this.allDay = false,
+    this.reminderMin,
+  }) : repeat = repeat ?? (weekly ? Repeat.weekly : Repeat.none);
 
   final String id;
   final EventKind kind;
@@ -74,11 +100,76 @@ class CalEvent {
   final String? location;
   final DateTime start;
   final DateTime end;
-  final bool weekly;
+  final Repeat repeat;
   final DateTime? until;
   final String? sourceId;
   final String? teamId;
   final bool isPrivate;
+
+  /// Lặp hằng năm theo âm lịch (giỗ, sinh nhật âm): ngày âm lấy từ [start].
+  final bool lunar;
+
+  /// Cờ "Ghim đếm ngược" (V14 mục 21): hiện số ngày còn lại ở Hôm nay, Chi tiết và Túi sự kiện.
+  final bool pinned;
+
+  /// Điểm đến của chuyến đi (Đà Lạt, Vũng Tàu…), chỉ có với [EventKind.trip].
+  final String? place;
+
+  final String? notes;
+  final bool allDay;
+
+  /// Nhắc trước bao nhiêu phút; null là theo mặc định của loại lịch, âm là không nhắc.
+  final int? reminderMin;
+
+  bool get weekly => repeat == Repeat.weekly;
+
+  /// Có lặp (theo quy tắc hoặc âm lịch): sửa và xoá phải hỏi phạm vi.
+  bool get recurring => repeat != Repeat.none || lunar;
+
+  bool get isDeadline => kind == EventKind.deadline;
+
+  /// Có chiếm giờ bận không (dùng cho báo trùng, Hỏi giờ, tuần nhẹ hay nặng). Hạn nộp chỉ là một mốc.
+  bool get blocksTime => kind != EventKind.deadline;
+
+  CalEvent copyWith({
+    String? id,
+    EventKind? kind,
+    String? title,
+    String? location,
+    DateTime? start,
+    DateTime? end,
+    bool? weekly,
+    Repeat? repeat,
+    DateTime? until,
+    bool clearUntil = false,
+    bool? isPrivate,
+    bool? lunar,
+    bool? pinned,
+    String? teamId,
+    String? place,
+    String? notes,
+    bool? allDay,
+    int? reminderMin,
+  }) =>
+      CalEvent(
+        id: id ?? this.id,
+        kind: kind ?? this.kind,
+        title: title ?? this.title,
+        location: location ?? this.location,
+        start: start ?? this.start,
+        end: end ?? this.end,
+        repeat: repeat ?? (weekly == null ? this.repeat : (weekly ? Repeat.weekly : Repeat.none)),
+        until: clearUntil ? null : (until ?? this.until),
+        sourceId: sourceId,
+        teamId: teamId ?? this.teamId,
+        isPrivate: isPrivate ?? this.isPrivate,
+        lunar: lunar ?? this.lunar,
+        pinned: pinned ?? this.pinned,
+        place: place ?? this.place,
+        notes: notes ?? this.notes,
+        allDay: allDay ?? this.allDay,
+        reminderMin: reminderMin ?? this.reminderMin,
+      );
 
   Map<String, Object?> toMap() => {
         'id': id,
@@ -88,10 +179,17 @@ class CalEvent {
         'start_at': start.millisecondsSinceEpoch,
         'end_at': end.millisecondsSinceEpoch,
         'weekly': weekly ? 1 : 0,
+        'repeat': repeat.name,
         'until_at': until?.millisecondsSinceEpoch,
         'source_id': sourceId,
         'team_id': teamId,
         'is_private': isPrivate ? 1 : 0,
+        'lunar': lunar ? 1 : 0,
+        'pinned': pinned ? 1 : 0,
+        'place': place,
+        'notes': notes,
+        'all_day': allDay ? 1 : 0,
+        'reminder_min': reminderMin,
       };
 
   factory CalEvent.fromMap(Map<String, Object?> m) => CalEvent(
@@ -101,11 +199,18 @@ class CalEvent {
         location: m['location'] as String?,
         start: DateTime.fromMillisecondsSinceEpoch(m['start_at'] as int),
         end: DateTime.fromMillisecondsSinceEpoch(m['end_at'] as int),
+        repeat: m['repeat'] == null ? null : repeatFrom(m['repeat'] as String?),
         weekly: (m['weekly'] as int? ?? 0) == 1,
         until: _dt(m['until_at']),
         sourceId: m['source_id'] as String?,
         teamId: m['team_id'] as String?,
         isPrivate: (m['is_private'] as int? ?? 0) == 1,
+        lunar: (m['lunar'] as int? ?? 0) == 1,
+        pinned: (m['pinned'] as int? ?? 0) == 1,
+        place: m['place'] as String?,
+        notes: m['notes'] as String?,
+        allDay: (m['all_day'] as int? ?? 0) == 1,
+        reminderMin: m['reminder_min'] as int?,
       );
 }
 
@@ -165,138 +270,50 @@ class Occurrence {
   final bool extra;
 
   TimeRange get range => TimeRange(start, end);
+
+  /// Mỗi lần diễn ra có một khoá riêng (dùng cho khoảnh khắc, bỏ qua lời hỏi "Hôm đó thế nào?").
+  String get key => '${event.id}|${start.millisecondsSinceEpoch}';
 }
 
-class TaskItem {
-  const TaskItem({
+/// Khoảnh khắc sau buổi hẹn (N3): một tấm ảnh hoặc một emoji gắn vào ngày. Ảnh nằm trong bộ nhớ app, không rời máy.
+class Moment {
+  const Moment({
     required this.id,
-    required this.title,
-    this.due,
-    this.estimateMin = 60,
-    this.priority = 2,
-    this.done = false,
-    this.sourceId,
-    this.actualMin,
-    this.teamId,
-    this.projectId,
-    this.assignee,
-    this.offsetDays,
-  });
-
-  final String id;
-  final String title;
-  final DateTime? due;
-  final int estimateMin;
-  final int priority; // 1 thấp, 2 vừa, 3 cao
-  final bool done;
-  final String? sourceId;
-  final int? actualMin;
-  final String? teamId;
-
-  /// Việc con của một dự án nhóm (D1, D2).
-  final String? projectId;
-
-  /// Người phụ trách; null hoặc rỗng là của mình.
-  final String? assignee;
-
-  /// Hạn nội bộ = hạn chính của dự án − [offsetDays] ngày.
-  final int? offsetDays;
-
-  bool get isMine => assignee == null || assignee!.isEmpty;
-
-  TaskItem copyWith({
-    bool? done,
-    int? actualMin,
-    DateTime? due,
-    String? title,
-    int? estimateMin,
-    int? priority,
-    String? assignee,
-    int? offsetDays,
-  }) =>
-      TaskItem(
-        id: id,
-        title: title ?? this.title,
-        due: due ?? this.due,
-        estimateMin: estimateMin ?? this.estimateMin,
-        priority: priority ?? this.priority,
-        done: done ?? this.done,
-        sourceId: sourceId,
-        actualMin: actualMin ?? this.actualMin,
-        teamId: teamId,
-        projectId: projectId,
-        assignee: assignee ?? this.assignee,
-        offsetDays: offsetDays ?? this.offsetDays,
-      );
-
-  Map<String, Object?> toMap() => {
-        'id': id,
-        'title': title,
-        'due_at': due?.millisecondsSinceEpoch,
-        'estimate_min': estimateMin,
-        'priority': priority,
-        'done': done ? 1 : 0,
-        'source_id': sourceId,
-        'actual_min': actualMin,
-        'team_id': teamId,
-        'project_id': projectId,
-        'assignee': assignee,
-        'offset_days': offsetDays,
-      };
-
-  factory TaskItem.fromMap(Map<String, Object?> m) => TaskItem(
-        id: m['id'] as String,
-        title: m['title'] as String,
-        due: _dt(m['due_at']),
-        estimateMin: m['estimate_min'] as int? ?? 60,
-        priority: m['priority'] as int? ?? 2,
-        done: (m['done'] as int? ?? 0) == 1,
-        sourceId: m['source_id'] as String?,
-        actualMin: m['actual_min'] as int?,
-        teamId: m['team_id'] as String?,
-        projectId: m['project_id'] as String?,
-        assignee: m['assignee'] as String?,
-        offsetDays: m['offset_days'] as int?,
-      );
-}
-
-/// Dự án nhóm (D1): một hạn chính, nhiều việc con có hạn nội bộ tính lùi (D2).
-class Project {
-  const Project({
-    required this.id,
-    required this.title,
-    this.teamId,
-    required this.due,
-    this.course,
-    this.sourceId,
+    this.eventId,
+    required this.day,
+    this.photoPath,
+    this.emoji,
+    this.note,
     required this.createdAt,
   });
 
   final String id;
-  final String title;
-  final String? teamId;
-  final DateTime due;
-  final String? course;
-  final String? sourceId;
+
+  /// Khoá lần diễn ra ([Occurrence.key]); trống nếu là khoảnh khắc tự thêm vào ngày.
+  final String? eventId;
+  final DateTime day;
+  final String? photoPath;
+  final String? emoji;
+  final String? note;
   final DateTime createdAt;
 
   Map<String, Object?> toMap() => {
         'id': id,
-        'title': title,
-        'team_id': teamId,
-        'due_at': due.millisecondsSinceEpoch,
-        'course': course,
-        'source_id': sourceId,
+        'event_id': eventId,
+        'day': day.millisecondsSinceEpoch,
+        'photo_uri': photoPath,
+        'emoji': emoji,
+        'note': note,
         'created_at': createdAt.millisecondsSinceEpoch,
       };
 
-  factory Project.fromMap(Map<String, Object?> m) => Project(
+  factory Moment.fromMap(Map<String, Object?> m) => Moment(
         id: m['id'] as String,
-        title: m['title'] as String,
-        teamId: m['team_id'] as String?,
-        due: DateTime.fromMillisecondsSinceEpoch(m['due_at'] as int),
-        course: m['course'] as String?,
-        sourceId: m['source_id'] as String?,
+        eventId: m['event_id'] as String?,
+        day: DateTime.fromMillisecondsSinceEpoch(m['day'] as int),
+        photoPath: m['photo_uri'] as String?,
+        emoji: m['emoji'] as String?,
+        note: m['note'] as String?,
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }
@@ -396,7 +413,7 @@ class Extraction {
 
   final String id;
   final String sourceId;
-  final String kind; // event | task | change
+  final String kind; // event | change
   final Map<String, dynamic> payload;
   final double confidence;
   final String state; // pending | accepted | rejected
@@ -526,16 +543,18 @@ class Team {
     this.kind = 'group',
     this.members = const [],
     this.asks = const [],
+    this.createdAt,
   });
   final String id;
   final String name;
   final String myRole;
 
-  /// group (nhóm bạn, nhóm bài) | class (cả lớp, chỉ đếm) | work (chỗ làm theo ca).
+  /// group (bạn bè, nhóm học) | family (gia đình) | work (chỗ làm theo ca).
   final String kind;
   final List<Member> members;
   final List<AskRecord> asks;
+  final DateTime? createdAt;
 
-  /// Nhóm lớn hoặc cả lớp: bắt buộc ẩn danh, chỉ hiện số người (C6).
-  bool get forceAnonymous => kind == 'class' || members.length > 12;
+  /// Nhóm đông (trên 12 người): bắt buộc ẩn danh, chỉ hiện số người mỗi khung.
+  bool get forceAnonymous => members.length > 12;
 }

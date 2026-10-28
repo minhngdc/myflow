@@ -3,9 +3,13 @@ import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../domain/models.dart';
+import '../../domain/scene_state.dart';
 import '../../state/providers.dart';
+import '../widgets/mascot.dart';
+import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
 import 'edit_extraction_dialog.dart';
 import 'review_card.dart';
@@ -25,6 +29,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   int _index = 0;
   int _accepted = 0;
   bool _finished = false;
+  bool _celebrated = false;
   int _swiperKey = 0;
   final List<(Extraction, bool)> _log = [];
 
@@ -110,9 +115,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Future<void> _acceptAll() async {
     final items = _items;
     if (items == null) return;
-    final sure = items.skip(_index).where((x) => x.confidence >= 0.85).toList();
+    // Mục còn câu hỏi (thiếu ngày, chưa chắc môn) luôn để người dùng xem từng cái (A07).
+    final sure = items.skip(_index).where((x) => x.confidence >= 0.85 && x.payload['ask'] == null).toList();
     if (sure.isEmpty) {
-      showFlowSnack(context, 'Không có mục nào đạt 0,85. Mục còn lại cần bạn xem.');
+      showFlowSnack(context, 'Chưa có mục nào app đủ chắc. Bạn xem từng mục giúp nhé.');
       return;
     }
     final capture = ref.read(captureProvider);
@@ -128,7 +134,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       _swiperKey++;
       _log.clear();
     });
-    showFlowSnack(context, 'Đã nhận $n mục chắc chắn. Mục còn lại cần bạn xem.');
+    showFlowSnack(context, 'Đã nhận $n mục app chắc chắn. Mục còn lại cần bạn xem.');
   }
 
   @override
@@ -136,7 +142,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final async = ref.watch(appDataProvider);
     final p = context.flow;
     return Scaffold(
-      appBar: AppBar(title: const Text('Hộp duyệt nhanh')),
+      appBar: AppBar(title: const Text('Hộp duyệt')),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
@@ -145,13 +151,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           final items = _items!;
           final left = items.length - _index;
           if (items.isEmpty || _finished || left <= 0) {
+            // Hộp duyệt về 0 sau khi duyệt: nhân vật ăn mừng 3 giây ở Hôm nay (N8).
+            if (_log.isNotEmpty && !_celebrated) {
+              _celebrated = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(celebrateProvider.notifier).fire());
+            }
             return Center(
               child: SingleChildScrollView(
                 child: EmptyState(
-<<<<<<< Updated upstream
-                  icon: LucideIcons.checkCheck,
-                  title: 'Đã xếp xong',
-=======
                   icon: AppIcons.partyPopper,
                   tone: Tone.group,
                   sticker: Sticker.success,
@@ -166,20 +173,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         )
                       : null,
                   title: 'Đã xếp xong!',
->>>>>>> Stashed changes
                   message: _accepted == 0
-                      ? 'Không còn mục nào chờ duyệt. Chia sẻ ảnh hoặc gõ nhanh để thêm.'
-                      : 'Bạn đã duyệt $_accepted mục vào lịch.',
+                      ? 'Không còn mục nào chờ duyệt. Chia sẻ ảnh hoặc bấm + để thêm.'
+                      : 'Bạn vừa đưa $_accepted mục vào lịch và việc.',
                   actions: [
                     ToneButton(
-<<<<<<< Updated upstream
-                      label: 'Xem lịch tuần',
-=======
                       label: 'Xem lịch',
                       icon: AppIcons.calendarDays,
->>>>>>> Stashed changes
                       onPressed: () {
-                        ref.read(homeTabProvider.notifier).go(1);
+                        ref.read(homeTabProvider.notifier).go(Tabs.calendar);
                         Navigator.popUntil(context, (r) => r.isFirst);
                       },
                     ),
@@ -192,25 +194,25 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           final sources = items.map((x) => x.sourceId).toSet().length;
           return Column(children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 10, 4),
+              padding: const EdgeInsets.fromLTRB(18, 0, 10, 0),
               child: Row(children: [
                 Expanded(
-                  child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: p.ink2), children: [
+                  child: Text.rich(TextSpan(style: TextStyle(fontSize: 14, color: p.ink2), children: [
                     const TextSpan(text: 'Còn '),
-                    TextSpan(text: '$left', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
+                    TextSpan(text: '$left', style: TextStyle(fontWeight: FontWeight.w800, color: p.ink)),
                     TextSpan(text: ' mục · từ $sources nguồn'),
                   ])),
                 ),
-<<<<<<< Updated upstream
-                TextButton(onPressed: _acceptAll, child: const Text('Nhận tất cả ≥ 0,85')),
-=======
                 TextButton.icon(
                   onPressed: _acceptAll,
                   icon: const Icon(AppIcons.checkCheck, size: 18),
                   label: const Text('Nhận mục chắc chắn'),
                 ),
->>>>>>> Stashed changes
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: FlowBar(value: items.isEmpty ? 0 : _index / items.length, height: 5),
             ),
             Expanded(
               child: CardSwiper(
@@ -227,45 +229,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 onEnd: () {
                   if (mounted) setState(() => _finished = true);
                 },
-                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], k: data.kFactor, dx: h, dy: v),
+                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], dx: h, dy: v),
               ),
             ),
             Padding(
-<<<<<<< Updated upstream
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _Round(
-                    icon: LucideIcons.x,
-                    tone: Tone.alert,
-                    size: 62,
-                    label: 'Bỏ',
-                    onTap: () => _controller.swipe(CardSwiperDirection.left)),
-                const SizedBox(width: 26),
-                _Round(
-                    icon: LucideIcons.pencil,
-                    tone: Tone.suggest,
-                    size: 50,
-                    label: 'Sửa',
-                    onTap: () => _controller.swipe(CardSwiperDirection.top)),
-                const SizedBox(width: 26),
-                _Round(
-                    icon: LucideIcons.check,
-                    tone: Tone.group,
-                    size: 62,
-                    label: 'Nhận',
-                    onTap: () => _controller.swipe(CardSwiperDirection.right)),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('← Bỏ', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-                const SizedBox(width: 40),
-                Text('↑ Sửa', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-                const SizedBox(width: 40),
-                Text('Nhận →', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-              ]),
-=======
               padding: const EdgeInsets.only(bottom: 22),
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -292,7 +259,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         label: 'Nhận',
                         onTap: () => _controller.swipe(CardSwiperDirection.right)),
                   ]),
->>>>>>> Stashed changes
             ),
           ]);
         },
@@ -312,23 +278,29 @@ class _Round extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
-    final border = tone == Tone.suggest ? p.line : p.base(tone);
+    final solid = tone == Tone.group;
     return Semantics(
       button: true,
       label: label,
-      child: Material(
-        color: p.surface,
-        shape: CircleBorder(side: BorderSide(color: border, width: 2)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(icon, size: size * 0.48, color: p.strong(tone)),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Material(
+          color: solid ? p.base(tone) : p.soft(tone),
+          shape: const CircleBorder(),
+          elevation: solid ? 3 : 0,
+          shadowColor: p.base(tone).withValues(alpha: 0.5),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: size * 0.46, color: solid ? p.onBase(tone) : p.strong(tone)),
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      ]),
     );
   }
 }

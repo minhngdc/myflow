@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- MyFlow: nói nhanh (V6), chỉ hỏi khi người dùng bấm mic. Không xin INTERNET: nhận giọng do dịch vụ của máy làm. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:label="MyFlow"
@@ -62,4 +64,10 @@
         </receiver>
         <meta-data android:name="flutterEmbedding" android:value="2" />
     </application>
+    <!-- MyFlow: tìm dịch vụ nhận giọng của máy cho nói nhanh (V6, Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 </manifest>

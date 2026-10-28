@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
@@ -7,86 +11,209 @@ import '../../core/time_utils.dart';
 import '../../domain/period_table.dart';
 import '../../domain/quick_parser.dart';
 import '../../domain/vn_datetime_parser.dart';
+import '../../services/voice_service.dart';
 import '../../state/providers.dart';
+import '../change/change_screen.dart';
+import '../groups/groups_screen.dart';
 import '../review/review_screen.dart';
 import '../widgets/ui.dart';
+import 'capture_actions.dart';
 
 const _examples = [
   'mai 7h tối họp nhóm ở thư viện',
+  'thứ 6 này 23h59 nộp tiểu luận',
   'CN tuần sau tiết 1-3 học bù KTL',
-  'thứ 6 này 23h59 nộp tiểu luận'
+  '20/11 9h30 khám răng ở Nha khoa Việt',
 ];
 
 Tone _toneOf(QuickKind k) => switch (k) {
-      QuickKind.task || QuickKind.exam => Tone.deadline,
+      QuickKind.deadline || QuickKind.exam => Tone.deadline,
       QuickKind.meeting => Tone.group,
       QuickKind.klass => Tone.klass,
-      QuickKind.event => Tone.suggest,
+      QuickKind.event => Tone.event,
     };
 
 IconData _iconOf(QuickKind k) => switch (k) {
-<<<<<<< Updated upstream
-      QuickKind.task => LucideIcons.clipboardList,
-      QuickKind.exam => LucideIcons.squarePen,
-      QuickKind.meeting => LucideIcons.users,
-      QuickKind.klass => LucideIcons.graduationCap,
-      QuickKind.event => LucideIcons.calendarClock,
-=======
       QuickKind.deadline => AppIcons.hourglass,
       QuickKind.exam => AppIcons.squarePen,
       QuickKind.meeting => AppIcons.users,
       QuickKind.klass => AppIcons.graduationCap,
       QuickKind.event => AppIcons.calendarClock,
->>>>>>> Stashed changes
     };
 
-/// Gõ nhanh (A5): gõ như nhắn tin, app hiểu ngày giờ tiếng Việt ngay trên máy rồi đưa vào hộp duyệt.
-Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? initial}) async {
+Tone _spanTone(SpanKind k) => switch (k) {
+      SpanKind.date => Tone.klass,
+      SpanKind.time => Tone.deadline,
+      SpanKind.place => Tone.group,
+    };
+
+/// Gõ hoặc nói nhanh (V3, V6): gõ như nhắn tin hoặc bấm mic để nói một câu. Ngày, giờ, nơi được tô màu ngay khi
+/// app nhận ra (như TickTick làm với NLP); phần nào đọc nhầm thì chạm "bỏ". Neo theo lúc bạn gõ.
+/// Chắc chắn (có ngày, tin cậy cao, không trùng lịch) thì ghi thẳng, kèm Hoàn tác; chưa chắc thì đưa vào hộp duyệt.
+/// [voice] = true: mở và bắt đầu nghe ngay (giữ nút Chụp, nút Nói trên widget).
+Future<void> showQuickAddSheet(BuildContext context, WidgetRef ref, {String? initial, bool voice = false}) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
   final data = await ref.read(appDataProvider.future);
   if (!context.mounted) return;
-  final added = await showModalBottomSheet<bool>(
+  final result = await showModalBottomSheet<_QuickResult>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) =>
-        _QuickAdd(periods: data.periods, initial: initial, onSave: (t) => ref.read(captureProvider).fromQuick(t)),
+    showDragHandle: true,
+    builder: (ctx) => _QuickAdd(
+      periods: data.periods,
+      initial: initial,
+      startListening: voice,
+      cloudOk: data.settings['voice_cloud'] == '1',
+      onCloudAlways: () async {
+        final repo = await ref.read(repoProvider.future);
+        await repo.setSetting('voice_cloud', '1');
+        ref.invalidate(appDataProvider);
+      },
+    ),
   );
-  if (added == true) {
+  if (result == null || !context.mounted) return;
+  switch (result.action) {
+    case _QuickAction.camera:
+      await takePhotoAndCapture(context, ref);
+      return;
+    case _QuickAction.gallery:
+      await pickAndCapture(context, ref);
+      return;
+    case _QuickAction.paste:
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+      navigator.push(MaterialPageRoute(builder: (_) => ChangeScreen(initialText: clip?.text)));
+      return;
+    case _QuickAction.scan:
+      if (context.mounted) await scanAndHandle(context, ref);
+      return;
+    case _QuickAction.save:
+      break;
+  }
+  final capture = ref.read(captureProvider);
+  final x = await capture.fromQuick(result.text, at: result.at, ignored: result.ignored, voice: result.voice);
+  if (x == null) return;
+  final sure = x.confidence >= 0.8 && x.payload['ask'] == null && x.payload['warn'] == null && !result.voice;
+  if (sure && await capture.apply(x) == null) {
+    messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: const Text('Đã thêm vào hộp duyệt'),
+      duration: const Duration(seconds: 4),
+      content: Text('Đã thêm vào lịch: ${x.payload['title'] ?? ''}'),
       action: SnackBarAction(
-        label: 'Mở',
-        onPressed: () => navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen())),
+        label: 'Hoàn tác',
+        onPressed: () async {
+          if (await capture.undo(x.id)) await capture.reject(x);
+        },
       ),
     ));
+    return;
+  }
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(SnackBar(
+    content: Text(x.payload['warn'] != null
+        ? 'Có thể trùng lịch, đã đưa vào hộp duyệt để bạn xem lại'
+        : (result.voice ? 'Đã đưa câu vừa nói vào hộp duyệt' : 'App chưa chắc ngày giờ, đã đưa vào hộp duyệt')),
+    action: SnackBarAction(
+      label: 'Duyệt',
+      onPressed: () => navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen())),
+    ),
+  ));
+}
+
+enum _QuickAction { save, camera, gallery, paste, scan }
+
+class _QuickResult {
+  const _QuickResult(this.action, {this.text = '', this.at, this.ignored = const [], this.voice = false});
+  final _QuickAction action;
+  final String text;
+  final DateTime? at;
+  final List<TextSpanHit> ignored;
+  final bool voice;
+}
+
+/// Ô nhập tô màu các phần ngày (xanh), giờ (cam), nơi (xanh lá) ngay khi gõ.
+class _HighlightController extends TextEditingController {
+  _HighlightController({super.text});
+  List<TextSpanHit> spans = const [];
+  FlowPalette? palette;
+
+  @override
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+    final p = palette;
+    if (p == null || spans.isEmpty || value.composing.isValid && withComposing) {
+      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    }
+    final t = text;
+    final out = <InlineSpan>[];
+    var k = 0;
+    for (final s in spans) {
+      if (s.start < k || s.end > t.length) continue;
+      if (s.start > k) out.add(TextSpan(text: t.substring(k, s.start)));
+      final tone = _spanTone(s.kind);
+      out.add(TextSpan(
+        text: t.substring(s.start, s.end),
+        style: TextStyle(color: p.strong(tone), backgroundColor: p.soft(tone), fontWeight: FontWeight.w800),
+      ));
+      k = s.end;
+    }
+    if (k < t.length) out.add(TextSpan(text: t.substring(k)));
+    return TextSpan(style: style, children: out);
   }
 }
 
 class _QuickAdd extends StatefulWidget {
-  const _QuickAdd({required this.periods, required this.onSave, this.initial});
+  const _QuickAdd({
+    required this.periods,
+    this.initial,
+    this.startListening = false,
+    this.cloudOk = false,
+    required this.onCloudAlways,
+  });
   final PeriodTable periods;
-  final Future<Object?> Function(String) onSave;
   final String? initial;
+  final bool startListening;
+  final bool cloudOk;
+  final Future<void> Function() onCloudAlways;
 
   @override
   State<_QuickAdd> createState() => _QuickAddState();
 }
 
-class _QuickAddState extends State<_QuickAdd> {
-  late final TextEditingController _text = TextEditingController(text: widget.initial ?? '');
+class _QuickAddState extends State<_QuickAdd> with SingleTickerProviderStateMixin {
+  late final _HighlightController _text = _HighlightController(text: widget.initial ?? '');
   late final QuickParser _parser = QuickParser(VnDateTimeParser(periods: widget.periods));
+  final FocusNode _focus = FocusNode();
   final DateTime _anchor = DateTime.now();
-  bool _saving = false;
+  DateTime? _at;
+  final List<TextSpanHit> _ignored = [];
+  bool _listening = false;
+  bool _fromVoice = false;
+  bool _cloud = false;
+  String? _voiceNote;
+  double _level = 0;
+  late final AnimationController _wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
+
+  @override
+  void initState() {
+    super.initState();
+    _cloud = widget.cloudOk;
+    if (widget.startListening) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toggleMic());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    }
+  }
 
   @override
   void dispose() {
+    VoiceService.instance.cancel();
+    _wave.dispose();
     _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-<<<<<<< Updated upstream
-=======
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final d = await showDatePicker(
@@ -179,92 +306,11 @@ class _QuickAddState extends State<_QuickAdd> {
     return r == 'once' || r == 'always';
   }
 
->>>>>>> Stashed changes
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
+    _text.palette = p;
     final txt = _text.text.trim();
-<<<<<<< Updated upstream
-    final r = txt.isEmpty ? null : _parser.parse(txt, _anchor);
-    final s = r?.start;
-    return Padding(
-      padding: EdgeInsets.only(left: 20, right: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Gõ nhanh', style: context.text.titleLarge),
-            Muted('Neo theo: ${weekdayName(_anchor)} ${dmy(_anchor)}, ${hm(_anchor)}'),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _text,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 4,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'Ví dụ: thứ 6 này 14h nộp báo cáo Marketing'),
-            ),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final e in _examples)
-                PillButton(
-                  label: e,
-                  onTap: () => setState(() {
-                    _text.text = e;
-                    _text.selection = TextSelection.collapsed(offset: e.length);
-                  }),
-                ),
-            ]),
-            const SectionHeader('App hiểu được'),
-            FlowCard(
-              margin: EdgeInsets.zero,
-              child: r == null
-                  ? const Muted('Gõ một câu, app sẽ đoán loại mục, tên, ngày và giờ.')
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          ToneChip(quickKindLabel(r.kind), icon: _iconOf(r.kind), tone: _toneOf(r.kind)),
-                          const Spacer(),
-                          Text('tin cậy ${r.confidence.toStringAsFixed(2).replaceAll('.', ',')}',
-                              style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: p.ink2)),
-                        ]),
-                        const SizedBox(height: 8),
-                        Text(r.title, style: context.text.titleMedium),
-                        const SizedBox(height: 6),
-                        KvList([
-                          (
-                            r.isTask ? 'Hạn' : 'Ngày',
-                            s == null ? 'Chưa rõ, app sẽ hỏi lại' : '${weekdayName(s)}, ${dmy(s)}',
-                          ),
-                          (
-                            'Giờ',
-                            s == null || !r.hasTime
-                                ? (r.isTask && s != null ? '23:59 (cuối ngày)' : '—')
-                                : '${hm(s)}${r.end != null ? '–${hm(r.end!)}' : ''}'
-                          ),
-                          if (r.location != null) ('Ở đâu', r.location!),
-                        ]),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 12),
-            ToneButton(
-              label: 'Thêm vào hộp duyệt',
-              icon: LucideIcons.listPlus,
-              expand: true,
-              onPressed: txt.isEmpty || _saving
-                  ? null
-                  : () async {
-                      setState(() => _saving = true);
-                      await widget.onSave(txt);
-                      if (context.mounted) Navigator.pop(context, true);
-                    },
-            ),
-          ],
-        ),
-=======
     final r = txt.isEmpty ? null : _parser.parse(_text.text, _anchor, ignored: _ignored);
     _text.spans = r?.spans ?? const [];
     final s = _at ?? r?.start;
@@ -514,8 +560,31 @@ class _MicButton extends StatelessWidget {
             ),
           ),
         ),
->>>>>>> Stashed changes
       ),
+    );
+  }
+}
+
+/// Sóng âm 5 vạch theo độ to giọng nói.
+class _Wave extends StatelessWidget {
+  const _Wave({required this.level, required this.phase});
+  final double level;
+  final double phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.flow.base(Tone.alert);
+    return SizedBox(
+      height: 24,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < 5; i++)
+          Container(
+            width: 4,
+            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+            height: 5 + 19 * level * (0.45 + 0.55 * ((math.sin((phase + i * 0.22) * math.pi * 2) + 1) / 2)),
+            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)),
+          ),
+      ]),
     );
   }
 }

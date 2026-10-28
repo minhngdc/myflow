@@ -57,7 +57,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Dán mã MyFlow'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Muted('Mã có thể nằm giữa một tin Zalo, app tự tìm tiền tố MFA1. / MFR1. / MFW1. / MFD1.', size: 12.5),
+          const Muted('Dán nguyên cả tin Zalo cũng được, app tự tìm mã MyFlow trong đó.', size: 13),
           const SizedBox(height: 8),
           TextField(
               controller: text, maxLines: 5, decoration: const InputDecoration(hintText: 'Dán cả tin nhắn vào đây')),
@@ -128,7 +128,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             child: SafeArea(
               top: false,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Muted('Quét được mã mời Hỏi giờ, câu trả lời, mã lịch tuần và mã xin dời.', size: 12),
+                const Muted('Quét được lời hẹn, câu trả lời, mã giờ rảnh và lời xin dời.', size: 13),
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(

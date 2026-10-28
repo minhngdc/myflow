@@ -139,17 +139,10 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                 icon: AppIcons.calendarX,
                 tone: Tone.klass,
                 title: 'Chưa có quyền Lịch',
-                message: 'Cho phép để MyFlow biết giờ bạn bận (Google Calendar, Outlook…) khi tự trả lời Hỏi giờ. '
+                message: 'Cho phép để MyFlow biết giờ bạn bận (Google Calendar, Outlook…) khi tự trả lời lời hẹn. '
                     'Nếu đã từ chối, mở Cài đặt điện thoại → Ứng dụng → MyFlow → Quyền → Lịch.',
                 actions: [
-<<<<<<< Updated upstream
-                  ToneButton(
-                      label: 'Cho phép đọc Lịch',
-                      icon: LucideIcons.shieldCheck,
-                      onPressed: () => _load(ask: true)),
-=======
                   ToneButton(label: 'Cho phép đọc Lịch', icon: AppIcons.shieldCheck, onPressed: () => _load(ask: true)),
->>>>>>> Stashed changes
                 ],
               ),
               const SectionHeader('Hoặc nhập tay'),
@@ -165,12 +158,7 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                 ListGroup(children: [
                   for (final c in _cals)
                     ListRow(
-<<<<<<< Updated upstream
-                      lead: LeadIcon(LucideIcons.calendar,
-                          tone: selected.contains(c.id) ? Tone.klass : Tone.neutral),
-=======
                       lead: LeadIcon(AppIcons.calendar, tone: selected.contains(c.id) ? Tone.klass : Tone.neutral),
->>>>>>> Stashed changes
                       title: c.name ?? 'Lịch',
                       subtitle: '${c.accountName ?? 'Trên máy'} · ${_busy[c.id]?.length ?? 0} khung tuần này',
                       trailing: Switch(value: selected.contains(c.id), onChanged: (v) => _toggle(selected, c.id!, v)),
@@ -214,7 +202,7 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                 ]),
               ),
             ],
-            const SectionHeader('Ghi ngược sang điện thoại · F2'),
+            const SectionHeader('Ghi sang lịch điện thoại'),
             FlowCard(
               onTap: () => writeEventsToPhone(
                 context,

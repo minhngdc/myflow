@@ -2,36 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
-import '../../core/profile.dart';
 import '../../core/theme.dart';
+import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
+import '../../state/account.dart';
 import '../../state/providers.dart';
-import '../calendar/courses_screen.dart';
+import '../calendar/quick_create.dart';
+import '../calendar/search_screen.dart';
 import '../capture/capture_actions.dart';
 import '../capture/quick_add_sheet.dart';
 import '../change/change_screen.dart';
-import '../groups/ask_create_screen.dart';
 import '../groups/groups_screen.dart';
 import '../groups/my_code_screen.dart';
-import '../groups/quick_ask_screen.dart';
-import '../groups/swap_screen.dart';
-import '../now/now_screen.dart';
-import '../onboarding/onboarding_screen.dart';
 import '../phonecal/phone_calendar_screen.dart';
-import '../plan/plan_screen.dart';
-import '../projects/projects_screen.dart';
+import '../pocket/pocket_screen.dart';
 import '../review/review_screen.dart';
 import '../review/sources_screen.dart';
+import '../auth/auth_screen.dart';
+import '../settings/account_screen.dart';
+import '../settings/appearance_screen.dart';
+import '../settings/companion_screen.dart';
 import '../settings/settings_screen.dart';
-import '../settings/widget_preview_screen.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
-<<<<<<< Updated upstream
-import 'home_shell.dart';
-=======
 import 'package:google_fonts/google_fonts.dart';
->>>>>>> Stashed changes
 
-/// Menu ☰: mọi màn của app, xếp theo 6 trụ (giống drawer của prototype).
+/// Menu bên (V15): thẻ đầu có avatar và ba số đếm trong ngày, ba lối nhập nhanh, bốn màn chính, rồi các nhóm tính
+/// năng. Chỉ giữ lối tắt tạo giá trị; không có Hỏi nhanh, nhắn nhanh mẫu, mã xin dời, Timeline (A18, A19).
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key, required this.data});
   final AppData data;
@@ -40,8 +37,13 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.flow;
     final tab = ref.watch(homeTabProvider);
-    final profile = Profile.of(data.profile);
+    final auth = ref.watch(authProvider);
     final now = DateTime.now();
+    final today = dateOnly(now);
+    final tasks = data.openTasks(now);
+    final openTasks = tasks.length;
+    final overdue = tasks.where((o) => o.overdue(now)).length;
+    final todayCount = data.occurrences(today, addDays(today, 1)).where((o) => o.end.isAfter(now)).length;
 
     void close() => Navigator.pop(context);
     void goTab(int i) {
@@ -54,46 +56,62 @@ class AppDrawer extends ConsumerWidget {
       pushScreen(context, screen);
     }
 
-    Widget item(IconData icon, String label, String code, VoidCallback onTap, {bool current = false, int count = 0}) {
+    void run(void Function() action) {
+      close();
+      action();
+    }
+
+    Widget badge(int count, {bool alert = false}) => Container(
+          constraints: const BoxConstraints(minWidth: 24),
+          height: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: alert ? p.base(Tone.alert) : p.surface2,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text('$count',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: alert ? Colors.white : p.ink2)),
+        );
+
+    Widget item(IconData icon, String label, VoidCallback onTap,
+        {bool current = false, int count = 0, bool alert = false, Tone tone = Tone.neutral}) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         child: Material(
           color: current ? p.soft(Tone.klass) : Colors.transparent,
-          shape: const StadiumBorder(),
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  Icon(icon, size: 22, color: current ? p.strong(Tone.klass) : p.ink2),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: current ? FontWeight.w600 : FontWeight.w500,
-                            color: current ? p.strong(Tone.klass) : p.ink2)),
+              height: 50,
+              child: Row(children: [
+                const SizedBox(width: 8),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: current ? p.base(Tone.klass) : p.soft(tone),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  if (count > 0)
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 22),
-                      height: 20,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: p.base(Tone.alert), borderRadius: BorderRadius.circular(10)),
-                      child: Text('$count',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.onAccent)),
-                    )
-                  else
-                    Text(code, style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: p.ink3)),
-                  const SizedBox(width: 14),
-                ],
-              ),
+                  child: Icon(icon,
+                      size: 18, color: current ? p.onAccent : (tone == Tone.neutral ? p.ink2 : p.strong(tone))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: current ? FontWeight.w800 : FontWeight.w600,
+                          color: current ? p.strong(Tone.klass) : p.ink)),
+                ),
+                if (count > 0) badge(count, alert: alert),
+                const SizedBox(width: 12),
+              ]),
             ),
           ),
         ),
@@ -101,35 +119,78 @@ class AppDrawer extends ConsumerWidget {
     }
 
     Widget label(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(28, 14, 16, 4),
+          padding: const EdgeInsets.fromLTRB(26, 18, 16, 6),
           child: Text(text.toUpperCase(),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8, color: p.ink3)),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.9, color: p.ink3)),
+        );
+
+    // Ba lối nhập nhanh dạng ô có icon minh hoạ (Tạo, Nói, Ảnh).
+    Widget quick(String icon, String text, VoidCallback onTap) => Expanded(
+          child: Material(
+            color: p.surface2,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: onTap,
+              child: SizedBox(
+                height: 70,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  KitIcon(icon, size: 32),
+                  const SizedBox(height: 4),
+                  Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.ink)),
+                ]),
+              ),
+            ),
+          ),
+        );
+
+    Widget stat(String value, String text) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(children: [
+              Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text(text,
+                  style: TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85))),
+            ]),
+          ),
         );
 
     return Drawer(
-      width: 320,
+      backgroundColor: p.surface,
       child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    LetterAvatar(data.myName, size: 44),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(data.myName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                          Muted('${profile.label} · ${profile.defaultSource}', size: 12.5),
-                        ],
+        child: Column(children: [
+          // ---- Thẻ đầu: avatar, tên, ba số đếm trong ngày ----
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: Brand.heroGradient,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x332B86F0), blurRadius: 18, spreadRadius: -4, offset: Offset(0, 8)),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(22),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => open(const SettingsScreen()),
+                  child: Stack(children: [
+                    Positioned(
+                      right: -24,
+                      top: -30,
+                      child: Container(
+                        width: 110,
+                        height: 110,
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), shape: BoxShape.circle),
                       ),
                     ),
-<<<<<<< Updated upstream
-=======
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -175,63 +236,10 @@ class AppDrawer extends ConsumerWidget {
                         ]),
                       ]),
                     ),
->>>>>>> Stashed changes
                   ]),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    const ToneChip('Chạy không cần mạng', icon: LucideIcons.wifiOff, tone: Tone.group),
-                    ToneChip('Tuần ${isoWeek(now)}', outline: true),
-                  ]),
-                ],
+                ),
               ),
             ),
-<<<<<<< Updated upstream
-            Divider(color: p.line),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                children: [
-                  item(LucideIcons.sun, 'Hôm nay', 'F1', () => goTab(0), current: tab == 0),
-                  item(LucideIcons.calendarRange, 'Lịch', 'B2', () => goTab(1), current: tab == 1),
-                  item(LucideIcons.users, 'Nhóm', 'C', () => goTab(2), current: tab == 2),
-                  item(LucideIcons.listChecks, 'Việc', 'E', () => goTab(3), current: tab == 3),
-                  label('Chụp là vào lịch'),
-                  item(LucideIcons.inbox, 'Hộp duyệt nhanh', 'A4', () => open(const ReviewScreen()),
-                      count: data.pending.length),
-                  item(LucideIcons.scanText, 'Đọc ảnh mới', 'A1', () {
-                    close();
-                    pickAndCapture(context, ref);
-                  }),
-                  item(LucideIcons.image, 'Ảnh gốc & bảng ca', 'A6', () => open(const SourcesScreen())),
-                  item(LucideIcons.keyboard, 'Gõ nhanh', 'A5', () {
-                    close();
-                    showQuickAddSheet(context, ref);
-                  }),
-                  item(LucideIcons.calendar, 'Lịch điện thoại', 'A7', () => open(const PhoneCalendarScreen())),
-                  label('Thay đổi & xung đột'),
-                  item(LucideIcons.refreshCw, 'Đối chiếu thay đổi', 'B1', () => open(const ChangeScreen())),
-                  item(LucideIcons.graduationCap, 'Môn học & ca làm', 'B3', () => open(const CoursesScreen())),
-                  label('Nhóm riêng tư'),
-                  item(LucideIcons.vote, 'Hỏi giờ', 'C1', () => open(const AskCreateScreen())),
-                  item(LucideIcons.reply, 'Trả lời Hỏi giờ', 'C1', () {
-                    close();
-                    openInbox(context, ref);
-                  }, count: data.inboxInvites.length),
-                  item(LucideIcons.layoutGrid, 'Giờ rảnh & mức chia sẻ', 'C4', () => open(const MyCodeScreen())),
-                  item(LucideIcons.zap, 'Hỏi nhanh', 'C7', () => open(const QuickAskScreen())),
-                  item(LucideIcons.arrowLeftRight, 'Nhờ đổi ca', 'C9', () => open(const SwapScreen())),
-                  label('Việc nhóm'),
-                  item(LucideIcons.folderOpen, 'Dự án nhóm', 'D1', () => open(const ProjectsScreen())),
-                  label('Kịp hạn'),
-                  item(LucideIcons.timer, 'Bây giờ làm gì?', 'E1', () => open(const NowScreen())),
-                  item(LucideIcons.chartColumn, 'Kế hoạch tuần', 'E2', () => open(const PlanScreen())),
-                  label('Hồ sơ'),
-                  item(LucideIcons.flag, 'Bắt đầu', 'F3', () => open(const OnboardingScreen(replay: true))),
-                  item(LucideIcons.settings, 'Cài đặt & riêng tư', 'F4', () => open(const SettingsScreen())),
-                  item(LucideIcons.layoutGrid, 'Widget', 'F5', () => open(const WidgetPreviewScreen())),
-                ],
-              ),
-=======
           ),
           Expanded(
             child: ListView(
@@ -280,29 +288,24 @@ class AppDrawer extends ConsumerWidget {
                     tone: Tone.deadline),
                 item(AppIcons.settings, 'Cài đặt và quyền riêng tư', () => open(const SettingsScreen())),
               ],
->>>>>>> Stashed changes
             ),
-            Divider(color: p.line),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(color: p.soft(Tone.group), borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-<<<<<<< Updated upstream
-                Icon(LucideIcons.lock, size: 18, color: p.ink2),
-                const SizedBox(width: 8),
-                const Expanded(
-                    child: Muted('Ảnh và lịch không rời máy. Chỉ mã bạn chủ động gửi mới đi ra ngoài.', size: 12)),
-=======
                 Icon(AppIcons.shieldCheck, size: 18, color: p.strong(Tone.group)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text('Ảnh và lịch không rời máy. Chỉ mã bạn chủ động gửi mới đi ra ngoài.',
                       style: GoogleFonts.quicksand(fontSize: 12.5, height: 1.35, color: p.strong(Tone.group))),
                 ),
->>>>>>> Stashed changes
               ]),
             ),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }

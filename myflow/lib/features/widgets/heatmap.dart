@@ -8,13 +8,13 @@ class AvailabilityHeatmap extends StatelessWidget {
   const AvailabilityHeatmap({
     super.key,
     required this.heat,
-    this.cellHeight = 9,
+    this.cellHeight = 8,
     this.onTap,
     this.selected,
     this.people,
     this.busyMode = false,
   });
-  final List<double> heat; // 210 giá trị 0..1
+  final List<double> heat; // mỗi ô nửa giờ 6h–24h, giá trị 0..1
   final double cellHeight;
   final void Function(int day, int slot)? onTap;
   final (int, int)? selected;
@@ -26,6 +26,7 @@ class AvailabilityHeatmap extends StatelessWidget {
   final bool busyMode;
 
   static const _days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  static const _h0 = WeekAvailability.startMin ~/ 60;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class AvailabilityHeatmap extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Padding(
                           padding: const EdgeInsets.only(right: 3),
-                          child: Text('${7 + s ~/ 2}h', style: TextStyle(fontSize: 9, height: 1, color: p.ink3)),
+                          child: Text('${_h0 + s ~/ 2}h', style: TextStyle(fontSize: 9, height: 1, color: p.ink3)),
                         ),
                       )
                     : null,
@@ -65,7 +66,7 @@ class AvailabilityHeatmap extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     button: onTap != null,
-                    label: '${_days[d]} ${7 + s ~/ 2}:${s.isOdd ? '30' : '00'}: '
+                    label: '${_days[d]} ${_h0 + s ~/ 2}:${s.isOdd ? '30' : '00'}: '
                         '${people == null ? '${(heat[d * n + s] * 100).round()}%' : '${(heat[d * n + s] * people!).round()}/$people'} rảnh',
                     child: GestureDetector(
                       onTap: onTap == null ? null : () => onTap!(d, s),
@@ -89,8 +90,8 @@ class AvailabilityHeatmap extends StatelessWidget {
           ),
         const SizedBox(height: 6),
         Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-          Text(busyMode ? 'Xám: bận' : 'Nhạt: ít người rảnh', style: TextStyle(fontSize: 11, color: p.ink2)),
-          Text(busyMode ? 'Xanh nhạt: rảnh' : 'Đậm: cả nhóm rảnh', style: TextStyle(fontSize: 11, color: p.ink2)),
+          Text(busyMode ? 'Xám: bận' : 'Nhạt: ít người rảnh', style: TextStyle(fontSize: 11.5, color: p.ink2)),
+          Text(busyMode ? 'Xanh nhạt: rảnh' : 'Đậm: cả nhóm rảnh', style: TextStyle(fontSize: 11.5, color: p.ink2)),
         ]),
       ],
     );

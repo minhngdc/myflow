@@ -1,0 +1,57 @@
+hanh_dong,anh_cu,file_moi,ly_do
+giu_doi_ten,"ảnh #1 đợt 2 (chat K46, Kinh tế lượng 12/10)",change_01.png,không mâu thuẫn; cùng nội dung change_03 và change_09 nên xếp cùng nhóm
+thay,"ảnh #2 đợt 2 (K46, Kinh tế lượng 14/10 đổi giờ)",change_02.png,tự mâu thuẫn: ghi tiết 4-6 (13:00-18:00) nhưng nói đổi giờ từ 07:30 sang 10:30; làm lại thành đổi giờ Phân tích dữ liệu 23/10 khớp tkb_01
+thay,"ảnh #3 đợt 2 (K46, Xác suất thống kê 29/10 sang 31/10)",change_06.png,bạn trong chat hỏi thứ Tư 31/10 nhưng 31/10/2026 là thứ Bảy; giờ 09:45 lệch tiết; môn không khớp TKB
+giu_doi_ten,"ảnh #4 đợt 2 (K46, Quản trị học 02/11 đính chính phòng)",change_07.png,không mâu thuẫn; thứ Hai 02/11 khớp tkb_01
+thay,"ảnh #5 đợt 2 (Team 5, nhắc deadline từng phần)",deadline_01.png,nhóm trưởng ghi Tuấn Anh nhưng các ảnh khác là Hoàng Nam; đổi tiền xử lý thành xử lý dữ liệu cho khớp deadline_04
+thay,"ảnh #6 đợt 2 (LMS web, danh sách bài tập)",deadline_02.png,Bài thực hành 3 hạn 20/10 22:00 nhưng ảnh #7 ghi 21/10 23:59; tên bài KTL khác thông báo
+giu_doi_ten,ảnh #7 đợt 2 (LMS popup nhắc hạn),deadline_03.png,không mâu thuẫn
+thay,"ảnh #8 đợt 2 (Team 5, chat dài)",change_13.png,"vai trò và hạn khác deadline_01 và deadline_04 (Lan viết báo cáo, Trang biểu đồ, @Huy upload dataset trước 20/10); hôm nay và mai không có ngày neo"
+giu_doi_ten,"ảnh #9 đợt 2 (LMS di động, Bài tập chương 5)",deadline_06.png,không mâu thuẫn
+xoa,ảnh #10 đợt 2,,trùng hoàn toàn ảnh #9 (cùng md5)
+tach_va_thay,ảnh #11 đợt 2 (nửa trái: lịch thi),exam_01.png,sai thứ-ngày ở 5 trong 8 dòng; Kinh tế lượng và Marketing thi 2 lần; Ca 3 ghi 15:30 lẫn 13:00; lộ họ tên và SBD; làm lại thành lịch thi giữa kỳ không đụng giờ học
+tach_va_giu,ảnh #11 đợt 2 (nửa phải: thông báo bài tập nhóm 2),deadline_07.png,không mâu thuẫn; chỉ cắt khỏi ảnh ghép
+giu_doi_ten,ảnh #12 đợt 2 (ảnh chụp poster),poster_event_03.png,không mâu thuẫn; cùng sự kiện poster_event_01 nhưng khác điều kiện chụp
+xoa_thay,ảnh #13 đợt 2 (TKB cổng sinh viên),tkb_01.png,cùng sinh viên và học kỳ với tkb_01 cũ nhưng lịch khác hoàn toàn; không khớp thông báo; lộ họ tên
+ghi_de_cung_ten,tkb_01.png (đợt 1),tkb_01.png,"không khớp thông báo: Marketing thứ Tư và thứ Năm, KTL thứ Hai tiết 4-6, PTDL phòng C1-201; lộ họ tên"
+ghi_de_cung_ten,change_04.png (đợt 1),change_04.png,Marketing nghỉ 15/10 (Thứ Năm) nhưng TKB không có Marketing thứ Năm; đổi sang nghỉ thứ Tư 21/10
+ghi_de_cung_ten,change_05.png (đợt 1),change_05.png,báo dời Kinh tế lượng 12/10 sang 14/10 trong khi 5 ảnh khác cùng buổi chỉ đổi phòng; làm lại thành kịch bản dời ngày Tài chính DN
+ghi_de_cung_ten,change_08.png (đợt 1),change_08.png,giờ 07:30 và 13:00 lệch tiết 4-6 và tiết 1-3; Phân tích dữ liệu 09:45 lệch TKB
+ghi_de_cung_ten,change_11.png (đợt 1),change_11.png,ghi 07:30-09:45 nhưng cùng buổi ở 3 ảnh khác là tiết 4-6 (13:00-18:00); có lỗi chính tả thống báo và khổng
+ghi_de_cung_ten,change_12.png (đợt 1),change_12.png,nhóm trưởng ghi Tuấn Anh; câu mỗi bạn trước 18/10 trái hạn riêng 19/10 của Huy và Trang
+xoa,change_10.png (đợt 1),,trùng hoàn toàn change_09.png
+them,ảnh bổ sung,exam_02.png,lịch thi dạng tin nhắn văn bản (thiếu loại này)
+them,ảnh bổ sung,exam_03.png,đổi giờ và phòng thi (thiếu loại này)
+them,ảnh bổ sung,tkb_02.png,TKB bố cục danh sách của trường khác (chỉ có 1 bố cục lưới)
+giu_nguyen,change_03 change_09 change_14 change_15 deadline_04 deadline_05 poster_event_01 poster_event_02 shift_change_01 shift_change_02 shift_change_03 shift_schedule,,không phát hiện mâu thuẫn dữ liệu (xem lưu ý nhỏ trong báo cáo)
+them_dot3,,tkb_03.png,V1 và V4: bố cục lưới theo buổi như màn Ảnh gốc trong prototype; có ô thiếu tiết để thử hộp duyệt
+them_dot3,,tkb_04.png,rủi ro bố cục đa dạng (mục 13): thêm bảng tính có ô gộp
+them_dot3,,tkb_05.png,"rủi ro bố cục đa dạng: thêm ảnh chụp giấy thật (nghiêng, nhiễu) vì ảnh dựng quá sạch"
+them_dot3,,shift_schedule_02.png,V1 bảng ca: chạm tên mình lấy đúng hàng (mục 10C); khớp prototype; thử D2 ca đè lịch thi
+them_dot3,,shift_schedule_03.png,V1 bảng ca: giờ ghi sẵn thay cho mã ca
+them_dot3,,shift_schedule_04.png,V1: lịch trực (prototype ghi bảng ca và lịch trực) có hai khung giờ theo ngày
+them_dot3,,shift_schedule_05.png,"V1: ảnh chụp giấy, ca qua đêm, hàng được tô dạ quang"
+them_dot3,,exam_04.png,D2: lịch thi đè khám răng và ca làm (đúng demo mục 14 Wow 4)
+them_dot3,,exam_05.png,V1/V3: lịch thi dạng văn xuôi với nhiều kiểu viết giờ
+them_dot3,,change_16.png,"D1 và mục 14 Wow 3: một tin có ba hành động (dời phòng, nghỉ, học bù)"
+them_dot3,,change_17.png,D1: tin không nêu môn thì dưới ngưỡng θ và phải hỏi người dùng
+them_dot3,,change_18.png,"D2: hai nguồn mâu thuẫn thì cảnh báo, không tự ghi đè"
+them_dot3,,change_19.png,mục 10B: mai và mốt neo theo anchor_at khi ảnh không có ngày
+them_dot3,,deadline_08.png,V2 và 10B: hạn viết tương đối (CN này) và khớp prototype (Bài tập KTL chương 4)
+them_dot3,,deadline_09.png,thông báo hạn qua email (kênh mới) với hai mốc trong một thư
+them_dot3,,ticket_01.png,V2 loại vé (loại thiếu hoàn toàn trong đợt 2); demo Wow 4
+them_dot3,,ticket_02.png,"V2 loại vé: xe khách (mã đặt chỗ, ghế, giờ khởi hành)"
+them_dot3,,ticket_03.png,V2 loại vé: vé máy bay
+them_dot3,,ticket_04.png,"V2 loại vé sự kiện: hai giờ trong ảnh, nền tối"
+them_dot3,,ticket_05.png,V2 loại booking: đặt phòng nhiều ngày kèm hạn hủy
+them_dot3,,delivery_01.png,V2 loại giao hàng; demo Wow 4
+them_dot3,,delivery_02.png,"V2 giao hàng: SMS không dấu (mục 13: OCR đọc sai dấu, so khớp bản bỏ dấu)"
+them_dot3,,delivery_03.png,V2 giao hàng: hạn nhận hàng ở tủ qua thông báo điện thoại
+them_dot3,,bill_01.png,V2 hóa đơn có hạn (loại thiếu hoàn toàn)
+them_dot3,,bill_02.png,V2 thông báo cắt điện/nước (khoảng giờ + khu vực)
+them_dot3,,appointment_01.png,V2 hẹn khám; đúng dữ liệu demo: lịch hẹn nha khoa trùng buổi thi
+them_dot3,,appointment_02.png,V2 hẹn khám + D2 hẹn đè buổi học lặp
+them_dot3,,appointment_03.png,"V2 hẹn khám: phiếu giấy chỉ ghi buổi, thiếu giờ chính xác"
+them_dot3,,invite_01.png,V2 thiệp mời + N7 lịch âm (ưu tiên thấp)
+them_dot3,,invite_02.png,V2 lời mời trong chat; khớp dữ liệu prototype (sinh nhật)
+them_dot3,,invite_03.png,V2 giấy mời trang trọng; ngày viết đầy đủ bằng chữ

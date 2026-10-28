@@ -5,7 +5,8 @@
     <color name="myflow_widget_ink2">#FF556074</color>
     <color name="myflow_widget_ink3">#FF8590A3</color>
     <color name="myflow_widget_klass">#FF2F6FEB</color>
+    <color name="myflow_widget_klass_soft">#FFE7F2FF</color>
     <color name="myflow_widget_deadline">#FFA65A0B</color>
     <color name="myflow_widget_alert">#FFB23232</color>
-    <string name="myflow_widget_description">Lớp hoặc ca kế tiếp, phòng mới nếu vừa đổi</string>
+    <string name="myflow_widget_description">Khung cảnh tuần, lớp hoặc ca kế tiếp, nút Chụp và Nói</string>
 </resources>

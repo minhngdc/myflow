@@ -2,28 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
-import '../../core/ids.dart';
-import '../../core/profile.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
 import '../../domain/conflict_detector.dart';
+import '../../domain/lunar_calendar.dart';
 import '../../domain/models.dart';
 import '../../state/providers.dart';
-import '../groups/reschedule_sheet.dart';
-import '../groups/swap_screen.dart';
 import '../review/source_viewer_screen.dart';
+import '../widgets/wallpaper.dart';
 import '../widgets/kind_style.dart';
 import '../widgets/phone_calendar_write.dart';
 import '../widgets/ui.dart';
+import 'event_actions.dart';
+import 'event_editor_screen.dart';
 
-const _byDay = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
-
-/// Chi tiết môn hoặc ca (màn 8): giờ, phòng, quy tắc lặp, lịch sử thay đổi, ảnh nguồn.
-/// Hoàn tác một thay đổi là xoá đúng một dòng ngoại lệ.
+/// Chi tiết sự kiện (V14 mục 10): giờ, địa điểm, nhắc, lặp, đếm ngược, túi sự kiện (ảnh gốc, nơi, link), dấu vết
+/// và nguồn. Hành động: Sửa · Xoá · Dời 30 phút; sự kiện lặp luôn hỏi phạm vi; mọi thao tác có Hoàn tác.
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId, this.focus});
   final String eventId;
+
+  /// Giờ bắt đầu của lần đang xem (với sự kiện lặp).
   final DateTime? focus;
 
   @override
@@ -33,19 +33,12 @@ class EventDetailScreen extends ConsumerWidget {
       loading: () => const Scaffold(body: LoadingView()),
       error: (e, _) => Scaffold(body: ErrorView(e)),
       data: (data) {
-        CalEvent? ev;
-        for (final e in data.events) {
-          if (e.id == eventId) ev = e;
-        }
+        final ev = data.event(eventId);
         if (ev == null) {
           return Scaffold(
             appBar: AppBar(),
-<<<<<<< Updated upstream
-            body: const EmptyState(icon: LucideIcons.calendarX, title: 'Buổi này không còn', message: 'Có thể đã bị xoá.'),
-=======
             body: const EmptyState(
                 icon: AppIcons.calendarX, title: 'Sự kiện này không còn', message: 'Có thể đã bị xoá.'),
->>>>>>> Stashed changes
           );
         }
         return _Body(ev: ev, data: data, focus: focus);
@@ -64,140 +57,89 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.flow;
     final now = DateTime.now();
-    final profile = Profile.of(data.profile);
     final tone = kindTone(ev.kind);
+    final horizon = addDays(dateOnly(now), ev.lunar || ev.repeat == Repeat.yearly ? 800 : 70);
+    final mine = data.occurrences(addDays(dateOnly(now), -1), horizon).where((o) => o.event.id == ev.id).toList();
+    // Lần đang xem: đúng giờ được mở, không thì lần sắp tới, không nữa thì chính sự kiện.
+    Occurrence occ = Occurrence(ev, ev.start, ev.end, ev.location);
+    final f = focus;
+    if (f != null) {
+      final hit = data.occurrences(dateOnly(f), addDays(dateOnly(f), 1)).where((o) => o.event.id == ev.id);
+      if (hit.isNotEmpty) occ = hit.firstWhere((o) => o.start == f, orElse: () => hit.first);
+    } else {
+      final up = mine.where((o) => o.end.isAfter(now));
+      if (up.isNotEmpty) occ = up.first;
+    }
+    final upcoming = mine.where((o) => o.end.isAfter(now)).take(ev.lunar ? 2 : 6).toList();
     final xs = data.exceptions.where((x) => x.eventId == ev.id).toList()
       ..sort((a, b) => a.originalDate.compareTo(b.originalDate));
-    final horizon = addDays(dateOnly(now), 56);
-    final all = data.occurrences(dateOnly(now), horizon);
-    final upcoming = all.where((o) => o.event.id == ev.id && o.end.isAfter(now)).take(6).toList();
-    final cancels = xs.where((x) => x.action == 'cancel' && !x.originalDate.isBefore(dateOnly(now))).toList();
-    final clashes = ConflictDetector().find(all).where((c) => c.reason == 'overlap');
-    bool clash(Occurrence o) => clashes
-        .any((c) => (c.a.event.id == ev.id && c.a.start == o.start) || (c.b.event.id == ev.id && c.b.start == o.start));
-    String? clashWith(Occurrence o) {
-      for (final c in clashes) {
-        if (c.a.event.id == ev.id && c.a.start == o.start) return c.b.event.title;
-        if (c.b.event.id == ev.id && c.b.start == o.start) return c.a.event.title;
-      }
-      return null;
-    }
-
-    final startMin = ev.start.hour * 60 + ev.start.minute;
-    final endMin = ev.end.hour * 60 + ev.end.minute;
-    String? tiet;
-    final ps = data.periods.periods;
-    for (var a = 0; a < ps.length; a++) {
-      if (ps[a][0] != startMin) continue;
-      for (var b = a; b < ps.length; b++) {
-        if (ps[b][1] == endMin) tiet = '${a + 1}–${b + 1}';
-      }
-    }
-    final until = ev.until;
-    final sessions = ev.weekly && until != null ? until.difference(ev.start).inDays ~/ 7 + 1 : 1;
-    final rrule = ev.weekly
-        ? 'FREQ=WEEKLY;BYDAY=${_byDay[ev.start.weekday - 1]}${until == null ? '' : ';UNTIL=${until.year}${two(until.month)}${two(until.day)}'}'
-        : null;
-    final place = ev.kind == EventKind.shift ? 'Chi nhánh' : (ev.kind == EventKind.klass ? 'Phòng' : 'Địa điểm');
-    final remind = switch (ev.kind) {
-      EventKind.klass => data.flag('rem_class') ? '30 phút trước · báo ngay khi đổi phòng' : 'Đã tắt',
-      EventKind.shift => data.flag('rem_shift') ? '45 phút trước' : 'Đã tắt',
-      EventKind.exam => data.flag('rem_exam') ? '1 ngày và 60 phút trước' : 'Đã tắt',
-      _ => 'Không nhắc',
-    };
+    final dayOcc = data.occurrences(dateOnly(occ.start), addDays(dateOnly(occ.start), 1));
+    final clashWith = ConflictDetector()
+        .find(dayOcc)
+        .where((c) =>
+            (c.a.event.id == ev.id && c.a.start == occ.start) || (c.b.event.id == ev.id && c.b.start == occ.start))
+        .map((c) => c.a.event.id == ev.id ? c.b.event.title : c.a.event.title)
+        .toList();
+    final gap = ConflictDetector.gaps(dayOcc, data.gapMinutes)
+        .where((g) =>
+            (g.a.event.id == ev.id && g.a.start == occ.start) || (g.b.event.id == ev.id && g.b.start == occ.start))
+        .firstOrNull;
+    final countdown = ev.pinned ? data.countdowns(now).where((c) => c.event.id == ev.id).firstOrNull : null;
     final team = ev.teamId == null ? null : data.team(ev.teamId!);
+    final lunarDate = LunarCalendar.fromSolar(ev.start);
+    final repeatText = ev.lunar
+        ? 'Hằng năm · ${LunarCalendar.label(lunarDate)} âm lịch'
+        : (ev.repeat == Repeat.weekly
+            ? 'Hằng tuần · ${weekdayName(ev.start)}${ev.until == null ? '' : ' · đến ${dmy(ev.until!)}'}'
+            : '${repeatLabels[ev.repeat]}${ev.until == null || ev.repeat == Repeat.none ? '' : ' · đến ${dmy(ev.until!)}'}');
+    final remind = _remindLabel(ev, data);
+    final link = ev.location != null && RegExp(r'https?://|meet\.|zoom\.').hasMatch(ev.location!);
+
+    Future<void> doDelete() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final nav = Navigator.of(context);
+      var scope = EditScope.all;
+      if (ev.recurring) {
+        final s = await askScope(context, verb: 'Xoá', occStart: occ.start);
+        if (s == null) return;
+        scope = s;
+      } else if (!context.mounted ||
+          !await confirmDialog(context, 'Xoá “${ev.title}”?',
+              message: 'Bạn có thể hoàn tác ngay sau khi xoá.', ok: 'Xoá', danger: true)) {
+        return;
+      }
+      nav.pop();
+      await deleteEventScoped(ref, messenger, event: ev, occStart: occ.start, scope: scope);
+    }
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 0,
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(ev.isPrivate ? 'Riêng tư' : ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('${eventKindLabel(ev.kind)}${ev.weekly ? ' · lặp hằng tuần' : ''}',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.ink2)),
-        ]),
+        title: Text(eventKindLabel(ev.kind)),
         actions: [
-<<<<<<< Updated upstream
-          IconButton(tooltip: 'Sửa', icon: const Icon(LucideIcons.pencil), onPressed: () => _edit(context, ref)),
-          IconButton(
-            tooltip: 'Xoá',
-            icon: const Icon(LucideIcons.trash2),
-            onPressed: () async {
-              final nav = Navigator.of(context);
-              if (!await confirmDialog(context, 'Xoá “${ev.title}”?',
-                  message: ev.weekly ? 'Xoá cả quy tắc lặp và mọi thay đổi của môn này.' : null,
-                  ok: 'Xoá',
-                  danger: true)) {
-                return;
-              }
-              final repo = await ref.read(repoProvider.future);
-              await repo.deleteEvent(ev.id);
-              ref.invalidate(appDataProvider);
-              nav.pop();
-=======
           PopupMenuButton<String>(
             tooltip: 'Thêm',
             icon: const Icon(AppIcons.ellipsisVertical),
             onSelected: (v) {
               if (v == 'phone') writeEventsToPhone(context, ref, [ev]);
               if (v == 'cover') pickAndSaveCover(context, ref, 'cover_event_${ev.id}', title: 'Ảnh cho “${ev.title}”');
->>>>>>> Stashed changes
             },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'phone', child: Text('Ghi một bản sang lịch điện thoại')),
+              if (ev.pinned) const PopupMenuItem(value: 'cover', child: Text('Đổi ảnh thẻ đếm ngược')),
+            ],
           ),
         ],
       ),
-      body: FlowList(bottom: 32, children: [
+      body: FlowList(bottom: 40, children: [
         FlowCard(
           tone: tone,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-<<<<<<< Updated upstream
-              ToneChip(eventKindLabel(ev.kind), icon: kindIcon(ev.kind), tone: tone),
-=======
               ToneChip(editableKindLabel(ev.kind), icon: kindIcon(ev.kind), tone: tone),
               if (ev.recurring) ...[const SizedBox(width: 6), const ToneChip('Lặp', icon: AppIcons.repeat)],
->>>>>>> Stashed changes
               const Spacer(),
               if (team != null) ToneChip(team.name, icon: AppIcons.users, tone: Tone.group),
             ]),
-<<<<<<< Updated upstream
-            TitleL(ev.isPrivate ? 'Riêng tư · chỉ bạn thấy' : ev.title,
-                margin: const EdgeInsets.only(top: 8, bottom: 6)),
-            KvList([
-              if (ev.weekly)
-                ('Lặp', 'Hằng tuần · ${weekdayName(ev.start)}${tiet == null ? '' : ' · ${profile.unit} $tiet'}'),
-              if (!ev.weekly) ('Ngày', '${weekdayName(ev.start)} ${dmy(ev.start)}'),
-              ('Giờ', '${hm(ev.start)}–${hm(ev.end)}'),
-              (place, ev.location ?? '—'),
-              if (ev.weekly) ('Học kỳ', '${dmy(ev.start)} → ${until == null ? '…' : dmy(until)} · $sessions buổi'),
-              ('Nhắc', remind),
-            ]),
-          ]),
-        ),
-        if (rrule != null) CodeBox('rrule: $rrule'),
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            OutlinedButton.icon(
-              onPressed: () => writeEventsToPhone(context, ref, [ev]),
-              icon: const Icon(LucideIcons.calendarCheck),
-              label: const Text('Ghi vào lịch điện thoại'),
-            ),
-            if (ev.kind == EventKind.shift)
-              ToneButton(
-                label: 'Nhờ đổi ca',
-                icon: LucideIcons.arrowLeftRight,
-                tone: Tone.alert,
-                soft: true,
-                onPressed: () => pushScreen(context, SwapScreen(shiftEventId: ev.id, shiftStart: focus ?? ev.start)),
-              ),
-            if (ev.kind == EventKind.meeting && upcoming.isNotEmpty)
-              ToneButton(
-                label: 'Gửi mã xin dời',
-                icon: LucideIcons.send,
-                tone: Tone.alert,
-                soft: true,
-                onPressed: () => showRescheduleSheet(context, upcoming.first, data.myName),
-=======
             TitleL(ev.isPrivate ? '${ev.title} · riêng tư' : ev.title,
                 margin: const EdgeInsets.only(top: 8, bottom: 2)),
             Text('${weekdayName(occ.start)}, ${dmy(occ.start)}',
@@ -326,53 +268,20 @@ class _Body extends ConsumerWidget {
                     ? null
                     : () => Navigator.of(context).pushReplacement(
                         MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: ev.id, focus: o.start))),
->>>>>>> Stashed changes
               ),
+            if (upcoming.isEmpty) const ListRow(title: 'Không còn lần nào sắp tới'),
           ]),
-        ),
-        SectionHeader(ev.weekly ? 'Các buổi sắp tới' : 'Buổi này'),
-        ListGroup(children: [
-          for (final o in upcoming)
-            ListRow(
-              lead: LeadIcon(
-                clash(o)
-                    ? LucideIcons.triangleAlert
-                    : (o.extra
-                        ? LucideIcons.circlePlus
-                        : (o.changed ? LucideIcons.mapPin : kindIcon(ev.kind))),
-                tone: clash(o) ? Tone.alert : (o.changed ? Tone.suggest : tone),
-              ),
-              title:
-                  '${weekdayName(o.start)} ${dm(o.start)}${sameDay(o.start, now) ? ' · hôm nay' : ''}${o.extra ? ' · Học bù' : ''}',
-              subtitle: '${hm(o.start)}–${hm(o.end)}${o.location == null ? '' : ' · ${o.location}'}'
-                  '${o.changed && !o.extra && o.location != ev.location ? ' thay vì ${ev.location}' : ''}',
-              trailing: clash(o)
-                  ? ToneChip('Trùng ${clashWith(o) ?? ''}'.trim(), tone: Tone.alert)
-                  : (o.changed
-                      ? const ToneChip('Ngoại lệ', tone: Tone.suggest)
-                      : (focus != null && o.start == focus ? const ToneChip('Đang xem', tone: Tone.klass) : null)),
-            ),
-          for (final x in cancels)
-            ListRow(
-              lead: const LeadIcon(LucideIcons.calendarX),
-              title: '${weekdayName(x.originalDate)} ${dm(x.originalDate)}',
-              strike: true,
-              subtitle: 'Nghỉ theo thông báo',
-            ),
-          if (upcoming.isEmpty && cancels.isEmpty)
-            const ListRow(title: 'Không còn buổi nào sắp tới', subtitle: 'Buổi đã qua hoặc học kỳ đã kết thúc'),
-        ]),
-        const SectionHeader('Lịch sử thay đổi'),
+        ],
+
+        // ---- Dấu vết & nguồn (mục 6.2) ----
+        const SectionHeader('Dấu vết & nguồn'),
         ListGroup(children: [
           for (final x in xs.reversed)
             ListRow(
-<<<<<<< Updated upstream
-              lead: const LeadIcon(LucideIcons.history),
-=======
               lead: const LeadIcon(AppIcons.history, size: 36),
->>>>>>> Stashed changes
               title: '${dm(x.originalDate)} · ${_actionLabel(x)}',
               subtitle: x.sourceId == null ? 'Bạn sửa tay' : 'Từ thông báo · chạm để xem nguồn',
+              dense: true,
               onTap: x.sourceId == null ? null : () => pushScreen(context, SourceViewerScreen(sourceId: x.sourceId!)),
               trailing: TextButton(
                 onPressed: () async {
@@ -380,176 +289,44 @@ class _Body extends ConsumerWidget {
                   await repo.deleteException(x.id);
                   ref.invalidate(appDataProvider);
                   if (context.mounted) {
-                    showFlowSnack(context, 'Đã hoàn tác: xoá 1 dòng ngoại lệ', action: 'Làm lại', onAction: () async {
+                    undoSnack(ScaffoldMessenger.of(context), 'Đã bỏ thay đổi ngày ${dm(x.originalDate)}', () async {
                       await repo.insertException(x);
                       ref.invalidate(appDataProvider);
                     });
                   }
                 },
-                child: const Text('Hoàn tác'),
+                child: const Text('Bỏ'),
               ),
             ),
-<<<<<<< Updated upstream
-          if (ev.sourceId != null)
-            ListRow(
-              lead: const LeadIcon(LucideIcons.image),
-              title: 'Tạo từ ${ev.weekly ? 'ảnh thời khoá biểu' : 'ảnh hoặc tin nhắn'}',
-              subtitle: 'Chạm để mở ảnh gốc có khung chữ đã đọc',
-              chevron: true,
-              onTap: () => pushScreen(context, SourceViewerScreen(sourceId: ev.sourceId!)),
-            ),
-          if (xs.isEmpty && ev.sourceId == null)
-            const ListRow(title: 'Chưa có thay đổi nào', subtitle: 'Tin nghỉ, dời phòng, học bù sẽ hiện ở đây'),
-=======
           ListRow(
             lead: LeadIcon(ev.sourceId == null ? AppIcons.pencilLine : AppIcons.image, size: 36),
             title: ev.sourceId == null ? 'Tạo thủ công' : 'Tạo từ ảnh hoặc tin nhắn',
             subtitle: ev.sourceId == null ? 'Bạn tự thêm vào lịch' : 'Bạn đã duyệt trước khi ghi',
             dense: true,
           ),
->>>>>>> Stashed changes
         ]),
-        if (ev.weekly) ...[
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _addException(context, ref, upcoming),
-            icon: const Icon(LucideIcons.calendarPlus),
-            label: const Text('Báo nghỉ hoặc đổi phòng một buổi'),
-          ),
-        ],
       ]),
     );
   }
 
-  static String _actionLabel(EventException x) {
-    switch (x.action) {
-      case 'cancel':
-        return 'Nghỉ';
-      case 'extra':
-        return 'Học bù ${x.newStart == null ? '' : '${weekdayName(x.newStart!)} ${dm(x.newStart!)} ${hm(x.newStart!)}'}${x.newLocation == null ? '' : ' · ${x.newLocation}'}';
-      default:
-        return 'Dời ${x.newLocation == null ? 'giờ' : 'phòng → ${x.newLocation}'}${x.newStart == null ? '' : ' · ${hm(x.newStart!)}'}';
-    }
+  static String _remindLabel(CalEvent ev, AppData data) {
+    final m = ev.reminderMin;
+    if (m != null) return reminderChoices[m] ?? '$m phút trước';
+    if (ev.isPrivate) return 'Không nhắc';
+    return switch (ev.kind) {
+      EventKind.klass => data.flag('rem_class') ? '30 phút trước' : 'Đã tắt',
+      EventKind.shift => data.flag('rem_shift') ? '45 phút trước' : 'Đã tắt',
+      EventKind.exam => data.flag('rem_exam') ? '1 ngày và 60 phút trước' : 'Đã tắt',
+      EventKind.trip => data.flag('rem_meet') ? '1 ngày và 2 giờ trước' : 'Đã tắt',
+      _ => data.flag('rem_meet') ? '45 phút trước' : 'Đã tắt',
+    };
   }
 
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    final title = TextEditingController(text: ev.title);
-    final room = TextEditingController(text: ev.location ?? '');
-    var start = TimeOfDay.fromDateTime(ev.start);
-    var end = TimeOfDay.fromDateTime(ev.end);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Sửa'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Tên')),
-            const SizedBox(height: 10),
-            TextField(controller: room, decoration: const InputDecoration(labelText: 'Phòng / địa điểm')),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final t = await showTimePicker(context: ctx, initialTime: start);
-                    if (t != null) setState(() => start = t);
-                  },
-                  child: Text('Bắt đầu ${start.format(ctx)}'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final t = await showTimePicker(context: ctx, initialTime: end);
-                    if (t != null) setState(() => end = t);
-                  },
-                  child: Text('Kết thúc ${end.format(ctx)}'),
-                ),
-              ),
-            ]),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    final s = DateTime(ev.start.year, ev.start.month, ev.start.day, start.hour, start.minute);
-    var e = DateTime(ev.start.year, ev.start.month, ev.start.day, end.hour, end.minute);
-    if (!e.isAfter(s)) e = s.add(ev.end.difference(ev.start));
-    final repo = await ref.read(repoProvider.future);
-    await repo.insertEvent(CalEvent(
-      id: ev.id,
-      kind: ev.kind,
-      title: title.text.trim().isEmpty ? ev.title : title.text.trim(),
-      location: room.text.trim().isEmpty ? null : room.text.trim(),
-      start: s,
-      end: e,
-      weekly: ev.weekly,
-      until: ev.until,
-      sourceId: ev.sourceId,
-      teamId: ev.teamId,
-      isPrivate: ev.isPrivate,
-    ));
-    ref.invalidate(appDataProvider);
-  }
-
-  Future<void> _addException(BuildContext context, WidgetRef ref, List<Occurrence> upcoming) async {
-    final plain = upcoming.where((o) => !o.extra).toList();
-    if (plain.isEmpty) return;
-    var target = plain.first;
-    var cancel = true;
-    final room = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Thay đổi một buổi'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            DropdownButtonFormField<Occurrence>(
-              initialValue: target,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Buổi'),
-              items: [
-                for (final o in plain)
-                  DropdownMenuItem(value: o, child: Text('${weekdayName(o.start)} ${dm(o.start)} · ${hm(o.start)}')),
-              ],
-              onChanged: (v) => setState(() => target = v ?? target),
-            ),
-            const SizedBox(height: 12),
-            FlowSegmented<bool>(
-              values: const [true, false],
-              labels: const ['Nghỉ', 'Đổi phòng'],
-              selected: cancel,
-              onChanged: (v) => setState(() => cancel = v),
-            ),
-            if (!cancel) ...[
-              const SizedBox(height: 12),
-              TextField(controller: room, decoration: const InputDecoration(labelText: 'Phòng mới')),
-            ],
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    if (!cancel && room.text.trim().isEmpty) return;
-    final repo = await ref.read(repoProvider.future);
-    await repo.insertException(EventException(
-      id: newId(),
-      eventId: ev.id,
-      originalDate: dateOnly(target.start),
-      action: cancel ? 'cancel' : 'move',
-      newStart: cancel ? null : target.start,
-      newEnd: cancel ? null : target.end,
-      newLocation: cancel ? null : room.text.trim().toUpperCase(),
-    ));
-    ref.invalidate(appDataProvider);
-  }
+  static String _actionLabel(EventException x) => switch (x.action) {
+        'cancel' => 'Bỏ lần này',
+        'extra' =>
+          'Buổi bù ${x.newStart == null ? '' : '${weekdayName(x.newStart!)} ${dm(x.newStart!)} ${hm(x.newStart!)}'}${x.newLocation == null ? '' : ' · ${x.newLocation}'}',
+        _ =>
+          'Dời ${x.newLocation == null ? 'giờ' : 'phòng → ${x.newLocation}'}${x.newStart == null ? '' : ' · ${hm(x.newStart!)}'}',
+      };
 }

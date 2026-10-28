@@ -34,24 +34,6 @@ class PrivacyScreen extends StatelessWidget {
               'Một file SQLite (myflow.db) trong vùng riêng của app. Gỡ app là mất hết.'),
           item(AppIcons.calendar, Tone.klass, 'Giờ bận từ lịch điện thoại',
               'Chỉ đọc giờ bắt đầu và kết thúc của lịch bạn chọn. Không lưu tiêu đề, địa điểm, người tham dự.'),
-<<<<<<< Updated upstream
-          item(LucideIcons.lock, Tone.neutral, 'Khung riêng tư',
-              'Luôn hiện là “bận” với nhóm, không có chữ nào khác.'),
-        ]),
-        const SectionHeader('Chỉ rời máy khi bạn gửi'),
-        ListGroup(children: [
-          item(LucideIcons.reply, Tone.group, 'Mã trả lời Hỏi giờ (MFR1.)',
-              'Vài bit được/không cho các khung được hỏi, kèo bạn chọn và tên bạn nhập.'),
-          item(LucideIcons.qrCode, Tone.group, 'Mã lịch tuần (MFW1.)',
-              '210 ô bận/rảnh của một tuần, có thể làm mờ khối 1–2 giờ. Có hạn 7 ngày, thu hồi được.'),
-          item(LucideIcons.vote, Tone.group, 'Mã mời (MFA1.) và xin dời (MFD1.)',
-              'Các khung bạn hỏi, lựa chọn kèo, hạn dùng. Mã xin dời không kèm lý do.'),
-        ]),
-        const SectionHeader('Giới hạn để không ai suy ngược lịch'),
-        ListGroup(children: [
-          item(LucideIcons.listOrdered, Tone.suggest, 'Tối đa 5 khung mỗi lời hỏi', 'Hỏi ít khung để lộ ít thông tin.'),
-          item(LucideIcons.calendarSync, Tone.suggest, 'Tối đa 3 lời hỏi mỗi nhóm mỗi ngày',
-=======
           item(AppIcons.lock, Tone.neutral, 'Khung riêng tư', 'Luôn hiện là “bận” với nhóm, không có chữ nào khác.'),
         ]),
         const SectionHeader('Chỉ rời máy khi bạn gửi'),
@@ -67,7 +49,6 @@ class PrivacyScreen extends StatelessWidget {
         ListGroup(children: [
           item(AppIcons.layers, Tone.suggest, 'Tối đa 5 khung mỗi lời hẹn', 'Hỏi ít khung để lộ ít thông tin.'),
           item(AppIcons.calendarSync, Tone.suggest, 'Tối đa 3 lời hẹn mỗi nhóm mỗi ngày',
->>>>>>> Stashed changes
               'Hỏi dồn nhiều lần có thể đoán ra lịch.'),
           item(AppIcons.eyeOff, Tone.suggest, 'Ẩn danh bắt buộc với cả lớp',
               'Nhóm trên 12 người hoặc nhóm cả lớp chỉ thấy số người mỗi khung.'),

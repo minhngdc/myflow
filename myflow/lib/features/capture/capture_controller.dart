@@ -8,7 +8,9 @@ import '../../data/app_data.dart';
 import '../../data/repo.dart';
 import '../../domain/change_reconciler.dart';
 import '../../domain/doc_classifier.dart';
+import '../../domain/doc_understanding.dart';
 import '../../domain/models.dart';
+import '../../domain/tasks.dart';
 import '../../domain/quick_parser.dart';
 import '../../domain/shift_parser.dart';
 import '../../domain/timetable_parser.dart';
@@ -41,7 +43,7 @@ class CaptureOutcome {
 
 typedef StepCallback = void Function(CaptureStep step, String detail);
 
-/// Luồng chụp → đọc → phân loại → trích xuất → hộp duyệt (trụ A, B1).
+/// Luồng chụp → đọc → phân loại → trích xuất → hộp duyệt (V1–V4, D1).
 class CaptureController {
   CaptureController(this.ref);
   final Ref ref;
@@ -109,7 +111,10 @@ class CaptureController {
     if (cls.type == DocType.timetable && blocks.isNotEmpty) {
       final slots = TimetableParser(periods: data.periods).parse(blocks);
       onStep?.call(CaptureStep.extract, 'Tìm cột thứ và ô môn · ${slots.length} ô');
-      final monday = startOfWeek(anchor);
+      // Học kỳ ghi trên ảnh ("Tuần học: 08/09/2026 – 03/01/2027", "15 tuần"); không có thì 15 tuần từ tuần chụp.
+      final term = semesterOf(text, anchor);
+      final monday = startOfWeek(term?.$1 ?? anchor);
+      final until = term?.$2;
       for (final s in slots) {
         final day = DateTime(monday.year, monday.month, monday.day + s.weekday - 1);
         items.add(make(
@@ -121,32 +126,43 @@ class CaptureController {
               'start': day.add(Duration(minutes: s.startMin)).millisecondsSinceEpoch,
               'end': day.add(Duration(minutes: s.endMin)).millisecondsSinceEpoch,
               'weekly': true,
-              // TODO(TV2): đọc "tuần 1–15" hoặc khoảng ngày trên ảnh thay cho 15 tuần mặc định.
-              'until': day.add(const Duration(days: 7 * 15)).millisecondsSinceEpoch,
+              'until': (until ?? day.add(Duration(days: 7 * (term?.$3 ?? 15)))).millisecondsSinceEpoch,
               'bbox': s.bbox,
-              if (s.room == null) 'ask': 'Không đọc được phòng. Vuốt lên để thêm phòng.',
+              if (s.periods != null) 'periods': s.periods,
+              if (s.ask != null)
+                'ask': s.ask
+              else if (s.room == null)
+                'ask': 'Không đọc được phòng. Vuốt lên để thêm phòng.',
             },
             s.confidence));
       }
     } else if (cls.type == DocType.shift && blocks.isNotEmpty) {
-      final table = ShiftTableParser(codes: data.shiftCodes).table(blocks, anchor);
+      final table =
+          ShiftTableParser(codes: data.shiftCodes.merge(ShiftCodeTable.fromLegend(text))).table(blocks, anchor);
       shiftTable = table != null && table.$2.isNotEmpty;
       onStep?.call(CaptureStep.extract,
           shiftTable ? 'Bảng ca · ${table.$1.length} cột ngày · ${table.$2.length} người' : 'Không thấy lưới bảng ca');
     } else if (cls.type == DocType.change) {
       onStep?.call(CaptureStep.extract, 'Tìm nghỉ, dời phòng, học bù');
       final reconciler = ChangeReconciler();
-      final notices = reconciler.parseNotices(text, anchor, parser);
+      final notices = reconciler.parseNotices(text, anchor, parser, blocks: blocks);
       onStep?.call(CaptureStep.reconcile, 'Đối chiếu ${notices.length} thay đổi với lịch đã có');
       for (final notice in notices) {
         final center = notice.date ?? dateOnly(anchor);
         final candidates = data
             .occurrences(center.subtract(const Duration(days: 7)), center.add(const Duration(days: 8)))
-            .where((o) => !o.extra)
+            .where((o) => !o.extra && o.event.kind != EventKind.meeting && !o.event.isDeadline)
             .toList();
         final res = reconciler.reconcile(notice, candidates);
         final match = res.match;
+        // Tin nhắc lại một thay đổi đã áp ("Mốt vẫn 7h sáng như cô báo"): không tạo mục trùng.
+        if (match != null && res.accepted && reconciler.isNoop(notice, match)) continue;
         final payload = <String, dynamic>{'action': notice.action.name, 'text': notice.text, 'score': res.score};
+        final contested = contestedRooms(notice, match);
+        if (contested.isNotEmpty) {
+          payload['warn'] = 'Hai nguồn nói hai phòng khác nhau (${notice.newLocation} và ${contested.join(', ')}). '
+              'Hỏi lại lớp trước khi nhận.';
+        }
         if (match != null && res.accepted) {
           final x = reconciler.toException(notice, match, id: newId(), sourceId: source.id);
           payload.addAll({
@@ -167,34 +183,55 @@ class CaptureController {
           payload['suggested_event_ids'] = reconciler.rank(notice, candidates).map((o) => o.event.id).toList();
           payload['ask'] = 'Chưa chắc là môn nào. Vuốt lên để chọn buổi bị ảnh hưởng.';
         }
-        items.add(make('change', payload, res.score));
+        // Nguồn mâu thuẫn: không bao giờ đủ tin cậy để tự ghi.
+        items.add(make('change', payload, contested.isEmpty ? res.score : res.score.clamp(0.0, 0.55)));
       }
     } else {
-      onStep?.call(CaptureStep.extract, 'Tìm ngày giờ tiếng Việt');
-      final when = parser.parse(text, anchor);
-      final start = when.start;
-      if (start != null) {
-        final title = guessTitle(text);
-        if (cls.type == DocType.deadline || (!when.hasTime && cls.type != DocType.exam)) {
-          final due = when.hasTime ? start : DateTime(start.year, start.month, start.day, 23, 59);
-          items.add(make('task', {'title': title, 'due': due.millisecondsSinceEpoch, 'estimate': 60},
-              when.confidence * cls.confidence));
-        } else {
-          final kindName = cls.type == DocType.exam
-              ? EventKind.exam.name
-              : (cls.type == DocType.shift ? EventKind.shift.name : EventKind.event.name);
-          final end = when.end ?? start.add(const Duration(minutes: 90));
+      onStep?.call(CaptureStep.extract, _extractLabel(cls.type));
+      // Lịch thi, danh sách hạn: nhiều mục mỗi ảnh. Vé, giao hàng, hoá đơn, hẹn khám, thiệp: một sự kiện kèm hạn phụ.
+      final docs = DocUnderstanding(parser).extract(text: text, blocks: blocks, type: cls.type, anchor: anchor);
+      for (final d in docs) {
+        final end = d.end ?? d.start;
+        // Độ tin cậy của mục kéo theo độ chắc của loại ảnh, nhưng không để loại ảnh hơi phân vân dìm mục rõ ràng.
+        final conf = d.confidence * (0.75 + 0.25 * cls.confidence);
+        items.add(make(
+            'event',
+            {
+              'kind': d.kind.name,
+              'title': d.title,
+              'location': d.location,
+              'place': d.place,
+              'start': d.start.millisecondsSinceEpoch,
+              'end': end.millisecondsSinceEpoch,
+              'weekly': false,
+              'quote': d.quote,
+              if (d.ask != null) 'ask': d.ask,
+              if (d.kind == EventKind.trip || d.kind == EventKind.exam) 'pinned': true,
+            },
+            conf));
+      }
+      // Không đọc ra mục nào có ngày: vẫn tạo một thẻ có chữ để người dùng sửa (nguyên tắc: không mất dữ liệu).
+      if (docs.isEmpty) {
+        final when = parser.parse(text, anchor);
+        final start = when.start;
+        if (start != null) {
+          final kind = cls.type == DocType.deadline ? EventKind.deadline : EventKind.event;
+          final at = kind == EventKind.deadline && !when.hasTime
+              ? DateTime(start.year, start.month, start.day, 23, 59)
+              : start;
           items.add(make(
               'event',
               {
-                'kind': kindName,
-                'title': title,
+                'kind': kind.name,
+                'title': guessTitle(text),
                 'location': null,
-                'start': start.millisecondsSinceEpoch,
-                'end': end.millisecondsSinceEpoch,
+                'start': at.millisecondsSinceEpoch,
+                'end': (kind == EventKind.deadline ? at : (when.end ?? at.add(const Duration(hours: 1))))
+                    .millisecondsSinceEpoch,
                 'weekly': false,
+                'ask': 'Chưa chắc đây là mục gì. Vuốt lên để sửa tên và giờ.',
               },
-              when.confidence * cls.confidence));
+              (when.confidence * 0.6).clamp(0.2, 0.6)));
         }
       }
     }
@@ -209,8 +246,9 @@ class CaptureController {
     for (final x in items) {
       await repo.insertExtraction(x);
     }
-    if (data.settings['auto_accept_80'] == '1') {
-      for (final x in items.where((item) => item.confidence >= 0.8)) {
+    // Nguyên tắc 1: không tự ghi khi chưa chắc. Chỉ khi người dùng bật, mục từ 0,90 trở lên mới tự ghi.
+    if (data.settings['auto_accept'] == '1') {
+      for (final x in items.where((item) => item.confidence >= autoAcceptThreshold && item.payload['warn'] == null)) {
         await apply(x);
       }
     }
@@ -226,43 +264,89 @@ class CaptureController {
     );
   }
 
-  /// Mục sự kiện đè lên lịch đã có → câu cảnh báo ngắn.
+  /// Khoảng học kỳ trên ảnh thời khoá biểu: (ngày đầu, ngày cuối, số tuần).
+  static (DateTime?, DateTime?, int?)? semesterOf(String text, DateTime anchor) {
+    final r = RegExp(r'(\d{1,2})/(\d{1,2})/(\d{4})\s*[–\-]\s*(\d{1,2})/(\d{1,2})/(\d{4})').firstMatch(text);
+    final w =
+        RegExp(r'(\d{1,2})\s*tuần\)|tuần\s*1\s*(?:đến|–|-)\s*tuần\s*(\d{1,2})', caseSensitive: false).firstMatch(text);
+    final weeks = w == null ? null : int.tryParse(w.group(1) ?? w.group(2) ?? '');
+    if (r == null && weeks == null) return null;
+    DateTime? a;
+    DateTime? b;
+    if (r != null) {
+      a = DateTime(int.parse(r.group(3)!), int.parse(r.group(2)!), int.parse(r.group(1)!));
+      b = DateTime(int.parse(r.group(6)!), int.parse(r.group(5)!), int.parse(r.group(4)!), 23, 59);
+      if (!b.isAfter(a)) return null;
+    }
+    return (a, b, weeks);
+  }
+
+  static String _extractLabel(DocType t) => switch (t) {
+        DocType.exam => 'Tìm từng môn thi, ngày, giờ, phòng',
+        DocType.deadline => 'Tìm từng hạn nộp',
+        DocType.ticket => 'Đọc vé: ngày, giờ khởi hành, điểm đến',
+        DocType.delivery => 'Tìm khung giờ giao',
+        DocType.bill => 'Tìm hạn thanh toán hoặc giờ cắt điện nước',
+        DocType.appointment => 'Đọc giờ hẹn và nơi khám',
+        DocType.invite => 'Đọc giờ, ngày và nơi tổ chức',
+        _ => 'Tìm ngày giờ tiếng Việt',
+      };
+
+  /// Ngưỡng tự ghi (giả định, chỉnh trên bộ ảnh mẫu).
+  static const double autoAcceptThreshold = 0.9;
+
+  /// Mục sự kiện đè lên lịch đã có → câu cảnh báo ngắn (D2).
   String? _clashFor(Extraction x, AppData data) {
-    if (x.kind != 'event' || x.payload['weekly'] == true) return null;
+    if (x.kind != 'event' || x.payload['weekly'] == true || x.payload['kind'] == EventKind.deadline.name) return null;
     final s = x.payload['start'];
     final e = x.payload['end'];
     if (s is! int || e is! int) return null;
     final r = TimeRange(DateTime.fromMillisecondsSinceEpoch(s), DateTime.fromMillisecondsSinceEpoch(e));
-    for (final o in data.occurrences(r.start.subtract(const Duration(hours: 1)), r.end)) {
+    for (final o in data.busyOccurrences(r.start.subtract(const Duration(hours: 1)), r.end)) {
       if (o.range.overlaps(r)) return 'Trùng ${o.event.title} ${hm(o.start)}–${hm(o.end)}';
     }
     return null;
   }
 
-  /// Gõ nhanh (A5): câu tự nhiên → một mục trong hộp duyệt.
-  Future<Extraction?> fromQuick(String text) async {
-    final t = text.trim();
-    if (t.isEmpty) return null;
+  /// Gõ nhanh (V3): câu tự nhiên → một mục trong hộp duyệt. [at] là ngày giờ chọn tay (ưu tiên hơn chữ).
+  /// [ignored]: phần người dùng đã chạm bỏ vì đọc nhầm (vị trí trong [text]). [voice]: chữ từ giọng nói (V6),
+  /// luôn vào hộp duyệt như mọi nguồn khác.
+  Future<Extraction?> fromQuick(String text,
+      {DateTime? at, List<TextSpanHit> ignored = const [], bool voice = false}) async {
+    if (text.trim().isEmpty) return null;
+    final t = ignored.isEmpty ? text.trim() : text;
     final repo = await ref.read(repoProvider.future);
     final data = await ref.read(appDataProvider.future);
     final now = DateTime.now();
-    final q = QuickParser(VnDateTimeParser(periods: data.periods)).parse(t, now);
-    final source = SourceDoc(id: newId(), kind: 'manual', anchorAt: now, ocrText: t, docType: 'manual', typeConf: 1);
+    final q = QuickParser(VnDateTimeParser(periods: data.periods)).parse(t, now, ignored: ignored);
+    final source = SourceDoc(
+        id: newId(),
+        kind: voice ? 'voice' : 'manual',
+        anchorAt: now,
+        ocrText: t.trim(),
+        docType: 'manual',
+        typeConf: 1);
     await repo.insertSource(source);
     final Map<String, dynamic> payload;
-    final String kind;
-    final start = q.start;
-    if (q.isTask || start == null) {
-      kind = 'task';
-      payload = {'title': q.title, 'due': start?.millisecondsSinceEpoch, 'estimate': 60, 'quote': t};
+    const kind = 'event';
+    final start = at ?? q.start;
+    if (q.isDeadline || start == null) {
+      payload = {
+        'kind': (q.isDeadline ? EventKind.deadline : q.eventKind).name,
+        'title': q.title,
+        'location': q.location,
+        'start': start?.millisecondsSinceEpoch,
+        'end': start?.millisecondsSinceEpoch,
+        'weekly': false,
+        'quote': t,
+      };
     } else {
-      kind = 'event';
       payload = {
         'kind': q.eventKind.name,
         'title': q.title,
         'location': q.location,
         'start': start.millisecondsSinceEpoch,
-        'end': (q.end ?? start.add(const Duration(hours: 1))).millisecondsSinceEpoch,
+        'end': (at != null || q.end == null ? start.add(const Duration(hours: 1)) : q.end!).millisecondsSinceEpoch,
         'weekly': false,
         'quote': t,
       };
@@ -273,7 +357,7 @@ class CaptureController {
       sourceId: source.id,
       kind: kind,
       payload: {...payload, 'doc_type': 'manual'},
-      confidence: q.confidence,
+      confidence: at != null && q.confidence < 0.85 ? 0.85 : q.confidence,
       createdAt: now,
     );
     final warn = _clashFor(x, data);
@@ -283,7 +367,7 @@ class CaptureController {
     return x;
   }
 
-  /// Nhận một mục đã duyệt: ghi thành sự kiện, việc hoặc ngoại lệ. Trả về lỗi (nếu có).
+  /// Nhận một mục đã duyệt: ghi thành sự kiện (kể cả hạn nộp) hoặc ngoại lệ. Trả về lỗi (nếu có).
   Future<String?> apply(Extraction x) async {
     final repo = await ref.read(repoProvider.future);
     final p = x.payload;
@@ -291,32 +375,42 @@ class CaptureController {
     String? createdId;
     String? createdKind;
     if (x.kind == 'event') {
+      final kind = eventKindFrom(p['kind'] as String?);
       final start = ms(p['start']);
-      final end = ms(p['end']);
-      if (start == null || end == null) return 'Thiếu giờ bắt đầu hoặc kết thúc';
+      final end = ms(p['end']) ?? (kind == EventKind.deadline ? start : null);
+      // Sự kiện thiếu ngày không bao giờ tự đoán (A07); việc thì được nhận là "chưa có hạn" (V15 mục 4.2).
+      if (start == null && kind != EventKind.deadline) return 'Thiếu ngày giờ. Vuốt lên để chọn ngày.';
+      if (end == null && kind != EventKind.deadline) return 'Thiếu giờ kết thúc';
       createdId = newId();
-      createdKind = 'event';
-      await repo.insertEvent(CalEvent(
-        id: createdId,
-        kind: eventKindFrom(p['kind'] as String?),
-        title: (p['title'] as String?) ?? 'Sự kiện',
-        location: p['location'] as String?,
-        start: start,
-        end: end,
-        weekly: p['weekly'] == true,
-        until: ms(p['until']),
-        sourceId: x.sourceId,
-      ));
-    } else if (x.kind == 'task') {
-      createdId = newId();
-      createdKind = 'task';
-      await repo.upsertTask(TaskItem(
-        id: createdId,
-        title: (p['title'] as String?) ?? 'Việc mới',
-        due: ms(p['due']),
-        estimateMin: (p['estimate'] as int?) ?? 60,
-        sourceId: x.sourceId,
-      ));
+      if (kind == EventKind.deadline) {
+        // Hạn nộp là việc cần làm (V15 mục 4.2), không phải sự kiện chiếm giờ.
+        createdKind = 'task';
+        await repo.upsertTask(TaskItem(
+          id: createdId,
+          title: (p['title'] as String?) ?? 'Việc cần làm',
+          due: start,
+          repeat: p['weekly'] == true && start != null ? Repeat.weekly : Repeat.none,
+          until: ms(p['until']),
+          sourceId: x.sourceId,
+          createdAt: DateTime.now(),
+        ));
+      } else {
+        createdKind = 'event';
+        await repo.insertEvent(CalEvent(
+          id: createdId,
+          kind: kind,
+          title: (p['title'] as String?) ?? eventKindLabel(kind),
+          location: p['location'] as String?,
+          start: start!,
+          end: end!,
+          weekly: p['weekly'] == true,
+          until: ms(p['until']),
+          sourceId: x.sourceId,
+          lunar: p['lunar'] == true,
+          pinned: p['pinned'] == true,
+          place: p['place'] as String?,
+        ));
+      }
     } else if (x.kind == 'change') {
       final eventId = p['event_id'] as String?;
       final original = ms(p['original']);
@@ -374,7 +468,7 @@ class CaptureController {
     return true;
   }
 
-  /// Bảng ca (A6): thêm các ca của hàng mình chọn; bỏ qua ca đã có cùng giờ.
+  /// Bảng ca (V1): thêm các ca của hàng mình chọn; bỏ qua ca đã có cùng giờ.
   Future<int> addShifts(List<ShiftSlot> slots, {String? sourceId, String? place}) async {
     final repo = await ref.read(repoProvider.future);
     final data = await ref.read(appDataProvider.future);
@@ -420,29 +514,27 @@ class CaptureController {
   }
 
   DocType? _truthFor(Extraction x) {
-    if (x.kind == 'task') return DocType.deadline;
     if (x.kind == 'change') return DocType.change;
     if (x.kind != 'event') return null;
-    return switch (eventKindFrom(x.payload['kind'] as String?)) {
+    final kind = eventKindFrom(x.payload['kind'] as String?);
+    // Người dùng giữ nguyên loại mục: củng cố đúng loại ảnh đã đoán (vé, giao hàng… không bị học thành "sự kiện").
+    final src = docTypeFromName(x.payload['doc_type'] as String?);
+    final consistent = switch (kind) {
+      EventKind.klass => src == DocType.timetable,
+      EventKind.exam => src == DocType.exam,
+      EventKind.shift => src == DocType.shift,
+      EventKind.deadline => src == DocType.deadline || isLifeDoc(src),
+      _ => isLifeDoc(src),
+    };
+    if (consistent && src != DocType.other) return src;
+    return switch (kind) {
       EventKind.klass => DocType.timetable,
       EventKind.exam => DocType.exam,
       EventKind.shift => DocType.shift,
+      EventKind.deadline => DocType.deadline,
+      EventKind.trip => DocType.ticket,
       _ => DocType.event,
     };
-  }
-
-  Future<bool> quickAddTask(String text, int estimateMin) async {
-    final t = text.trim();
-    if (t.isEmpty) return false;
-    final data = await ref.read(appDataProvider.future);
-    final when = VnDateTimeParser(periods: data.periods).parse(t, DateTime.now());
-    DateTime? due;
-    final s = when.start;
-    if (s != null) due = when.hasTime ? s : DateTime(s.year, s.month, s.day, 23, 59);
-    final repo = await ref.read(repoProvider.future);
-    await repo.upsertTask(TaskItem(id: newId(), title: t, due: due, estimateMin: estimateMin));
-    ref.invalidate(appDataProvider);
-    return true;
   }
 
   static String guessTitle(String text) {
@@ -451,7 +543,7 @@ class CaptureController {
       final l = line.trim();
       if (letters.hasMatch(l)) return l.length > 60 ? '${l.substring(0, 60)}…' : l;
     }
-    return 'Việc mới';
+    return 'Mục mới';
   }
 }
 

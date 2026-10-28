@@ -7,7 +7,7 @@ import '../../domain/models.dart';
 import '../../domain/period_table.dart';
 import '../widgets/ui.dart';
 
-/// Sửa một mục trước khi nhận (vuốt lên, A4). Lần sửa quay lại cập nhật trọng số phân loại.
+/// Sửa một mục trước khi nhận (vuốt lên, V4). Lần sửa quay lại cập nhật trọng số phân loại.
 Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x, List<CalEvent> events,
     {PeriodTable? periods}) {
   return showModalBottomSheet<Extraction>(
@@ -17,7 +17,7 @@ Future<Extraction?> showEditExtractionDialog(BuildContext context, Extraction x,
   );
 }
 
-/// Loại mục trong hộp Sửa: các loại sự kiện và "Việc".
+/// Loại mục trong hộp Sửa. [task] là hạn nộp: một mốc trên lịch, không chiếm giờ.
 enum _Kind { klass, exam, shift, event, meeting, task }
 
 String _kindLabel(_Kind k) => switch (k) {
@@ -25,8 +25,8 @@ String _kindLabel(_Kind k) => switch (k) {
       _Kind.exam => 'Lịch thi',
       _Kind.shift => 'Ca làm',
       _Kind.event => 'Sự kiện',
-      _Kind.meeting => 'Hẹn nhóm',
-      _Kind.task => 'Việc',
+      _Kind.meeting => 'Buổi hẹn',
+      _Kind.task => 'Hạn nộp',
     };
 
 class _EditSheet extends StatefulWidget {
@@ -45,7 +45,6 @@ class _EditSheetState extends State<_EditSheet> {
       TextEditingController(text: (p['title'] ?? p['event_title'] ?? '') as String);
   late final TextEditingController _room =
       TextEditingController(text: (p['location'] ?? p['new_location'] ?? '') as String);
-  late final TextEditingController _est = TextEditingController(text: '${p['estimate'] ?? 60}');
   late _Kind _kind;
   late bool _weekly;
   DateTime? _start;
@@ -59,20 +58,16 @@ class _EditSheetState extends State<_EditSheet> {
   @override
   void initState() {
     super.initState();
-    if (widget.x.kind == 'task') {
-      _kind = _Kind.task;
-      _start = _ms(p['due']);
-    } else {
-      _kind = switch (eventKindFrom(p['kind'] as String?)) {
-        EventKind.klass => _Kind.klass,
-        EventKind.exam => _Kind.exam,
-        EventKind.shift => _Kind.shift,
-        EventKind.meeting => _Kind.meeting,
-        EventKind.event => _Kind.event,
-      };
-      _start = _ms(p['start'] ?? p['new_start'] ?? p['date']);
-      _end = _ms(p['end'] ?? p['new_end']);
-    }
+    _kind = switch (eventKindFrom(p['kind'] as String?)) {
+      EventKind.klass => _Kind.klass,
+      EventKind.exam => _Kind.exam,
+      EventKind.shift => _Kind.shift,
+      EventKind.meeting => _Kind.meeting,
+      EventKind.event || EventKind.trip => _Kind.event,
+      EventKind.deadline => _Kind.task,
+    };
+    _start = _ms(p['start'] ?? p['new_start'] ?? p['date']);
+    _end = _ms(p['end'] ?? p['new_end']);
     _weekly = p['weekly'] == true;
     _eventId = p['event_id'] as String?;
   }
@@ -81,7 +76,6 @@ class _EditSheetState extends State<_EditSheet> {
   void dispose() {
     _title.dispose();
     _room.dispose();
-    _est.dispose();
     super.dispose();
   }
 
@@ -188,15 +182,17 @@ class _EditSheetState extends State<_EditSheet> {
     final title = _title.text.trim().isEmpty ? 'Không tên' : _title.text.trim();
     p.remove('ask');
     if (_kind == _Kind.task) {
+      final due = _start ?? DateTime.now();
       final out = <String, dynamic>{
+        ...p,
+        'kind': EventKind.deadline.name,
         'title': title,
-        'due': _start?.millisecondsSinceEpoch,
-        'estimate': int.tryParse(_est.text) ?? 60,
-        'source_uri': p['source_uri'],
-        'doc_type': p['doc_type'],
-        if (p['quote'] != null) 'quote': p['quote'],
+        'location': null,
+        'start': due.millisecondsSinceEpoch,
+        'end': due.millisecondsSinceEpoch,
+        'weekly': false,
       };
-      Navigator.pop(context, _copy(widget.x, 'task', out));
+      Navigator.pop(context, _copy(widget.x, 'event', out));
       return;
     }
     final start = _start ?? DateTime.now();
@@ -333,13 +329,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
             ]),
           const SizedBox(height: 12),
-          if (_kind == _Kind.task && !_isChange)
-            TextField(
-              controller: _est,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Ước lượng thời gian làm (phút)'),
-            )
-          else if (!(_isChange && p['action'] == 'cancel'))
+          if (!(_isChange && p['action'] == 'cancel') && _kind != _Kind.task)
             TextField(
               controller: _room,
               decoration: InputDecoration(

@@ -22,15 +22,6 @@ class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
 
   static IconData _icon(DocType t) => switch (t) {
-<<<<<<< Updated upstream
-        DocType.timetable => LucideIcons.calendarRange,
-        DocType.exam => LucideIcons.squarePen,
-        DocType.deadline => LucideIcons.clipboardList,
-        DocType.change => LucideIcons.refreshCw,
-        DocType.shift => LucideIcons.table,
-        DocType.event => LucideIcons.megaphone,
-        DocType.other => LucideIcons.image,
-=======
         DocType.timetable => AppIcons.calendarRange,
         DocType.exam => AppIcons.squarePen,
         DocType.deadline => AppIcons.clipboardList,
@@ -43,7 +34,6 @@ class SourcesScreen extends ConsumerWidget {
         DocType.appointment => AppIcons.stethoscope,
         DocType.invite => AppIcons.mailOpen,
         DocType.other => AppIcons.image,
->>>>>>> Stashed changes
       };
 
   static Tone _tone(DocType t) => switch (t) {
@@ -51,8 +41,6 @@ class SourcesScreen extends ConsumerWidget {
         DocType.exam || DocType.deadline => Tone.deadline,
         DocType.change => Tone.suggest,
         DocType.shift => Tone.shift,
-<<<<<<< Updated upstream
-=======
         DocType.ticket ||
         DocType.delivery ||
         DocType.bill ||
@@ -60,7 +48,6 @@ class SourcesScreen extends ConsumerWidget {
         DocType.invite ||
         DocType.event =>
           Tone.event,
->>>>>>> Stashed changes
         _ => Tone.neutral,
       };
 

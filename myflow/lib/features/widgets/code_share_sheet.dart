@@ -4,9 +4,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
+import '../../services/outbound_share.dart';
 import 'ui.dart';
 
-/// Hiện mã dạng QR và chữ; nút chép để dán vào Zalo. Không có server: mã tự mang dữ liệu.
+/// Hiện mã dạng QR và chữ; gửi sang Zalo qua bảng Chia sẻ của hệ thống. Không có server: mã tự mang dữ liệu.
 Future<void> showCodeShareSheet(
   BuildContext context, {
   required String title,
@@ -59,17 +60,12 @@ Future<void> showCodeShareSheet(
               Expanded(
                 child: FilledButton.icon(
                   onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: message ?? code));
+                    final ok = await OutboundShare.text(message ?? code);
                     if (ctx.mounted) Navigator.pop(ctx);
-                    messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
+                    if (!ok) messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
                   },
-<<<<<<< Updated upstream
-                  icon: const Icon(LucideIcons.send, size: 18),
-                  label: const Text('Chép tin Zalo'),
-=======
                   icon: const Icon(AppIcons.send, size: 18),
                   label: const Text('Gửi qua Zalo'),
->>>>>>> Stashed changes
                 ),
               ),
             ]),

@@ -1,14 +1,14 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-<<<<<<< Updated upstream
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-=======
 import 'package:home_widget/home_widget.dart';
 import '../../core/app_icons.dart';
->>>>>>> Stashed changes
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../data/app_data.dart';
@@ -16,20 +16,26 @@ import '../../domain/conflict_detector.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/share_service.dart';
+import '../../state/account.dart';
 import '../../state/providers.dart';
 import '../calendar/calendar_screen.dart';
+import '../calendar/quick_create.dart';
+import '../calendar/search_screen.dart';
 import '../capture/capture_actions.dart';
+import '../capture/quick_add_sheet.dart';
 import '../groups/groups_screen.dart';
-import '../onboarding/onboarding_screen.dart';
-import '../phonecal/phone_calendar_screen.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'app_drawer.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Khung chính (V15 mục 2): 4 tab Hôm nay · Lịch · Việc · Nhóm, nút "+ Tạo" ở giữa thanh dưới (Sự kiện hoặc Việc;
+/// Nói nhanh, Chụp/Ảnh là cách nhập; giữ để nói). Hộp duyệt có số đếm trên thanh trên, cài đặt nằm ở ảnh đại diện.
+/// Hình nền toàn app nằm phía sau (xem widgets/wallpaper.dart).
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -37,39 +43,170 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
   final ShareService _share = ShareService();
   StreamSubscription<List<SharedInput>>? _sub;
+
+  /// Độ mờ mép trên (0 khi ở đầu trang, 1 khi đã cuộn).
+  final ValueNotifier<double> _edge = ValueNotifier(0);
+
+  Timer? _syncTimer;
+
+  /// Dấu vân tay lịch và việc ở lần đồng bộ gần nhất (không đổi thì không gọi máy chủ).
+  int? _syncedSig;
+  bool _askedSync = false;
+
+  static int _sig(AppData d) => Object.hashAll([
+        for (final e in d.events) Object.hash(e.id, e.title, e.start, e.end, e.location, e.notes, e.repeat, e.until),
+        for (final t in d.tasks) Object.hash(t.id, t.title, t.due, t.done, t.notes, t.completedAt),
+      ]);
+
+  /// Tự đồng bộ nền sau khi dữ liệu đổi (đợi 6 giây cho các thao tác liên tiếp gộp lại). Chỉ khi người dùng đã bật
+  /// và phiên còn hạn; mất mạng thì im lặng, lần sau thử lại.
+  void _maybeSync(AppData d) {
+    if (d.settings['sync_on'] != '1' || !ref.read(authProvider).canSync) return;
+    if (_sig(d) == _syncedSig) return;
+    _syncTimer?.cancel();
+    _syncTimer = Timer(const Duration(seconds: 6), () async {
+      if (!mounted) return;
+      final now = await ref.read(appDataProvider.future);
+      if (_sig(now) == _syncedSig) return;
+      await ref.read(syncProvider.notifier).run(quiet: true);
+      if (!mounted) return;
+      _syncedSig = _sig(await ref.read(appDataProvider.future));
+    });
+  }
+
+  /// Sau lần đăng nhập đầu: hỏi một lần có bật đồng bộ không (mặc định không tải lịch lên, V15 mục 4.3).
+  Future<void> _askSync(AppData d) async {
+    if (_askedSync || !ref.read(authProvider).canSync || (d.settings['sync_asked'] ?? '') == '1') return;
+    _askedSync = true;
+    final repo = await ref.read(repoProvider.future);
+    await repo.setSetting('sync_asked', '1');
+    if (!mounted) return;
+    final on = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (MascotScope.of(ctx)) const Center(child: KitSticker(Sticker.ready, size: 110)),
+            Text('Đồng bộ lịch và việc với tài khoản?', style: ctx.text.titleLarge),
+            const SizedBox(height: 6),
+            const Muted('Sao lưu và dùng chung giữa các máy. Lịch riêng tư, ảnh nguồn và giọng nói không bao giờ '
+                'gửi đi. Đổi lại bất kỳ lúc nào trong Cài đặt → Tài khoản.'),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Bật đồng bộ')),
+            const SizedBox(height: 6),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Để sau')),
+          ]),
+        ),
+      ),
+    );
+    if (on == true) {
+      await repo.setSetting('sync_on', '1');
+      ref.invalidate(appDataProvider);
+      final r = await ref.read(syncProvider.notifier).run();
+      if (mounted) showFlowSnack(context, r?.summary ?? ref.read(syncProvider).error ?? 'Chưa đồng bộ được.');
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sub = _share.stream().listen((inputs) {
       _handleShared(inputs);
     }, onError: (Object e) {});
     _initShare();
     _initReminders();
+    _initWidgetLaunch();
   }
 
-  Future<void> _initReminders() async {
+  StreamSubscription<Uri?>? _widgetSub;
+
+  /// Nút Chụp và Nói trên widget màn hình chính (N4) mở thẳng luồng thêm.
+  Future<void> _initWidgetLaunch() async {
+    if (!Platform.isAndroid) return;
+    try {
+      _widgetSub = HomeWidget.widgetClicked.listen(_handleWidgetUri, onError: (Object _) {});
+      _handleWidgetUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
+    } catch (_) {
+      // Máy hoặc môi trường không có widget: bỏ qua.
+    }
+  }
+
+  Future<void> _handleWidgetUri(Uri? uri) async {
+    if (uri == null || !mounted) return;
+    await ref.read(appDataProvider.future);
+    if (!mounted) return;
+    switch (uri.host) {
+      case 'capture':
+        await showCaptureSheet(context, ref);
+      case 'create':
+        await showCreateMenu(context, ref);
+      case 'voice':
+        await showQuickAddSheet(context, ref, voice: true);
+      default:
+        ref.read(homeTabProvider.notifier).go(Tabs.today);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(appDataProvider.future).then(_onData, onError: (_) {});
+    }
+  }
+
+  /// Để màn đầu tiên hiện xong trước đã: xin quyền và lên lịch nhắc đều gọi sang luồng chính của Android.
+  void _initReminders() {
+    _startTimer = Timer(const Duration(seconds: 2), _startReminders);
+  }
+
+  Timer? _startTimer;
+
+  Future<void> _startReminders() async {
+    if (!mounted) return;
+    _started = true;
     try {
       await ref.read(notificationServiceProvider).requestPermission();
       await _onData(await ref.read(appDataProvider.future));
     } catch (_) {}
   }
 
-  /// Lên lịch lại nhắc nhở và widget mỗi khi dữ liệu đổi.
+  /// Mỗi khi dữ liệu đổi hoặc mở lại app: lên lịch lại nhắc, cập nhật widget, ghi ngày cho streak.
+  /// Chỉ đồng bộ nhắc, widget sau khi màn đầu đã hiện (xem [_initReminders]).
+  bool _started = false;
+
   Future<void> _onData(AppData data) async {
+    if (!_started) return;
+    _maybeSync(data);
+    unawaited(_askSync(data));
     try {
       final repo = await ref.read(repoProvider.future);
       await ReminderSync(ref.read(notificationServiceProvider)).sync(data, repo.setSetting);
+      var changed = false;
+      // Ghi trạng thái khung cảnh khi đổi, để lần sau chống nhảy trạng thái (10K2, quy tắc 4).
+      final now = DateTime.now();
+      final mood = data.scene(now).mood;
+      if (data.lastScene?.$1 != mood) {
+        await repo.setSetting('scene_last', '${mood.name}|${now.toIso8601String()}');
+        changed = true;
+      }
+      if (changed) ref.invalidate(appDataProvider);
     } catch (_) {}
     await HomeWidgetService.update(data);
   }
 
   @override
   void dispose() {
+    _startTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
+    _widgetSub?.cancel();
+    _syncTimer?.cancel();
+    _edge.dispose();
     super.dispose();
   }
 
@@ -80,10 +217,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     } catch (_) {}
   }
 
-  /// Ảnh hoặc chữ chia sẻ từ app khác (Zalo, Ảnh…) vào MyFlow.
+  /// Ảnh hoặc chữ chia sẻ từ app khác (Zalo, Ảnh…) mở thẳng bảng Đang đọc; mã MyFlow mở thẳng màn trả lời.
   Future<void> _handleShared(List<SharedInput> inputs) async {
     if (inputs.isEmpty || !mounted) return;
-    // Chờ khung chính dựng xong (lần mở app từ nút Chia sẻ).
     await ref.read(appDataProvider.future);
     if (!mounted) return;
     final texts = <String>[];
@@ -92,8 +228,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (i.imagePath != null) images.add(i.imagePath!);
       if (i.text != null && i.text!.trim().isNotEmpty) texts.add(i.text!);
     }
-    // Mã MyFlow dán qua Chia sẻ → xử lý như quét mã.
-    final codes = texts.where((t) => RegExp(r'MF[ARWD]1\.').hasMatch(t)).toList();
+    final codes = texts.where((t) => RegExp(r'MF[ARWD][12]\.|MFG\.').hasMatch(t)).toList();
     for (final c in codes) {
       await handleScannedCode(context, ref, c);
     }
@@ -102,18 +237,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     await runCapture(context, ref, images: images, texts: texts);
   }
 
-  static const _titles = ['Hôm nay', 'Lịch', 'Nhóm', 'Việc'];
+  static const _titles = ['Hôm nay', 'Lịch', 'Việc', 'Nhóm'];
 
-  String? _sub0(int tab, AppData data) {
+  String? _subtitle(int tab, AppData data) {
     final now = DateTime.now();
     switch (tab) {
-      case 0:
-        return '${weekdayName(now)}, ${dmy(now)}';
-      case 1:
+      case Tabs.today:
+        return null;
+      case Tabs.calendar:
         final m = startOfWeek(now);
-        return 'Tuần ${isoWeek(now)} · ${dm(m)}–${dm(addDays(m, 6))}';
-      case 3:
-        return 'Theo hạn · đã nhân hệ số k ${data.kFactor.toStringAsFixed(1).replaceAll('.', ',')}';
+        return 'Tuần ${isoWeek(now)} · ${m.day}/${m.month}–${dm(addDays(m, 6))}';
+      case Tabs.tasks:
+        final open = data.openTasks(now, days: 180).length;
+        return open == 0 ? 'Không còn việc đang chờ' : '$open việc đang chờ';
+      case Tabs.groups:
+        return data.teams.isEmpty ? null : '${data.teams.length} nhóm';
     }
     return null;
   }
@@ -127,34 +265,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       loading: () => const Scaffold(body: LoadingView()),
       error: (e, st) => Scaffold(body: ErrorView(e)),
       data: (data) {
-        if (!data.onboarded) return const OnboardingScreen();
         if (ref.read(pendingCaptureProvider)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !ref.read(pendingCaptureProvider)) return;
             ref.read(pendingCaptureProvider.notifier).set(false);
-            final profile = data.profile;
-            if (profile == 'office') {
-              pushScreen(context, const PhoneCalendarScreen());
-            } else {
-              pickAndCapture(context, ref);
-            }
+            pickAndCapture(context, ref);
           });
         }
         final p = context.flow;
-        final pending = data.pending.length;
         final now = DateTime.now();
         final week = data.occurrences(startOfWeek(now), addDays(startOfWeek(now), 7));
-        final clashes =
-            ConflictDetector().find(week).where((c) => c.reason == 'overlap' && c.b.end.isAfter(now)).length;
+        final clashes = ConflictDetector().find(week).where((c) => c.b.end.isAfter(now)).length;
         final groupBadge = data.inboxInvites.length +
             ConflictDetector.meetingClashes(data.occurrences(now, addDays(dateOnly(now), 14))).length;
-        final sub = _sub0(tab, data);
-        Widget nav(IconData icon, IconData sel, String label, int badge) => NavigationDestination(
-              icon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon)),
-              selectedIcon: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(sel)),
-              label: label,
-            );
+        final overdue = data.openTasks(now, undated: false).where((o) => o.overdue(now)).length;
+        final sub = _subtitle(tab, data);
         return Scaffold(
+          extendBody: true,
           drawer: AppDrawer(data: data),
           appBar: AppBar(
             leading: Builder(
@@ -164,23 +291,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 onPressed: () => Scaffold.of(ctx).openDrawer(),
               ),
             ),
-<<<<<<< Updated upstream
-            titleSpacing: 2,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_titles[tab]),
-                if (sub != null) Text(sub, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.ink2)),
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Thêm ảnh hoặc chữ',
-                icon: const Icon(LucideIcons.imagePlus),
-                onPressed: () => showCaptureSheet(context, ref),
-              ),
-=======
             titleSpacing: 0,
             title: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
@@ -225,40 +335,63 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   icon: const Icon(AppIcons.scanLine),
                   onPressed: () => scanAndHandle(context, ref),
                 ),
->>>>>>> Stashed changes
               Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: IconButton(
-                  tooltip: 'Cài đặt',
-                  onPressed: () => pushScreen(context, const SettingsScreen()),
-                  icon: LetterAvatar(data.myName),
+                padding: const EdgeInsets.only(right: 12, left: 2),
+                child: InkResponse(
+                  radius: 22,
+                  onTap: () => pushScreen(context, const SettingsScreen()),
+                  child: Semantics(
+                    button: true,
+                    label: 'Cài đặt và quyền riêng tư',
+                    child: MascotScope.of(context)
+                        ? const ProfileAvatar(size: 36)
+                        : LetterAvatar(data.myName, size: 34, solid: true),
+                  ),
                 ),
               ),
             ],
           ),
-          body: IndexedStack(
-            index: tab,
-            children: const [TodayScreen(), CalendarScreen(), GroupsScreen(), TasksScreen()],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'review-fab',
-            onPressed: () => pushScreen(context, const ReviewScreen()),
-            icon: Badge(
-              isLabelVisible: pending > 0,
-              label: Text('$pending'),
-              child: const Icon(LucideIcons.inbox),
+          // Mép trên mờ dần: thẻ cuộn lên "chìm" dưới thanh trên thay vì bị cắt ngang.
+          // Mép trên chỉ mờ dần khi nội dung đã cuộn lên dưới thanh trên; đứng yên ở đầu trang thì không che chữ.
+          body: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+                _edge.value = (n.metrics.pixels / 24).clamp(0.0, 1.0);
+              }
+              return false;
+            },
+            child: ValueListenableBuilder<double>(
+              valueListenable: _edge,
+              builder: (_, f, child) => ShaderMask(
+                shaderCallback: (r) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color.fromRGBO(0, 0, 0, 1 - f), const Color(0xFF000000)],
+                  stops: [0, 18 / r.height.clamp(18, double.infinity)],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: child,
+              ),
+              child: _FadeIndexedStack(
+                index: tab,
+                children: const [TodayScreen(), CalendarScreen(), TasksScreen(), GroupsScreen()],
+              ),
             ),
-            label: const Text('Hộp duyệt'),
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: tab,
-            onDestinationSelected: (i) => ref.read(homeTabProvider.notifier).go(i),
-            destinations: [
-              nav(LucideIcons.sun, LucideIcons.sun, 'Hôm nay', 0),
-              nav(LucideIcons.calendarRange, LucideIcons.calendarRange, 'Lịch', clashes),
-              nav(LucideIcons.users, LucideIcons.users, 'Nhóm', groupBadge),
-              nav(LucideIcons.listChecks, LucideIcons.listChecks, 'Việc', 0),
-            ],
+          bottomNavigationBar: _BottomBar(
+            tab: tab,
+            onTab: (i) {
+              if (i != tab) HapticFeedback.selectionClick();
+              _edge.value = 0;
+              ref.read(homeTabProvider.notifier).go(i);
+            },
+            clashes: clashes,
+            overdue: overdue,
+            groupBadge: groupBadge,
+            onCapture: () => tab == Tabs.tasks
+                ? showQuickCreate(context, ref, start: nextHalfHour(DateTime.now()), task: true)
+                : showCreateMenu(context, ref, day: tab == Tabs.calendar ? null : DateTime.now()),
+            onCaptureLong: () => showQuickAddSheet(context, ref, voice: true),
           ),
         );
       },
@@ -266,8 +399,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
-<<<<<<< Updated upstream
-=======
 /// IndexedStack giữ trạng thái từng tab, đổi tab thì tab mới hiện mờ dần và nhích nhẹ lên (tắt khi giảm chuyển động).
 class _FadeIndexedStack extends StatefulWidget {
   const _FadeIndexedStack({required this.index, required this.children});
@@ -535,7 +666,6 @@ class _NavItem extends StatelessWidget {
   }
 }
 
->>>>>>> Stashed changes
 /// Số tuần ISO 8601.
 int isoWeek(DateTime d) {
   final thursday = DateTime(d.year, d.month, d.day - (d.weekday - 1) + 3);

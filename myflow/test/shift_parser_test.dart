@@ -86,4 +86,41 @@ void main() {
     expect(ShiftCodeTable.decode(c.encode()).codes, c.codes);
     expect(ShiftCodeTable.decode('').codes.keys, ['S', 'C', 'T']);
   });
+
+  group('chú thích mã ca trong ảnh (bộ ảnh v3)', () {
+    test('shift_schedule_02: "Mã ca: S = 07:00–11:00 · C = 13:00–17:00 · T = 18:00–22:00 · – = nghỉ"', () {
+      final t = ShiftCodeTable.fromLegend('Mã ca: S = 07:00–11:00 · C = 13:00–17:00 · T = 18:00–22:00 · – = nghỉ')!;
+      expect(t.codes['S'], [420, 660]);
+      expect(t.codes['C'], [780, 1020]);
+      expect(t.codes['T'], [1080, 1320]);
+      expect(t.lookup('–'), isNull);
+    });
+
+    test('shift_schedule_05: ca đêm Đ 22:00–06:00 tính cho ngày bắt đầu, kết thúc sáng hôm sau', () {
+      final legend = ShiftCodeTable.fromLegend(
+          'Mã ca: S = 06:00–14:00 · C = 14:00–22:00 · Đ = 22:00–06:00 (sáng hôm sau) · OFF = nghỉ')!;
+      final t = ShiftCodeTable.defaults().merge(legend);
+      expect(t.codes['S'], [360, 840], reason: 'mã trong ảnh thay mã người dùng nhập');
+      expect(t.lookup('Đ'), [1320, 1800]);
+      expect(t.lookup('OFF'), isNull);
+      final slot = ShiftSlot(date: DateTime(2026, 10, 26), startMin: 1320, endMin: 1800, code: 'Đ');
+      expect(slot.start, DateTime(2026, 10, 26, 22));
+      expect(slot.end, DateTime(2026, 10, 27, 6));
+    });
+
+    test('shift_schedule_03: giờ ghi sẵn trong ô và chú thích "Ca sáng 7h–11h"', () {
+      final t = ShiftCodeTable.fromLegend('Ca sáng 7h–11h · Ca chiều 13h–17h · Ca tối 17h–22h\nCần đổi ca xin báo quản lý')!;
+      expect(t.codes['T'], [1020, 1320]);
+      expect(t.lookup('13h–17h'), [780, 1020]);
+    });
+
+    test('shift_schedule_04: lịch trực dấu X, giờ theo thứ trong chú thích', () {
+      final t = ShiftCodeTable.fromLegend('X = có ca trực\nCa tối 18:00–21:00 (Thứ 2 đến Thứ 6) · Ca sáng 08:00–11:30 (Thứ 7, Chủ\nnhật)')!;
+      expect(t.lookup('X', weekday: DateTime.monday), [1080, 1260]);
+      expect(t.lookup('X', weekday: DateTime.friday), [1080, 1260]);
+      expect(t.lookup('X', weekday: DateTime.saturday), [480, 690]);
+      expect(t.lookup('X', weekday: DateTime.sunday), [480, 690]);
+      expect(t.lookup('X'), isNull);
+    });
+  });
 }

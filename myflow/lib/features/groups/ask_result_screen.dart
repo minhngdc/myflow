@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
@@ -10,12 +11,13 @@ import '../../data/app_data.dart';
 import '../../domain/ask_protocol.dart';
 import '../../domain/availability_codec.dart';
 import '../../domain/models.dart';
+import '../../services/outbound_share.dart';
 import '../../state/providers.dart';
 import '../widgets/phone_calendar_write.dart';
 import '../widgets/ui.dart';
 import 'groups_screen.dart';
 
-/// Kết quả Hỏi giờ (C2, C5): đếm theo khung, có tên hoặc ẩn danh; chốt thành buổi hẹn.
+/// Kết quả lời hẹn (C2, C5): đếm theo khung, có tên hoặc ẩn danh; chốt thành buổi hẹn.
 /// a_{m,i} = 1[s_i ∩ B_m = ∅], c_i = Σ_m a_{m,i}, s* = argmax c_i (hoà → khung sớm hơn).
 class AskResultScreen extends ConsumerStatefulWidget {
   const AskResultScreen({super.key, required this.askId});
@@ -33,7 +35,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
     final dataAsync = ref.watch(appDataProvider);
     final repliesAsync = ref.watch(repliesProvider(widget.askId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Kết quả Hỏi giờ')),
+      appBar: AppBar(title: const Text('Kết quả lời hẹn')),
       body: dataAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
@@ -49,19 +51,11 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             }
           }
           if (ask == null || team == null) {
-<<<<<<< Updated upstream
-            return const EmptyState(icon: LucideIcons.searchX, title: 'Không tìm thấy lời hỏi');
-          }
-          final invite = AskProtocol.decodeInvite(ask.code);
-          if (invite == null || invite.slots.isEmpty) {
-            return const EmptyState(icon: LucideIcons.circleAlert, title: 'Mã lời hỏi bị hỏng');
-=======
             return const EmptyState(icon: AppIcons.searchX, title: 'Không tìm thấy lời hẹn');
           }
           final invite = AskProtocol.decodeInvite(ask.code);
           if (invite == null || invite.slots.isEmpty) {
             return const EmptyState(icon: AppIcons.circleAlert, title: 'Mã lời hẹn bị lỗi');
->>>>>>> Stashed changes
           }
           final records = repliesAsync.value ?? const <ReplyRecord>[];
           final replies = records.map((r) => AskProtocol.decodeReply(r.code)).whereType<AskReply>().toList();
@@ -88,24 +82,32 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
           final bestOpt = tally.optionCounts.isEmpty
               ? -1
               : tally.optionCounts.indexOf(tally.optionCounts.reduce((a, b) => a > b ? a : b));
-          return FlowList(bottom: 32, children: [
+          final now = DateTime.now();
+          final bestSlot = tally.best < 0 ? null : invite.slots[tally.best];
+          return FlowList(bottom: 32, top: 0, children: [
+            HeroCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${team.name.toUpperCase()} · ${tally.total}/$expected ĐÃ TRẢ LỜI',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                const SizedBox(height: 8),
+                Text(invite.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.2)),
+                const SizedBox(height: 10),
+                Text(
+                  bestSlot == null
+                      ? 'Chưa có khung nào được. Đợi mọi người trả lời nhé.'
+                      : '${isSwap ? 'Có người nhận' : 'Đông nhất'}: ${slotDayLabel(bestSlot.start, now)} · '
+                          '${hm(bestSlot.start)}–${hm(bestSlot.end)} · ${tally.slotCounts[tally.best]}/$expected người',
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.35),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                    invite.expires.isBefore(now)
+                        ? 'Lời hẹn đã hết hạn'
+                        : 'Hết hạn ${untilText(invite.expires.difference(now).inMinutes).replaceFirst('còn ', 'sau ')}',
+                    style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+              ]),
+            ),
             Row(children: [
-<<<<<<< Updated upstream
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(invite.title, style: context.text.titleMedium),
-                  Muted(
-                      '${team.name} · ${tally.total}/$expected đã trả lời'
-                      '${invite.expires.isBefore(DateTime.now()) ? ' · mã đã hết hạn' : ' · hết hạn ${hm(invite.expires)} ${dm(invite.expires)}'}',
-                      size: 12),
-                ]),
-              ),
-              if (!invite.anonymous && !team.forceAnonymous) ...[
-                const Text('Ẩn danh', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                Switch(value: _hideNames, onChanged: (v) => setState(() => _hideNames = v)),
-              ] else
-                const ToneChip('Ẩn danh', icon: LucideIcons.eyeOff),
-=======
               Icon(AppIcons.eyeOff, size: 18, color: context.flow.ink2),
               const SizedBox(width: 8),
               const Expanded(child: Text('Ẩn tên, chỉ hiện số người', style: TextStyle(fontWeight: FontWeight.w700))),
@@ -113,9 +115,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                 Switch(value: _hideNames, onChanged: (v) => setState(() => _hideNames = v))
               else
                 const ToneChip('Bắt buộc', tone: Tone.neutral),
->>>>>>> Stashed changes
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             for (var i = 0; i < invite.slots.length; i++)
               _slotCard(context, invite, tally, all, i, anon, expected, isSwap),
             if (isSwap && !anon && tally.slotNames.isNotEmpty && tally.slotNames.first.isNotEmpty) ...[
@@ -131,19 +132,16 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
                       tone: Tone.group,
                       small: true,
                       onPressed: () async {
-                        await Clipboard.setData(ClipboardData(
-                            text:
-                                'Cảm ơn $n đã nhận thay ca ${invite.title}. Mình sẽ báo quản lý theo quy định của quán.'));
-                        if (context.mounted) {
-                          showFlowSnack(context, 'Đã chép tin cảm ơn $n. Nhớ báo quản lý theo quy định chỗ làm.');
-                        }
+                        await OutboundShare.text(
+                            'Cảm ơn $n đã nhận thay ${invite.title}. Mình sẽ báo quản lý theo quy định chỗ làm.');
+                        if (context.mounted) showFlowSnack(context, 'Nhớ báo quản lý theo quy định chỗ làm.');
                       },
                     ),
                   ),
               ]),
             ],
             if (invite.options.isNotEmpty) ...[
-              const SectionHeader('Kèo'),
+              const SectionHeader('Lựa chọn của mọi người'),
               FlowCard(
                 child: Column(children: [
                   for (var i = 0; i < invite.options.length; i++)
@@ -165,13 +163,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
               ),
             ],
             NoteBox.text(
-<<<<<<< Updated upstream
-              'Không ai thấy lịch của ai. Bạn chỉ nhận vài bit “được/không” và kèo từ máy mỗi người.',
-              icon: LucideIcons.eyeOff,
-=======
               'Không ai thấy lịch của ai. Bạn chỉ nhận “được/không” và lựa chọn từ máy mỗi người.',
               icon: AppIcons.eyeOff,
->>>>>>> Stashed changes
               margin: const EdgeInsets.only(top: 4),
             ),
             const SizedBox(height: 12),
@@ -197,13 +190,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
               ToneButton(
                 label: tally.best < 0
                     ? 'Chưa có khung nào được'
-<<<<<<< Updated upstream
-                    : 'Chốt K${tally.best + 1}${bestOpt >= 0 && tally.optionCounts[bestOpt] > 0 ? ' · ${invite.options[bestOpt]}' : ''}',
-                icon: LucideIcons.calendarCheck,
-=======
                     : 'Chốt khung ${tally.best + 1}${bestOpt >= 0 && tally.optionCounts[bestOpt] > 0 ? ' · ${invite.options[bestOpt]}' : ''}',
                 icon: AppIcons.calendarCheck,
->>>>>>> Stashed changes
                 tone: Tone.group,
                 expand: true,
                 onPressed: tally.best < 0
@@ -222,6 +210,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
     final p = context.flow;
     final best = i == tally.best;
     final s = invite.slots[i];
+    final now = DateTime.now();
     return FlowCard(
       margin: const EdgeInsets.only(bottom: 8),
       tone: best ? Tone.group : null,
@@ -232,9 +221,11 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-            child: Text(
-                'K${i + 1} · ${weekdayName(s.start).replaceFirst('Thứ ', 'T')} ${dm(s.start)} · ${hm(s.start)}–${hm(s.end)}',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Khung ${i + 1} · ${slotDayLabel(s.start, now)}',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.ink)),
+              Muted('${hm(s.start)}–${hm(s.end)}', size: 13),
+            ]),
           ),
           if (best) ToneChip(isSwap ? 'Có người nhận' : 'Đông nhất', icon: AppIcons.star, tone: Tone.group),
         ]),
@@ -242,7 +233,7 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
         Row(children: [
           Expanded(
             child: anon
-                ? const Muted('Chỉ hiện số người', size: 12)
+                ? const Muted('Đã ẩn tên', size: 12.5)
                 : DotRow(
                     names: [for (final r in all) r.name],
                     yes: [for (final r in all) i < r.slotYes.length && r.slotYes[i]]),
@@ -254,6 +245,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             TextSpan(text: '/$expected', style: TextStyle(fontSize: 13, color: p.ink2)),
           ])),
         ]),
+        const SizedBox(height: 8),
+        FlowBar(value: expected == 0 ? 0 : tally.slotCounts[i] / expected, color: p.base(Tone.group), height: 6),
       ]),
     );
   }
@@ -268,9 +261,9 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Dán nhiều mã trả lời'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Muted('Chép cả đoạn chat Zalo có nhiều mã MFR1.… rồi dán vào đây. App tự tách từng mã.', size: 12.5),
+          const Muted('Chép cả đoạn chat Zalo có nhiều câu trả lời rồi dán vào đây. App tự tách từng mã.', size: 13),
           const SizedBox(height: 8),
-          TextField(controller: text, maxLines: 6, decoration: const InputDecoration(hintText: 'MFR1.… MFR1.…')),
+          TextField(controller: text, maxLines: 6, decoration: const InputDecoration(hintText: 'Dán tin nhắn vào đây')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
@@ -313,7 +306,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
     ref.invalidate(repliesProvider(invite.id));
     ref.invalidate(appDataProvider);
     if (mounted) {
-      showFlowSnack(context, n == 0 ? 'Nhóm này chưa có thành viên mẫu có mã lịch.' : '$n thành viên mẫu đã trả lời.');
+      showFlowSnack(
+          context, n == 0 ? 'Nhóm này chưa có thành viên mẫu nào chia sẻ giờ rảnh.' : '$n thành viên mẫu đã trả lời.');
     }
   }
 
@@ -341,17 +335,6 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-<<<<<<< Updated upstream
-            Text('Đã chốt K${best + 1}', style: ctx.text.titleLarge),
-            Muted(
-                '${weekdayName(slot.start)} ${dm(slot.start)} · ${hm(slot.start)}–${hm(slot.end)}${option == null ? '' : ' · $option'}'),
-            const SectionHeader('Tin mời để dán Zalo'),
-            CodeBox(msg, mono: false),
-            const SizedBox(height: 12),
-            ToneButton(
-              label: 'Sao chép tin mời',
-              icon: LucideIcons.copy,
-=======
             Row(children: [
               const LeadIcon(AppIcons.partyPopper, tone: Tone.group, size: 44),
               const SizedBox(width: 12),
@@ -369,11 +352,9 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
             ToneButton(
               label: 'Gửi tin mời qua Zalo',
               icon: AppIcons.send,
->>>>>>> Stashed changes
               expand: true,
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: msg));
-                if (ctx.mounted) showFlowSnack(ctx, 'Đã chép. Dán vào nhóm Zalo.');
+                if (!await OutboundShare.text(msg) && ctx.mounted) showFlowSnack(ctx, 'Đã chép. Dán vào nhóm Zalo.');
               },
             ),
             const SizedBox(height: 8),
@@ -388,7 +369,8 @@ class _AskResultScreenState extends ConsumerState<AskResultScreen> {
               label: const Text('Ghi vào lịch điện thoại'),
             ),
             const SizedBox(height: 6),
-            const Muted('Buổi hẹn đã vào lịch MyFlow và sẽ tự kiểm lại khi lịch của bạn đổi (C8).', size: 12),
+            const Muted('Buổi hẹn đã vào lịch MyFlow. Nếu lịch của bạn đổi và bị trùng, app sẽ nhắc bạn xin dời.',
+                size: 12.5),
           ]),
         ),
       ),

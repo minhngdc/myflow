@@ -8,49 +8,68 @@ import 'kind_style.dart';
 import 'ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Một buổi trong danh sách: ô biểu tượng theo loại, chữ đỏ khi trùng, tím khi vừa đổi.
+/// Một buổi trong danh sách lịch: cột giờ, vạch màu theo loại, tên và phòng.
+/// Đỏ khi trùng giờ, tím khi vừa đổi theo thông báo. Hạn nộp chỉ có một mốc giờ.
 class OccurrenceTile extends StatelessWidget {
-  const OccurrenceTile(
-      {super.key,
-      required this.o,
-      this.label,
-      this.conflict = false,
-      this.onTap});
+  const OccurrenceTile({
+    super.key,
+    required this.o,
+    this.label,
+    this.conflict = false,
+    this.onTap,
+    this.showDate = false,
+    this.now,
+  });
   final Occurrence o;
   final String? label;
   final bool conflict;
   final VoidCallback? onTap;
 
+  /// Hiện ngày (khi danh sách trải nhiều ngày).
+  final bool showDate;
+  final DateTime? now;
+
   @override
   Widget build(BuildContext context) {
     final p = context.flow;
     final private = o.event.isPrivate;
-    final sub = <String>[
-      '${hm(o.start)}–${hm(o.end)}',
-      if (private) 'Chỉ bạn thấy' else if (o.location != null && o.location!.isNotEmpty) o.location!,
-      if (label != null) label!,
-    ].join(' · ');
+    final tone = private ? Tone.neutral : kindTone(o.event.kind);
+    final t = now ?? DateTime.now();
+    final live = !o.event.isDeadline && !o.start.isAfter(t) && o.end.isAfter(t);
+    final past = o.event.isDeadline ? o.start.isBefore(t) : !o.end.isAfter(t);
     final moved = o.changed && !o.extra && (o.location ?? '') != (o.event.location ?? '');
-    return ListRow(
-      lead: LeadIcon(private ? LucideIcons.lock : kindIcon(o.event.kind),
-          tone: conflict ? Tone.alert : (private ? Tone.neutral : kindTone(o.event.kind))),
-      title: private ? 'Riêng tư' : o.event.title,
-      subtitle: sub,
-      subtitleWidget: conflict || o.changed
-          ? Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                conflict
-                    ? 'Trùng giờ hoặc không kịp di chuyển'
-                    : (o.extra ? 'Học bù' : (moved ? 'Đã đổi phòng từ ${o.event.location}' : 'Đã đổi giờ')),
-                style: TextStyle(fontSize: 12.5, color: conflict ? p.strong(Tone.alert) : p.strong(Tone.suggest)),
-              ),
-<<<<<<< Updated upstream
-            )
-          : null,
-      chevron: onTap != null,
+    final meta = <String>[
+      if (showDate) dayLabel(o.start, t),
+      if (private) 'Chỉ bạn thấy' else if (o.location != null && o.location!.isNotEmpty && !moved) o.location!,
+      if (label != null) label!,
+    ];
+    return InkWell(
       onTap: onTap,
-=======
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width: 46,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(hm(o.start),
+                    style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: past ? p.ink3 : p.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(o.event.isDeadline ? 'hạn' : hm(o.end),
+                    style:
+                        TextStyle(fontSize: 12.5, color: p.ink3, fontFeatures: const [FontFeature.tabularFigures()])),
+              ]),
+            ),
+            Container(
+              width: 4,
+              margin: const EdgeInsets.symmetric(vertical: 2),
+              decoration: BoxDecoration(
+                color: conflict ? p.base(Tone.alert) : (private ? p.ink3 : p.base(tone)),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -97,7 +116,6 @@ class OccurrenceTile extends StatelessWidget {
           ]),
         ),
       ),
->>>>>>> Stashed changes
     );
   }
 }

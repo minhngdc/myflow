@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -7,13 +9,14 @@ import '../core/time_utils.dart';
 import '../data/app_data.dart';
 import '../domain/reminder_planner.dart';
 
-/// Nhắc nhở (B3).
+/// Nhắc trước giờ và khi có thay đổi (D3).
 abstract class NotificationService {
   Future<void> init();
 
   /// Xin quyền POST_NOTIFICATIONS (Android 13+) và quyền thông báo trên iOS. Trả về true nếu được cấp.
   Future<bool> requestPermission();
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at});
+  Future<void> schedule(
+      {required int id, required String title, required String body, required DateTime at, bool insistent = false});
   Future<void> show({required int id, required String title, required String body});
   Future<void> cancel(int id);
   Future<void> cancelAll();
@@ -27,7 +30,12 @@ class NoopNotificationService implements NotificationService {
   Future<bool> requestPermission() async => false;
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {}
+  Future<void> schedule(
+      {required int id,
+      required String title,
+      required String body,
+      required DateTime at,
+      bool insistent = false}) async {}
 
   @override
   Future<void> show({required int id, required String title, required String body}) async {}
@@ -47,12 +55,27 @@ class LocalNotificationService implements NotificationService {
     android: AndroidNotificationDetails(
       'myflow_reminders',
       'Nhắc lịch',
-      channelDescription: 'Nhắc buổi học, ca làm, hạn nộp và khi buổi bị đổi',
+      channelDescription: 'Nhắc buổi học, giờ thi, ca làm, buổi hẹn, hạn nộp và khi buổi bị đổi',
       importance: Importance.high,
       priority: Priority.high,
     ),
     iOS: DarwinNotificationDetails(),
     macOS: DarwinNotificationDetails(),
+  );
+
+  /// Nhắc kiên trì: cờ FLAG_INSISTENT (4) của Android, chuông lặp đến khi bấm "Đã thấy" hoặc mở thông báo.
+  static final _insistent = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'myflow_insistent',
+      'Nhắc kiên trì (giờ thi, ca làm)',
+      channelDescription: 'Chuông lặp đến khi bạn bấm "Đã thấy". Tắt trong Cài đặt → Nhắc.',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      additionalFlags: Int32List.fromList(<int>[4]),
+      actions: const [AndroidNotificationAction('seen', 'Đã thấy', cancelNotification: true)],
+    ),
+    iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
   );
 
   @override
@@ -91,7 +114,12 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {
+  Future<void> schedule(
+      {required int id,
+      required String title,
+      required String body,
+      required DateTime at,
+      bool insistent = false}) async {
     await init();
     // tz.local có thể là UTC, nhưng TZDateTime.from giữ đúng thời điểm tuyệt đối.
     await _plugin.zonedSchedule(
@@ -99,7 +127,7 @@ class LocalNotificationService implements NotificationService {
       title,
       body,
       tz.TZDateTime.from(at, tz.local),
-      _details,
+      insistent ? _insistent : _details,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       // Không cần quyền báo thức chính xác; có thể lệch vài phút khi máy ở chế độ tiết kiệm pin.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -136,6 +164,11 @@ class ReminderSync {
   static const _horizonDays = 14;
   static const _maxScheduled = 60; // iOS chỉ giữ 64 thông báo chờ
   static const _notifiedKey = 'notified_room_changes';
+  static const _sigKey = 'reminder_sig';
+
+  /// Chữ ký của bộ nhắc đã lên lịch lần trước trong phiên này. Lên lịch chạy trên luồng chính của Android
+  /// (plugin lưu lại cả danh sách mỗi lần), nên chỉ làm lại khi danh sách nhắc thật sự đổi.
+  static String? _lastSig;
 
   /// [saveSetting] ghi 'notified_room_changes' để mỗi lần đổi phòng chỉ báo một lần.
   Future<void> sync(AppData data, Future<void> Function(String key, String value) saveSetting, {DateTime? now}) async {
@@ -143,10 +176,26 @@ class ReminderSync {
     final occ = data.occurrences(t, addDays(dateOnly(t), _horizonDays));
 
     final planner = _planner ?? ReminderPlanner.fromSettings(data.settings);
-    await _svc.cancelAll();
+    final tasks = data.taskOccurrences(t, addDays(dateOnly(t), _horizonDays + 1));
+    final all = [...planner.plan(occ, t), ...planner.planTasks(tasks, t), ...planner.briefs(occ, t)]
+      ..sort((a, b) => a.at.compareTo(b.at));
+    final chosen = all.take(_maxScheduled).toList();
+    final sig = chosen
+        .map((r) => '${r.at.millisecondsSinceEpoch}|${r.title}|${r.body}|${r.insistent}')
+        .join('\n')
+        .hashCode
+        .toRadixString(36);
+    // Nhắc đã lên lịch vẫn còn sau khi mở lại app, nên chữ ký cũng lưu trong Cài đặt để bỏ qua cả lần đầu.
     var id = 1;
-    for (final r in planner.plan(occ, data.myTasks, t).take(_maxScheduled)) {
-      await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at);
+    if (sig != (_lastSig ?? data.settings[_sigKey])) {
+      await _svc.cancelAll();
+      for (final r in chosen) {
+        await _svc.schedule(id: id++, title: r.title, body: r.body, at: r.at, insistent: r.insistent);
+      }
+      _lastSig = sig;
+      await saveSetting(_sigKey, sig);
+    } else {
+      _lastSig = sig;
     }
 
     // Lần đầu chỉ ghi mốc, không báo, để dữ liệu có sẵn không bắn hàng loạt thông báo.
@@ -156,7 +205,7 @@ class ReminderSync {
     if (raw != null && data.flag('rem_room')) {
       for (final o in fresh) {
         await _svc.show(
-          id: 10000 + id++,
+          id: 10000 + chosen.length + id++,
           title: 'Đổi phòng: ${o.event.title}',
           body: '${weekdayName(o.start)} ${dm(o.start)} ${hm(o.start)} · phòng mới ${o.location}',
         );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
+import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../../domain/doc_classifier.dart';
 import '../../services/picker_service.dart';
@@ -10,11 +11,12 @@ import '../change/change_screen.dart';
 import '../groups/groups_screen.dart';
 import '../review/review_screen.dart';
 import '../review/source_viewer_screen.dart';
+import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
 import 'capture_controller.dart';
 import 'quick_add_sheet.dart';
 
-/// Bảng "Thêm vào lịch": bốn cửa vào, đều do người dùng chủ động (A1, A3, A5, C1).
+/// Bảng "Thêm vào lịch" của nút Chụp: các cửa vào đều do người dùng chủ động (V1–V3, H1).
 Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
     context: context,
@@ -41,16 +43,6 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
               const SizedBox(height: 4),
               const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
-<<<<<<< Updated upstream
-              ListGroup(children: [
-                item(LucideIcons.images, Tone.klass, 'Chọn ảnh',
-                    'Photo Picker · không cần quyền đọc thư viện', () => pickAndCapture(context, ref)),
-                item(LucideIcons.keyboard, Tone.suggest, 'Gõ nhanh', '“thứ 6 này 14h nộp báo cáo”',
-                    () => showQuickAddSheet(context, ref)),
-                item(LucideIcons.clipboardPaste, Tone.alert, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
-                    () => pushScreen(context, const ChangeScreen())),
-                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã lịch',
-=======
               ListGroup(inset: 66, children: [
                 item(AppIcons.camera, Tone.klass, 'Chụp ảnh', 'Thời khoá biểu in, bảng ca dán tường, poster',
                     () => takePhotoAndCapture(context, ref)),
@@ -63,7 +55,6 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                 item(AppIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
                 item(AppIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
->>>>>>> Stashed changes
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -72,6 +63,19 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
       );
     },
   );
+}
+
+/// Chụp ảnh bằng camera rồi đưa vào luồng đọc.
+Future<void> takePhotoAndCapture(BuildContext context, WidgetRef ref) async {
+  String? path;
+  try {
+    path = await PickerService().takePhoto();
+  } catch (_) {
+    if (context.mounted) showFlowSnack(context, 'Chưa mở được camera. Kiểm tra quyền Camera trong cài đặt máy.');
+    return;
+  }
+  if (path == null || !context.mounted) return;
+  await runCapture(context, ref, images: [path]);
 }
 
 /// Chọn nhiều ảnh qua Photo Picker rồi đưa vào luồng đọc.
@@ -93,18 +97,25 @@ Future<void> runCapture(BuildContext context, WidgetRef ref,
   final jobs = [for (final p in images) _Job(image: p), for (final t in texts) _Job(text: t)];
   if (jobs.isEmpty) return;
   final navigator = Navigator.of(context);
-  final next = await showModalBottomSheet<_ReadingResult>(
-    context: context,
-    isScrollControlled: true,
-    isDismissible: false,
-    enableDrag: false,
-    builder: (_) => _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
-  );
-  if (next == null) return;
-  if (next.shiftSourceId != null) {
-    navigator
-        .push(MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: next.shiftSourceId!, shiftMode: true)));
-  } else if (next.review) {
+  final reading = ref.read(readingProvider.notifier)..set(true);
+  _ReadingResult? next;
+  try {
+    next = await showModalBottomSheet<_ReadingResult>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
+    );
+  } finally {
+    reading.set(false);
+  }
+  final result = next;
+  if (result == null) return;
+  final shift = result.shiftSourceId;
+  if (shift != null) {
+    navigator.push(MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: shift, shiftMode: true)));
+  } else if (result.review) {
     navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen()));
   }
 }
@@ -187,11 +198,33 @@ class _ReadingSheetState extends State<_ReadingSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_done ? 'Đã đọc xong' : (isText ? 'Đang đọc chữ chia sẻ' : 'Đang đọc ảnh'),
-                style: context.text.titleLarge),
-            Muted(multi
-                ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
-                : 'Trên máy, không cần mạng'),
+            if (MascotScope.of(context))
+              Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 380),
+                  child: KitSticker(
+                    !_done
+                        ? Sticker.processing
+                        : (_errors.isNotEmpty && _items == 0
+                            ? Sticker.retryError
+                            : (_items == 0 && _shiftSource == null ? Sticker.noData : Sticker.success)),
+                    key: ValueKey('$_done${_items == 0}'),
+                    size: 112,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 6),
+            Text(
+                _done
+                    ? (_items == 0 && _shiftSource == null ? 'Mình chưa đọc ra mục nào' : 'Đọc xong rồi nè')
+                    : (isText ? 'Để mình đọc xíu…' : 'Để mình đọc ảnh xíu…'),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.ink)),
+            const SizedBox(height: 2),
+            Muted(
+                multi
+                    ? '${isText ? 'Mục' : 'Ảnh'} ${_job + 1}/${widget.jobs.length} · trên máy, không cần mạng'
+                    : 'Trên máy, không cần mạng',
+                size: 13),
             const SizedBox(height: 12),
             for (var k = 0; k < 4; k++) _stepRow(p, k, isText),
             if (!_done) ...[

@@ -3,9 +3,13 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- MyFlow: nói nhanh (V6), chỉ hỏi khi người dùng bấm mic; nhận giọng do dịch vụ của máy làm. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- MyFlow: đăng nhập, đăng ký và đồng bộ tài khoản với máy chủ MyFlow. Lịch vẫn dùng được khi không có mạng. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="myflow"
+        android:label="MyFlow"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -68,6 +72,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- MyFlow: tìm dịch vụ nhận giọng của máy (Android 11+). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
