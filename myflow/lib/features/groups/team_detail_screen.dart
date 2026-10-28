@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -74,7 +74,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         final team = data.team(widget.teamId);
         if (team == null) {
           return Scaffold(
-              appBar: AppBar(), body: const EmptyState(icon: LucideIcons.userX, title: 'Nhóm này không còn nữa'));
+              appBar: AppBar(), body: const EmptyState(icon: AppIcons.userX, title: 'Nhóm này không còn nữa'));
         }
         return _body(context, data, team);
       },
@@ -107,7 +107,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         title: Text(team.name),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(LucideIcons.ellipsisVertical),
+            icon: const Icon(AppIcons.ellipsisVertical),
             onSelected: (v) => switch (v) {
               'edit' => _editTeam(context, team),
               _ => _deleteTeam(context, team),
@@ -136,16 +136,16 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           ToneButton(
             label: 'Hỏi giờ',
-            icon: LucideIcons.calendarPlus,
+            icon: AppIcons.calendarPlus,
             tone: Tone.group,
             small: true,
             onPressed: () => pushScreen(context, AskCreateScreen(teamId: team.id, purpose: _purpose)),
           ),
           PillButton(
               label: 'Chia sẻ giờ rảnh',
-              icon: LucideIcons.qrCode,
+              icon: AppIcons.qrCode,
               onTap: () => pushScreen(context, MyCodeScreen(teamId: team.id))),
-          PillButton(label: 'Thêm người', icon: LucideIcons.userPlus, onTap: () => _addMember(context, team.id)),
+          PillButton(label: 'Thêm người', icon: AppIcons.userPlus, onTap: () => _addMember(context, team.id)),
         ]),
 
         // ---- Buổi hẹn sắp tới ----
@@ -155,7 +155,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
             tone: Tone.group,
             onTap: () => pushScreen(context, EventDetailScreen(eventId: nextMeet.event.id, focus: nextMeet.start)),
             child: Row(children: [
-              LeadIcon(LucideIcons.calendarCheck, tone: Tone.group, background: p.surface),
+              LeadIcon(AppIcons.calendarCheck, tone: Tone.group, background: p.surface),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -164,7 +164,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
                       '${nextMeet.location == null ? '' : ' · ${nextMeet.location}'}'),
                 ]),
               ),
-              Icon(LucideIcons.chevronRight, size: 18, color: p.ink3),
+              Icon(AppIcons.chevronRight, size: 18, color: p.ink3),
             ]),
           ),
         ],
@@ -176,7 +176,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
           const SizedBox(height: 8),
           if (suggestions.isEmpty)
             const NoteBox(
-              icon: LucideIcons.calendarX,
+              icon: AppIcons.calendarX,
               child: Text('7 ngày tới chưa có khung nào hợp với mục đích này. Thử mục đích khác hoặc tự chọn giờ.'),
             )
           else
@@ -261,7 +261,7 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
               subtitle: _memberStatus(team.members[i], monday),
               trailing: IconButton(
                 tooltip: 'Sửa hoặc xoá',
-                icon: Icon(LucideIcons.ellipsisVertical, color: p.ink3),
+                icon: Icon(AppIcons.ellipsisVertical, color: p.ink3),
                 onPressed: () => _editMember(context, team.members[i]),
               ),
             ),
@@ -436,13 +436,13 @@ class _AskTile extends ConsumerWidget {
     final expired = invite != null && !invite.expires.isAfter(DateTime.now());
     final kind = invite?.kind == 'swap' ? 'Nhờ thay' : (invite?.kind == 'quick' ? 'Hỏi nhanh' : 'Hỏi giờ');
     return ListRow(
-      lead: LeadIcon(invite?.kind == 'swap' ? LucideIcons.arrowLeftRight : LucideIcons.calendarPlus, tone: Tone.group),
+      lead: LeadIcon(invite?.kind == 'swap' ? AppIcons.arrowLeftRight : AppIcons.calendarPlus, tone: Tone.group),
       title: invite?.title ?? 'Lời hỏi',
       subtitle: '$kind · ${invite?.slots.length ?? 0} khung · gửi ${dm(ask.createdAt)}',
       trailing: expired
           ? const ToneChip('Hết hạn')
           : ToneChip(replies == 0 ? 'Chưa ai trả lời' : '$replies trả lời',
-              icon: LucideIcons.messageCircleReply, tone: replies == 0 ? Tone.neutral : Tone.group),
+              icon: AppIcons.messageCircleReply, tone: replies == 0 ? Tone.neutral : Tone.group),
       onTap: () => pushScreen(context, AskResultScreen(askId: ask.id)),
     );
   }

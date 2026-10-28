@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -159,7 +159,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             return Center(
               child: SingleChildScrollView(
                 child: EmptyState(
-                  icon: LucideIcons.partyPopper,
+                  icon: AppIcons.partyPopper,
                   tone: Tone.group,
                   sticker: Sticker.success,
                   art: data.sceneOn && MascotScope.of(context)
@@ -179,7 +179,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   actions: [
                     ToneButton(
                       label: 'Xem lịch',
-                      icon: LucideIcons.calendarDays,
+                      icon: AppIcons.calendarDays,
                       onPressed: () {
                         ref.read(homeTabProvider.notifier).go(Tabs.calendar);
                         Navigator.popUntil(context, (r) => r.isFirst);
@@ -205,7 +205,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 ),
                 TextButton.icon(
                   onPressed: _acceptAll,
-                  icon: const Icon(LucideIcons.checkCheck, size: 18),
+                  icon: const Icon(AppIcons.checkCheck, size: 18),
                   label: const Text('Nhận mục chắc chắn'),
                 ),
               ]),
@@ -239,21 +239,21 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _Round(
-                        icon: LucideIcons.x,
+                        icon: AppIcons.x,
                         tone: Tone.alert,
                         size: 62,
                         label: 'Bỏ',
                         onTap: () => _controller.swipe(CardSwiperDirection.left)),
                     const SizedBox(width: 26),
                     _Round(
-                        icon: LucideIcons.pencil,
+                        icon: AppIcons.pencil,
                         tone: Tone.suggest,
                         size: 50,
                         label: 'Sửa',
                         onTap: () => _controller.swipe(CardSwiperDirection.top)),
                     const SizedBox(width: 26),
                     _Round(
-                        icon: LucideIcons.check,
+                        icon: AppIcons.check,
                         tone: Tone.group,
                         size: 62,
                         label: 'Nhận',

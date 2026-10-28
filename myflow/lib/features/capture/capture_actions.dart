@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -44,17 +44,17 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
               const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
               ListGroup(inset: 66, children: [
-                item(LucideIcons.camera, Tone.klass, 'Chụp ảnh', 'Thời khoá biểu in, bảng ca dán tường, poster',
+                item(AppIcons.camera, Tone.klass, 'Chụp ảnh', 'Thời khoá biểu in, bảng ca dán tường, poster',
                     () => takePhotoAndCapture(context, ref)),
-                item(LucideIcons.images, Tone.klass, 'Chọn ảnh', 'Ảnh chụp màn hình, vé, tin giao hàng · Photo Picker',
+                item(AppIcons.images, Tone.klass, 'Chọn ảnh', 'Ảnh chụp màn hình, vé, tin giao hàng · Photo Picker',
                     () => pickAndCapture(context, ref)),
-                item(LucideIcons.keyboard, Tone.event, 'Gõ nhanh', '“mai 7h tối họp nhóm ở thư viện”',
+                item(AppIcons.keyboard, Tone.event, 'Gõ nhanh', '“mai 7h tối họp nhóm ở thư viện”',
                     () => showQuickAddSheet(context, ref)),
-                item(LucideIcons.mic, Tone.group, 'Nói nhanh', 'Nói một câu có ngày giờ · giữ nút Chụp cũng được',
+                item(AppIcons.mic, Tone.group, 'Nói nhanh', 'Nói một câu có ngày giờ · giữ nút Chụp cũng được',
                     () => showQuickAddSheet(context, ref, voice: true)),
-                item(LucideIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
+                item(AppIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
-                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
+                item(AppIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -241,7 +241,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
               ],
             ],
             for (final e in _errors)
-              NoteBox.text(e, icon: LucideIcons.circleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 8)),
+              NoteBox.text(e, icon: AppIcons.circleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 8)),
             const SizedBox(height: 14),
             if (_done) ..._actions(context),
           ],
@@ -267,13 +267,13 @@ class _ReadingSheetState extends State<_ReadingSheet> {
               color: done ? p.base(Tone.group) : (running ? p.soft(Tone.klass) : p.surface2),
             ),
             child: done
-                ? Icon(LucideIcons.check, size: 16, color: p.onAccent)
+                ? Icon(AppIcons.check, size: 16, color: p.onAccent)
                 : running
                     ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2, color: p.strong(Tone.klass)))
-                    : Icon(LucideIcons.ellipsis, size: 16, color: p.ink3),
+                    : Icon(AppIcons.ellipsis, size: 16, color: p.ink3),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -295,11 +295,11 @@ class _ReadingSheetState extends State<_ReadingSheet> {
   List<Widget> _actions(BuildContext context) {
     if (_shiftSource != null) {
       return [
-        NoteBox.text('Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.', icon: LucideIcons.pointer),
+        NoteBox.text('Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.', icon: AppIcons.pointer),
         const SizedBox(height: 10),
         ToneButton(
           label: 'Chọn hàng của tôi',
-          icon: LucideIcons.rows3,
+          icon: AppIcons.rows3,
           expand: true,
           onPressed: () => Navigator.pop(context, _ReadingResult(shiftSourceId: _shiftSource)),
         ),
@@ -314,7 +314,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
       return [
         NoteBox.text(
           'Chưa đọc được mục nào${_typeLabel.isEmpty ? '' : ' ($_typeLabel)'}. Ảnh mờ thì thử chụp lại, hoặc gõ nhanh.',
-          icon: LucideIcons.info,
+          icon: AppIcons.info,
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -326,7 +326,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
     return [
       ToneButton(
         label: 'Duyệt $_items mục',
-        icon: LucideIcons.inbox,
+        icon: AppIcons.inbox,
         expand: true,
         onPressed: () => Navigator.pop(context, const _ReadingResult(review: true)),
       ),

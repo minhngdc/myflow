@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../services/outbound_share.dart';
@@ -43,7 +43,7 @@ Future<void> showCodeShareSheet(
             Center(child: Muted('Quét bằng máy có MyFlow, hoặc dán chữ vào nhóm Zalo.', size: 12)),
             const SizedBox(height: 10),
             CodeBox(code),
-            if (note != null) NoteBox.text(note, icon: LucideIcons.shield, margin: const EdgeInsets.only(top: 10)),
+            if (note != null) NoteBox.text(note, icon: AppIcons.shield, margin: const EdgeInsets.only(top: 10)),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
@@ -52,7 +52,7 @@ Future<void> showCodeShareSheet(
                     await Clipboard.setData(ClipboardData(text: code));
                     messenger.showSnackBar(const SnackBar(content: Text('Đã sao chép mã')));
                   },
-                  icon: const Icon(LucideIcons.copy, size: 18),
+                  icon: const Icon(AppIcons.copy, size: 18),
                   label: const Text('Sao chép mã'),
                 ),
               ),
@@ -64,7 +64,7 @@ Future<void> showCodeShareSheet(
                     if (ctx.mounted) Navigator.pop(ctx);
                     if (!ok) messenger.showSnackBar(const SnackBar(content: Text('Đã chép. Dán vào Zalo để gửi.')));
                   },
-                  icon: const Icon(LucideIcons.send, size: 18),
+                  icon: const Icon(AppIcons.send, size: 18),
                   label: const Text('Gửi qua Zalo'),
                 ),
               ),

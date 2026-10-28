@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -141,7 +141,12 @@ class _N8SceneState extends State<N8Scene> with TickerProviderStateMixin {
                 if (night) ...[
                   const Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color(0x8C1B2340)))),
                   Positioned(left: w * 0.58, top: h * 0.12, child: const _Moon(size: 22)),
-                  for (final (x, y, r) in const [(0.70, 0.30, 2.0), (0.82, 0.16, 1.6), (0.92, 0.36, 2.2), (0.50, 0.40, 1.4)])
+                  for (final (x, y, r) in const [
+                    (0.70, 0.30, 2.0),
+                    (0.82, 0.16, 1.6),
+                    (0.92, 0.36, 2.2),
+                    (0.50, 0.40, 1.4)
+                  ])
                     Positioned(
                       left: w * x,
                       top: h * y,
@@ -304,7 +309,7 @@ class SceneBadge extends StatelessWidget {
             ),
             Text(trailing!,
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF))),
-            const Icon(LucideIcons.chevronRight, size: 13, color: Color(0xE6FFFFFF)),
+            const Icon(AppIcons.chevronRight, size: 13, color: Color(0xE6FFFFFF)),
           ],
         ]),
       );

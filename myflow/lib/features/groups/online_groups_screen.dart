@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart' show Sticker;
 import '../../core/theme.dart';
@@ -120,7 +120,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
         content: TextField(
           controller: code,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Mã mời', prefixIcon: Icon(LucideIcons.keyRound, size: 18)),
+          decoration: const InputDecoration(labelText: 'Mã mời', prefixIcon: Icon(AppIcons.keyRound, size: 18)),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
@@ -152,7 +152,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
       body: !auth.canSync
           ? FlowList(children: [
               EmptyState(
-                icon: LucideIcons.cloudOff,
+                icon: AppIcons.cloudOff,
                 sticker: Sticker.offline,
                 title: auth.signedIn ? 'Phiên đăng nhập đã hết hạn' : 'Cần đăng nhập',
                 message: 'Nhóm online lưu thành viên trên máy chủ MyFlow nên cần tài khoản. Nhóm trên máy và Hỏi giờ '
@@ -160,7 +160,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                 actions: [
                   ToneButton(
                     label: 'Đăng nhập',
-                    icon: LucideIcons.logIn,
+                    icon: AppIcons.logIn,
                     onPressed: () async {
                       await pushScreen<bool>(context, const AuthScreen(pushed: true));
                       ref.invalidate(onlineGroupsProvider);
@@ -174,12 +174,12 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
               child: FlowList(bottom: 40, children: [
                 Row(children: [
                   Expanded(
-                    child: ToneButton(label: 'Tạo nhóm', icon: LucideIcons.plus, onPressed: _create, expand: true),
+                    child: ToneButton(label: 'Tạo nhóm', icon: AppIcons.plus, onPressed: _create, expand: true),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: ToneButton(
-                        label: 'Tham gia', icon: LucideIcons.keyRound, soft: true, onPressed: _join, expand: true),
+                        label: 'Tham gia', icon: AppIcons.keyRound, soft: true, onPressed: _join, expand: true),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -193,7 +193,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                     ]),
                   ),
                   error: (e, _) => EmptyState(
-                    icon: LucideIcons.cloudOff,
+                    icon: AppIcons.cloudOff,
                     sticker: e is ApiException && e.offline ? Sticker.offline : Sticker.retryError,
                     title: 'Chưa tải được nhóm',
                     message: e is ApiException ? e.message : '$e',
@@ -204,7 +204,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   ),
                   data: (list) => list.isEmpty
                       ? const EmptyState(
-                          icon: LucideIcons.usersRound,
+                          icon: AppIcons.usersRound,
                           sticker: Sticker.groupConnected,
                           title: 'Chưa có nhóm online',
                           message: 'Tạo nhóm rồi gửi mã mời qua Zalo, hoặc nhập mã bạn bè gửi.',
@@ -229,7 +229,7 @@ class _OnlineGroupsScreenState extends ConsumerState<OnlineGroupsScreen> {
                   ),
                 const SizedBox(height: 10),
                 const NoteBox(
-                  icon: LucideIcons.eyeOff,
+                  icon: AppIcons.eyeOff,
                   child: Text('Nhóm online chỉ lưu tên nhóm và thành viên. Lịch riêng, ghi chú và ảnh không gửi lên '
                       'nhóm; giờ rảnh vẫn chia sẻ bằng mã khi bạn đồng ý.'),
                 ),
@@ -270,8 +270,7 @@ class _GroupCard extends ConsumerWidget {
           ]),
         ),
         if (onInvite != null)
-          IconButton(
-              tooltip: 'Mã mời', onPressed: onInvite, icon: Icon(LucideIcons.qrCode, color: p.strong(Tone.group))),
+          IconButton(tooltip: 'Mã mời', onPressed: onInvite, icon: Icon(AppIcons.qrCode, color: p.strong(Tone.group))),
       ]),
     );
   }
@@ -330,7 +329,7 @@ class _GroupSheetState extends ConsumerState<_GroupSheet> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Eyebrow('Mã mời', icon: LucideIcons.keyRound, tone: Tone.group),
+                    const Eyebrow('Mã mời', icon: AppIcons.keyRound, tone: Tone.group),
                     const SizedBox(height: 4),
                     SelectableText(g.inviteCode!,
                         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
@@ -338,7 +337,7 @@ class _GroupSheetState extends ConsumerState<_GroupSheet> {
                 ),
                 IconButton(
                   tooltip: 'Chép mã',
-                  icon: const Icon(LucideIcons.copy),
+                  icon: const Icon(AppIcons.copy),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: g.inviteCode!));
                     if (context.mounted) showFlowSnack(context, 'Đã chép mã mời');
@@ -385,7 +384,7 @@ class _GroupSheetState extends ConsumerState<_GroupSheet> {
           if (owner)
             ToneButton(
                 label: 'Xoá nhóm',
-                icon: LucideIcons.trash2,
+                icon: AppIcons.trash2,
                 tone: Tone.alert,
                 soft: true,
                 expand: true,
@@ -393,7 +392,7 @@ class _GroupSheetState extends ConsumerState<_GroupSheet> {
           else
             ToneButton(
                 label: 'Rời nhóm',
-                icon: LucideIcons.logOut,
+                icon: AppIcons.logOut,
                 tone: Tone.alert,
                 soft: true,
                 expand: true,

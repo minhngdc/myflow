@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -178,7 +178,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
         data: (data) {
           if (data.teams.isEmpty) {
             return EmptyState(
-              icon: LucideIcons.usersRound,
+              icon: AppIcons.usersRound,
               tone: Tone.group,
               title: 'Chưa có nhóm',
               message: 'Tạo nhóm trước để gửi lời hẹn.',
@@ -219,8 +219,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
       DropdownButtonFormField<String>(
         initialValue: team.id,
         isExpanded: true,
-        decoration:
-            const InputDecoration(labelText: 'Gửi cho nhóm', prefixIcon: Icon(LucideIcons.usersRound, size: 20)),
+        decoration: const InputDecoration(labelText: 'Gửi cho nhóm', prefixIcon: Icon(AppIcons.usersRound, size: 20)),
         items: [
           for (final t in data.teams)
             DropdownMenuItem(
@@ -272,7 +271,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
       SectionHeader('Gợi ý giờ', count: suggestions.isEmpty ? null : suggestions.length),
       if (suggestions.isEmpty)
         const NoteBox(
-          icon: LucideIcons.calendarX,
+          icon: AppIcons.calendarX,
           child: Text('7 ngày tới không có khung nào hợp. Thử mục đích khác, giảm thời lượng hoặc tự chọn giờ.'),
         )
       else
@@ -304,7 +303,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
               label: Text(
                   '${i + 1}. ${shortWeekday(_slots[i].start)} ${dm(_slots[i].start)} · ${hm(_slots[i].start)}–${hm(_slots[i].end)}'),
               onDeleted: () => setState(() => _slots.removeAt(i)),
-              deleteIcon: const Icon(LucideIcons.x, size: 16),
+              deleteIcon: const Icon(AppIcons.x, size: 16),
               backgroundColor: custom.contains(_slots[i]) ? p.soft(Tone.klass) : p.soft(Tone.group),
             ),
         ]),
@@ -314,9 +313,9 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
           for (final o in _options)
             InputChip(
               label: Text(o),
-              avatar: const Icon(LucideIcons.mapPin, size: 16),
+              avatar: const Icon(AppIcons.mapPin, size: 16),
               onDeleted: () => setState(() => _options.remove(o)),
-              deleteIcon: const Icon(LucideIcons.x, size: 16),
+              deleteIcon: const Icon(AppIcons.x, size: 16),
             ),
         ]),
       if (_options.length < AskProtocol.maxOptions)
@@ -328,7 +327,7 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
               hintText: 'Đi đâu, làm gì? Ví dụ: Thư viện cơ sở B',
               suffixIcon: IconButton(
                 tooltip: 'Thêm lựa chọn',
-                icon: const Icon(LucideIcons.plus),
+                icon: const Icon(AppIcons.plus),
                 onPressed: () => setState(() {
                   final v = _option.text.trim();
                   if (v.isNotEmpty && !_options.contains(v)) _options.add(v);
@@ -355,13 +354,13 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
         _todayCount >= 3
             ? 'Hôm nay nhóm này đã có 3 lời hẹn, hãy đợi tới mai.'
             : 'Lời hẹn thứ ${_todayCount + 1}/3 hôm nay cho nhóm này. Mã hết hạn sau 24 giờ.',
-        icon: LucideIcons.shieldCheck,
+        icon: AppIcons.shieldCheck,
         tone: _todayCount >= 3 ? Tone.alert : null,
       ),
       const SizedBox(height: 14),
       ToneButton(
         label: _slots.isEmpty ? 'Chọn khung giờ để gửi' : 'Tạo lời hẹn · ${_slots.length} khung',
-        icon: LucideIcons.send,
+        icon: AppIcons.send,
         tone: Tone.group,
         expand: true,
         onPressed: _todayCount >= 3 || _slots.isEmpty ? null : () => _create(team),

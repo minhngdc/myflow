@@ -1,5 +1,5 @@
 // Bộ hình minh hoạ MyFlow V15 (assets/visual_assets_complete): mascot N8, cảnh Nền nhà, avatar tròn, icon minh
-// hoạ, sticker trạng thái. Icon nghiệp vụ vẫn dùng Lucide (tương phản tốt, hỗ trợ tối); PNG chỉ ở chỗ minh hoạ.
+// hoạ, sticker trạng thái. Icon nghiệp vụ dùng Font Awesome (tương phản tốt, hỗ trợ tối); PNG chỉ ở chỗ minh hoạ.
 // Hình nền toàn app nằm riêng ở assets/themes (xem features/widgets/wallpaper.dart), không dùng cho cảnh mascot.
 
 /// Tư thế mascot N8, mỗi tư thế một file PNG nền trong suốt 512×512.

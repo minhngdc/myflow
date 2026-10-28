@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
 import '../../domain/models.dart';
 import 'kind_style.dart';
 import 'ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Một buổi trong danh sách lịch: cột giờ, vạch màu theo loại, tên và phòng.
 /// Đỏ khi trùng giờ, tím khi vừa đổi theo thông báo. Hạn nộp chỉ có một mốc giờ.
@@ -92,26 +93,26 @@ class OccurrenceTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(private ? LucideIcons.lock : kindIcon(o.event.kind), size: 14, color: p.ink3),
+                        Icon(private ? AppIcons.lock : kindIcon(o.event.kind), size: 14, color: p.ink3),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(meta.isEmpty ? eventKindLabel(o.event.kind) : meta.join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2)),
+                              style: GoogleFonts.quicksand(fontSize: 13, color: p.ink2)),
                         ),
                       ]),
                       if (moved) ChangePair(before: o.event.location, after: o.location ?? ''),
-                      if (conflict) const ToneChip('Trùng giờ', icon: LucideIcons.triangleAlert, tone: Tone.alert),
+                      if (conflict) const ToneChip('Trùng giờ', icon: AppIcons.triangleAlert, tone: Tone.alert),
                       if (o.extra) const ToneChip('Học bù', tone: Tone.suggest),
-                      if (o.event.lunar) const ToneChip('Âm lịch', icon: LucideIcons.moon),
+                      if (o.event.lunar) const ToneChip('Âm lịch', icon: AppIcons.moon),
                       if (o.event.isDeadline && !past)
                         ToneChip(untilText(o.start.difference(t).inMinutes), tone: Tone.deadline),
                       if (o.changed && !o.extra && !moved) const ToneChip('Đổi giờ', tone: Tone.suggest),
                     ]),
                   ]),
             ),
-            if (onTap != null) Center(child: Icon(LucideIcons.chevronRight, size: 18, color: p.ink3)),
+            if (onTap != null) Center(child: Icon(AppIcons.chevronRight, size: 18, color: p.ink3)),
           ]),
         ),
       ),

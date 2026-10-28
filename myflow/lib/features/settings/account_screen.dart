@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -13,6 +13,7 @@ import '../auth/auth_screen.dart';
 import '../groups/online_groups_screen.dart';
 import '../widgets/mascot.dart';
 import '../widgets/ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Tài khoản và đồng bộ: thông tin tài khoản, tên hiển thị, bật/tắt đồng bộ lịch và việc (tắt mặc định, V15 mục
 /// 4.3: không tự tải mọi lịch cá nhân lên), đồng bộ ngay, đăng nhập lại khi phiên hết hạn, đăng xuất.
@@ -103,14 +104,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         appBar: AppBar(title: const Text('Tài khoản')),
         body: FlowList(children: [
           EmptyState(
-            icon: LucideIcons.userRound,
+            icon: AppIcons.userRound,
             sticker: Sticker.ready,
             title: 'Chưa đăng nhập',
             message: 'Đăng nhập để sao lưu lịch và việc, đồng bộ giữa các máy và tạo nhóm online.',
             actions: [
               ToneButton(
                 label: 'Đăng nhập hoặc đăng ký',
-                icon: LucideIcons.logIn,
+                icon: AppIcons.logIn,
                 onPressed: () => pushScreen(context, const AuthScreen(pushed: true)),
               ),
             ],
@@ -138,7 +139,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   Text(user.email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: flowBodyFont, fontSize: 13.5, color: Color(0xE6FFFFFF))),
+                      style: GoogleFonts.quicksand(fontSize: 13.5, color: Color(0xE6FFFFFF))),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -169,12 +170,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             labelText: 'Họ và tên trên tài khoản',
-            prefixIcon: const Icon(LucideIcons.userRound, size: 19),
+            prefixIcon: const Icon(AppIcons.userRound, size: 19),
             suffixIcon: _savingName
                 ? const Padding(
                     padding: EdgeInsets.all(14),
                     child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-                : IconButton(tooltip: 'Lưu tên', icon: const Icon(LucideIcons.check), onPressed: _saveName),
+                : IconButton(tooltip: 'Lưu tên', icon: const Icon(AppIcons.check), onPressed: _saveName),
           ),
           onSubmitted: (_) => _saveName(),
         ),
@@ -191,7 +192,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             lead: AnimatedRotation(
               turns: sync.running ? 1 : 0,
               duration: const Duration(milliseconds: 900),
-              child: LeadIcon(LucideIcons.refreshCw, tone: Tone.klass, size: 36),
+              child: LeadIcon(AppIcons.refreshCw, tone: Tone.klass, size: 36),
             ),
             title: sync.running ? 'Đang đồng bộ…' : 'Đồng bộ ngay',
             subtitle: last == null
@@ -207,11 +208,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ]),
         if (sync.error != null) ...[
           const SizedBox(height: 10),
-          NoteBox(icon: LucideIcons.circleAlert, tone: Tone.alert, child: Text(sync.error!)),
+          NoteBox(icon: AppIcons.circleAlert, tone: Tone.alert, child: Text(sync.error!)),
         ],
         const SizedBox(height: 10),
         const NoteBox(
-          icon: LucideIcons.shieldCheck,
+          icon: AppIcons.shieldCheck,
           child: Text('Gửi: tên, giờ, địa điểm, ghi chú, lặp của lịch và việc. Không gửi: lịch riêng tư, ảnh nguồn, '
               'chữ OCR, giọng nói, lịch âm. Việc chưa có hạn ở lại trên máy. Cả hai phía cùng sửa thì bản trên máy '
               'được giữ.'),
@@ -228,13 +229,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const Muted('Tạo nhóm có mã mời, tham gia bằng mã, xem thành viên', size: 12.5),
               ]),
             ),
-            Icon(LucideIcons.chevronRight, size: 18, color: p.ink3),
+            Icon(AppIcons.chevronRight, size: 18, color: p.ink3),
           ]),
         ),
         const SizedBox(height: 18),
         ToneButton(
           label: 'Đăng xuất',
-          icon: LucideIcons.logOut,
+          icon: AppIcons.logOut,
           tone: Tone.alert,
           soft: true,
           expand: true,

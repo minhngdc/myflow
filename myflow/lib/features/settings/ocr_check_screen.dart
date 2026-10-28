@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -180,7 +180,7 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
       appBar: AppBar(title: const Text('Kiểm tra OCR')),
       body: FlowList(bottom: 32, children: [
         const NoteBox(
-          icon: LucideIcons.flaskConical,
+          icon: AppIcons.flaskConical,
           child: Text(
               'Đọc từng ảnh mẫu bằng ML Kit ngay trên máy, rồi so với nhãn trong docs/dataset/label/labels.csv: '
               'loại ảnh có đoán đúng không, tên môn, phòng, giờ, hạn có đọc ra đúng dấu không, và mục đưa vào hộp duyệt '
@@ -188,7 +188,7 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
         ),
         const SizedBox(height: 12),
         if (_error != null)
-          NoteBox.text(_error!, icon: LucideIcons.circleAlert, tone: Tone.alert)
+          NoteBox.text(_error!, icon: AppIcons.circleAlert, tone: Tone.alert)
         else ...[
           FlowSegmented<String>(
             values: const ['all', 'dev', 'test'],
@@ -201,7 +201,7 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
           const SizedBox(height: 10),
           ToneButton(
             label: _running ? 'Đang đọc ${_done + 1}/${_selected.length}…' : 'Chạy kiểm tra',
-            icon: LucideIcons.play,
+            icon: AppIcons.play,
             expand: true,
             onPressed: _running || _selected.isEmpty ? null : _run,
           ),
@@ -213,7 +213,7 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _running ? null : _cameraCheck,
-          icon: const Icon(LucideIcons.camera, size: 18),
+          icon: const Icon(AppIcons.camera, size: 18),
           label: const Text('Thử camera: chụp một ảnh, xem chữ đọc được'),
         ),
         if (_results.isNotEmpty) ...[
@@ -255,7 +255,7 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
           ListGroup(inset: 64, children: [
             for (final e in _results)
               ListRow(
-                lead: LeadIcon(e.typeOk ? LucideIcons.check : LucideIcons.x, tone: e.typeOk ? Tone.group : Tone.alert),
+                lead: LeadIcon(e.typeOk ? AppIcons.check : AppIcons.x, tone: e.typeOk ? Tone.group : Tone.alert),
                 title: e.file,
                 subtitle: '${docTypeLabel(e.predicted)}${e.typeOk ? '' : ' (nhãn: ${docTypeLabel(e.expected)})'} · '
                     '${e.exact}/${e.fields.length} đúng dấu'
@@ -294,9 +294,9 @@ class _OcrCheckScreenState extends ConsumerState<OcrCheckScreen> {
                 dense: true,
                 lead: Icon(
                   switch (f.hit) {
-                    FieldHit.exact => LucideIcons.circleCheck,
-                    FieldHit.loose => LucideIcons.circleDot,
-                    FieldHit.missing => LucideIcons.circleX,
+                    FieldHit.exact => AppIcons.circleCheck,
+                    FieldHit.loose => AppIcons.circleDot,
+                    FieldHit.missing => AppIcons.circleX,
                   },
                   size: 20,
                   color: switch (f.hit) {

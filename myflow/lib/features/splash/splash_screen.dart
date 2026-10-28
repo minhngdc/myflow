@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/kit.dart';
 import '../../core/theme.dart';
 import '../widgets/mascot.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Màn chào. Nối tiếp màn chờ gốc của Android (cùng nền Ice Blue và cùng hình logo ở giữa) nên không bị nháy:
 /// logo nhún và toả hai vòng sóng → chữ MyFlow trượt lên → bốn nhân vật N8 bật lên thành vòng cung rồi lơ lửng
@@ -121,8 +122,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   Opacity(
                     opacity: tag,
                     child: Text('Không nhập, chụp là xếp.',
-                        style: TextStyle(
-                            fontFamily: flowBodyFont, fontSize: 15.5, fontWeight: FontWeight.w600, color: p.ink2)),
+                        style: GoogleFonts.quicksand(fontSize: 15.5, fontWeight: FontWeight.w600, color: p.ink2)),
                   ),
                   const SizedBox(height: 18),
                   // Bốn nhân vật N8 bật lên thành vòng cung, rồi lơ lửng so le.
@@ -176,8 +176,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   ]),
                   const SizedBox(height: 10),
                   Text('Hẹn nhóm không lộ lịch · lịch của bạn nằm trên máy',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: flowBodyFont, fontSize: 12.5, color: p.ink3)),
+                      textAlign: TextAlign.center, style: GoogleFonts.quicksand(fontSize: 12.5, color: p.ink3)),
                 ]),
               ),
             ),

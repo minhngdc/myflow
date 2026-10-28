@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../data/app_data.dart';
@@ -84,7 +84,7 @@ class AppearanceScreen extends ConsumerWidget {
                   : const SizedBox(width: double.infinity),
             ),
             const NoteBox(
-              icon: LucideIcons.shieldCheck,
+              icon: AppIcons.shieldCheck,
               child: Text('Ảnh bạn chọn được chép vào app, không tải lên mạng. Ảnh sáng hay nhiều hoạ tiết vẫn có lớp '
                   'đệm để chữ đọc rõ.'),
             ),
@@ -109,7 +109,7 @@ class AppearanceScreen extends ConsumerWidget {
                     const Muted('Nền nhà chỉ đổi căn phòng sau nhân vật, không đổi hình nền app.', size: 12.5),
                   ]),
                 ),
-                Icon(LucideIcons.chevronRight, size: 18, color: context.flow.ink3),
+                Icon(AppIcons.chevronRight, size: 18, color: context.flow.ink3),
               ]),
             ),
           ]),
@@ -180,7 +180,7 @@ class _Preview extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(LucideIcons.menu, size: 13, color: p.ink),
+                  Icon(AppIcons.menu, size: 13, color: p.ink),
                   const SizedBox(width: 8),
                   Text('Hôm nay', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.ink)),
                   const Spacer(),
@@ -207,8 +207,8 @@ class _Preview extends StatelessWidget {
                   boxShadow: p.cardShadow,
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  for (final i in [LucideIcons.sun, LucideIcons.calendarDays, LucideIcons.plus, LucideIcons.listChecks])
-                    Icon(i, size: 13, color: i == LucideIcons.sun ? p.strong(Tone.klass) : p.ink3),
+                  for (final i in [AppIcons.sun, AppIcons.calendarDays, AppIcons.plus, AppIcons.listChecks])
+                    Icon(i, size: 13, color: i == AppIcons.sun ? p.strong(Tone.klass) : p.ink3),
                 ]),
               ),
             ),

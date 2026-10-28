@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../widgets/ui.dart';
@@ -22,7 +22,7 @@ class PrivacyScreen extends StatelessWidget {
         FlowCard(
           tone: Tone.group,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Không server, không tài khoản', icon: LucideIcons.shieldCheck, tone: Tone.group),
+            const Eyebrow('Không server, không tài khoản', icon: AppIcons.shieldCheck, tone: Tone.group),
             const SizedBox(height: 6),
             Text('Ảnh và lịch không rời máy.', style: context.text.titleLarge),
             const Muted('Đọc chữ, phân loại, xếp lịch đều chạy trên điện thoại. Không cần mạng ở bước nào.'),
@@ -30,45 +30,45 @@ class PrivacyScreen extends StatelessWidget {
         ),
         const SectionHeader('Nằm trên máy'),
         ListGroup(children: [
-          item(LucideIcons.database, Tone.klass, 'Lịch, việc, nhóm, ảnh nguồn',
+          item(AppIcons.database, Tone.klass, 'Lịch, việc, nhóm, ảnh nguồn',
               'Một file SQLite (myflow.db) trong vùng riêng của app. Gỡ app là mất hết.'),
-          item(LucideIcons.calendar, Tone.klass, 'Giờ bận từ lịch điện thoại',
+          item(AppIcons.calendar, Tone.klass, 'Giờ bận từ lịch điện thoại',
               'Chỉ đọc giờ bắt đầu và kết thúc của lịch bạn chọn. Không lưu tiêu đề, địa điểm, người tham dự.'),
-          item(LucideIcons.lock, Tone.neutral, 'Khung riêng tư', 'Luôn hiện là “bận” với nhóm, không có chữ nào khác.'),
+          item(AppIcons.lock, Tone.neutral, 'Khung riêng tư', 'Luôn hiện là “bận” với nhóm, không có chữ nào khác.'),
         ]),
         const SectionHeader('Chỉ rời máy khi bạn gửi'),
         ListGroup(children: [
-          item(LucideIcons.reply, Tone.group, 'Câu trả lời lời hẹn',
+          item(AppIcons.reply, Tone.group, 'Câu trả lời lời hẹn',
               'Chỉ được/không cho từng khung giờ, lựa chọn bạn thích và tên bạn nhập.'),
-          item(LucideIcons.qrCode, Tone.group, 'Mã giờ rảnh tuần',
+          item(AppIcons.qrCode, Tone.group, 'Mã giờ rảnh tuần',
               '210 ô bận/rảnh của một tuần, có thể làm mờ khối 1–2 giờ. Có hạn 7 ngày, thu hồi được.'),
-          item(LucideIcons.vote, Tone.group, 'Mã mời (MFA1.) và xin dời (MFD1.)',
+          item(AppIcons.vote, Tone.group, 'Mã mời (MFA1.) và xin dời (MFD1.)',
               'Các khung giờ bạn hỏi, các lựa chọn đi đâu, hạn dùng. Lời xin dời không kèm lý do.'),
         ]),
         const SectionHeader('Giới hạn để không ai suy ngược lịch'),
         ListGroup(children: [
-          item(LucideIcons.layers, Tone.suggest, 'Tối đa 5 khung mỗi lời hẹn', 'Hỏi ít khung để lộ ít thông tin.'),
-          item(LucideIcons.calendarSync, Tone.suggest, 'Tối đa 3 lời hẹn mỗi nhóm mỗi ngày',
+          item(AppIcons.layers, Tone.suggest, 'Tối đa 5 khung mỗi lời hẹn', 'Hỏi ít khung để lộ ít thông tin.'),
+          item(AppIcons.calendarSync, Tone.suggest, 'Tối đa 3 lời hẹn mỗi nhóm mỗi ngày',
               'Hỏi dồn nhiều lần có thể đoán ra lịch.'),
-          item(LucideIcons.eyeOff, Tone.suggest, 'Ẩn danh bắt buộc với cả lớp',
+          item(AppIcons.eyeOff, Tone.suggest, 'Ẩn danh bắt buộc với cả lớp',
               'Nhóm trên 12 người hoặc nhóm cả lớp chỉ thấy số người mỗi khung.'),
-          item(LucideIcons.pencil, Tone.suggest, 'Trả lời khác đề xuất',
+          item(AppIcons.pencil, Tone.suggest, 'Trả lời khác đề xuất',
               'Bạn luôn đổi được “được” thành “không” mà không cần lý do.'),
         ]),
         const SectionHeader('Quyền xin'),
         ListGroup(children: [
-          item(LucideIcons.bell, Tone.neutral, 'Thông báo', 'Nhắc giờ học, thi, ca, đổi phòng.'),
-          item(LucideIcons.calendarRange, Tone.neutral, 'Lịch', 'Đọc giờ bận, ghi buổi bạn chọn.'),
-          item(LucideIcons.camera, Tone.neutral, 'Camera', 'Chỉ khi quét mã QR.'),
+          item(AppIcons.bell, Tone.neutral, 'Thông báo', 'Nhắc giờ học, thi, ca, đổi phòng.'),
+          item(AppIcons.calendarRange, Tone.neutral, 'Lịch', 'Đọc giờ bận, ghi buổi bạn chọn.'),
+          item(AppIcons.camera, Tone.neutral, 'Camera', 'Chỉ khi quét mã QR.'),
         ]),
         const SizedBox(height: 8),
         NoteBox.text(
           'Không xin: đọc toàn bộ thư viện ảnh (ảnh nhận qua Chia sẻ hoặc Photo Picker), đọc thông báo, vị trí, danh bạ.',
-          icon: LucideIcons.ban,
+          icon: AppIcons.ban,
         ),
         const SizedBox(height: 8),
         NoteBox.text('Xoá toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt → Dữ liệu.',
-            icon: LucideIcons.trash2, tone: Tone.alert),
+            icon: AppIcons.trash2, tone: Tone.alert),
       ]),
     );
   }

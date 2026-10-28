@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
 import 'mascot.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Thành phần giao diện dùng chung. Phong cách: phẳng, thoáng, danh sách gom nhóm (học từ TickTick),
 /// màu thương hiệu MyFlow chỉ dùng để mang nghĩa.
@@ -174,7 +175,7 @@ class PageTitle extends StatelessWidget {
             if (subtitle != null)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(subtitle!, style: TextStyle(fontFamily: flowBodyFont, fontSize: 14, color: p.ink2)),
+                child: Text(subtitle!, style: GoogleFonts.quicksand(fontSize: 14, color: p.ink2)),
               ),
           ]),
         ),
@@ -268,7 +269,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
             AnimatedRotation(
               turns: _open ? 0 : -0.25,
               duration: const Duration(milliseconds: 160),
-              child: Icon(LucideIcons.chevronDown, size: 18, color: p.ink3),
+              child: Icon(AppIcons.chevronDown, size: 18, color: p.ink3),
             ),
             const SizedBox(width: 4),
             Flexible(
@@ -561,15 +562,14 @@ class ListRow extends StatelessWidget {
                     if (subtitle != null && subtitle!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text(subtitle!,
-                            style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2, height: 1.35)),
+                        child: Text(subtitle!, style: GoogleFonts.quicksand(fontSize: 13, color: p.ink2, height: 1.35)),
                       ),
                     if (subtitleWidget != null) subtitleWidget!,
                   ],
                 ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-              if (chevron) ...[const SizedBox(width: 2), Icon(LucideIcons.chevronRight, size: 18, color: p.ink3)],
+              if (chevron) ...[const SizedBox(width: 2), Icon(AppIcons.chevronRight, size: 18, color: p.ink3)],
             ],
           ),
         ),
@@ -622,7 +622,7 @@ class TaskCheck extends StatelessWidget {
                 color: done ? c : c.withValues(alpha: 0.08),
                 border: Border.all(color: c, width: 1.8),
               ),
-              child: done ? Icon(LucideIcons.check, size: size * 0.62, color: Colors.white) : null,
+              child: done ? Icon(AppIcons.check, size: size * 0.62, color: Colors.white) : null,
             ),
           ),
         ),
@@ -690,7 +690,7 @@ class EmptyState extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 310),
               child: Text(message!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: flowBodyFont, color: p.ink2, fontSize: 14.5, height: 1.45)),
+                  style: GoogleFonts.quicksand(color: p.ink2, fontSize: 14.5, height: 1.45)),
             ),
           ],
           if (actions.isNotEmpty) ...[
@@ -731,7 +731,7 @@ class NoteBox extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: DefaultTextStyle.merge(
-                  style: TextStyle(fontFamily: flowBodyFont, fontSize: 13.5, color: fg, height: 1.45), child: child),
+                  style: GoogleFonts.quicksand(fontSize: 13.5, color: fg, height: 1.45), child: child),
             ),
           ],
         ),
@@ -794,7 +794,7 @@ class ChangePair extends StatelessWidget {
                   color: oldColor,
                   fontWeight: FontWeight.w600,
                   fontSize: 13.5)),
-          Icon(LucideIcons.arrowRight, size: 15, color: light ? Colors.white : p.ink2),
+          Icon(AppIcons.arrowRight, size: 15, color: light ? Colors.white : p.ink2),
         ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
@@ -947,7 +947,7 @@ class KvList extends StatelessWidget {
           TableRow(children: [
             Padding(
               padding: const EdgeInsets.only(right: 14, bottom: 7),
-              child: Text(k, style: TextStyle(fontFamily: flowBodyFont, fontSize: 14, color: p.ink2)),
+              child: Text(k, style: GoogleFonts.quicksand(fontSize: 14, color: p.ink2)),
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
@@ -975,8 +975,7 @@ class CodeBox extends StatelessWidget {
       decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(12)),
       child: SelectableText(code,
           maxLines: mono ? 3 : null,
-          style: TextStyle(
-            fontFamily: mono ? 'monospace' : flowBodyFont,
+          style: (mono ? const TextStyle(fontFamily: 'monospace') : GoogleFonts.quicksand()).copyWith(
             fontSize: mono ? 12 : 14,
             height: 1.5,
             color: strike ? p.ink3 : p.ink,
@@ -1053,7 +1052,7 @@ class ToneButton extends StatelessWidget {
       disabledForegroundColor: p.ink3,
       minimumSize: Size(expand ? double.infinity : 48, small ? 38 : 50),
       padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20),
-      textStyle: TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w700, fontSize: small ? 13.5 : 15),
+      textStyle: GoogleFonts.quicksand(fontWeight: FontWeight.w700, fontSize: small ? 13.5 : 15),
     );
     final b = icon == null
         ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
@@ -1093,7 +1092,7 @@ class Muted extends StatelessWidget {
   Widget build(BuildContext context) => Text(text,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      style: TextStyle(fontFamily: flowBodyFont, fontSize: size, color: color ?? context.flow.ink2, height: 1.4));
+      style: GoogleFonts.quicksand(fontSize: size, color: color ?? context.flow.ink2, height: 1.4));
 }
 
 /// Ô thống kê nhỏ (số lớn + nhãn).
@@ -1192,8 +1191,7 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
   static const _step = 55;
   static const _len = 420;
   late final int _delay = widget.index.clamp(0, 7) * _step;
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: Duration(milliseconds: _len + _delay));
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: _len + _delay));
   late final Animation<double> _t =
       CurvedAnimation(parent: _c, curve: Interval(_delay / (_len + _delay), 1, curve: Curves.easeOutCubic));
 
@@ -1251,7 +1249,7 @@ class ErrorView extends StatelessWidget {
   final Object error;
   @override
   Widget build(BuildContext context) => EmptyState(
-        icon: LucideIcons.circleAlert,
+        icon: AppIcons.circleAlert,
         sticker: Sticker.retryError,
         tone: Tone.alert,
         title: 'Không mở được dữ liệu',

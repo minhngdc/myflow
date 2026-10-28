@@ -24,7 +24,6 @@ dependencies:
   table_calendar: ^3.3.0
   flutter_local_notifications: ^18.0.1
   home_widget: ^0.10.0
-  lucide_icons_flutter: ^4.0.0
   # Chia sẻ thẻ tuần, mã lịch và bản sao lưu ra app khác.
   share_plus: ^13.3.1
   path_provider: ^2.1.6
@@ -32,6 +31,8 @@ dependencies:
   dynamic_color: ^1.8.1
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
+  font_awesome_flutter: ^11.0.0
+  google_fonts: ^8.0.0
 
 dev_dependencies:
   flutter_test:
@@ -42,6 +43,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    # Quicksand (google_fonts) nhúng sẵn để chạy offline; google_fonts tự tìm theo tên Quicksand-<độ đậm>.ttf.
+    - assets/google_fonts/
     - assets/images/logo.png
     - assets/images/logo_mark.png
     - assets/images/logo_word.png
@@ -66,21 +69,3 @@ flutter:
     - docs/dataset/label/anh_moi_ghi_de_hoac_them/
     - docs/dataset/label/anh_dot2_giu_lai_doi_ten/
     - docs/dataset/label/anh_dot3_them_moi/
-  # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
-  fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope-500.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope-600.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope-700.ttf
-          weight: 700
-        - asset: assets/fonts/Manrope-800.ttf
-          weight: 800
-    - family: NunitoSans
-      fonts:
-        - asset: assets/fonts/NunitoSans-400.ttf
-          weight: 400
-        - asset: assets/fonts/NunitoSans-600.ttf
-          weight: 600

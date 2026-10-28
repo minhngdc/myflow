@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../widgets/mascot.dart';
 import '../widgets/scene_view.dart';
 import '../widgets/ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Onboarding (màn 1): giới thiệu một câu; nói rõ từng quyền xin để làm gì và hỏi có đọc giờ bận từ lịch điện thoại
 /// không; rồi chọn bạn đồng hành (nhân vật, Nền nhà, đã chọn sẵn mặc định). Không hỏi "Bạn là ai", không có hồ sơ.
@@ -141,7 +142,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               if (_page < _pages - 1) ...[
                 ToneButton(
                     label: 'Tiếp',
-                    icon: LucideIcons.arrowRight,
+                    icon: AppIcons.arrowRight,
                     iconEnd: true,
                     expand: true,
                     onPressed: () => setState(() {
@@ -156,14 +157,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         _forward = false;
                         _page--;
                       }),
-                      icon: const Icon(LucideIcons.arrowLeft, size: 18),
+                      icon: const Icon(AppIcons.arrowLeft, size: 18),
                       label: const Text('Quay lại'),
                     ),
                   ),
               ] else ...[
                 ToneButton(
                   label: widget.replay ? 'Xong' : 'Chọn ảnh lịch đầu tiên',
-                  icon: widget.replay ? LucideIcons.check : LucideIcons.imagePlus,
+                  icon: widget.replay ? AppIcons.check : AppIcons.imagePlus,
                   expand: true,
                   onPressed: () => _finish(capture: true),
                 ),
@@ -173,7 +174,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       _forward = false;
                       _page--;
                     }),
-                    icon: const Icon(LucideIcons.arrowLeft, size: 18),
+                    icon: const Icon(AppIcons.arrowLeft, size: 18),
                     label: const Text('Quay lại'),
                   ),
                   const Spacer(),
@@ -208,7 +209,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             MascotScope.of(context)
                 ? 'Mình là bạn đồng hành của bạn. Chụp, nói hoặc gõ, MyFlow xếp vào lịch. Lịch cá nhân nằm ngay trên máy của bạn.'
                 : 'Bạn chụp hoặc chia sẻ, MyFlow xếp vào lịch. Mọi thứ xử lý ngay trên máy của bạn.',
-            style: TextStyle(fontFamily: flowBodyFont, fontSize: 15, height: 1.45, color: p.ink2),
+            style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2),
           ),
         ]),
       ),
@@ -237,7 +238,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Text(
             'Nhân vật này diễn lại tuần của bạn: tuần căng thì “chiến”, sắp đi chơi thì mơ về chuyến đi. '
             'Không cần nuôi, không có gì để mất.',
-            style: TextStyle(fontFamily: flowBodyFont, fontSize: 15, height: 1.45, color: p.ink2),
+            style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2),
           ),
         ]),
       ),
@@ -263,32 +264,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           trailing: trailing,
         );
     Widget allow(bool granted, VoidCallback onTap) => granted
-        ? const ToneChip('Đã cho phép', icon: LucideIcons.check, tone: Tone.group)
+        ? const ToneChip('Đã cho phép', icon: AppIcons.check, tone: Tone.group)
         : TextButton(onPressed: onTap, child: const Text('Cho phép'));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         decoration: BoxDecoration(color: p.soft(Tone.group), borderRadius: BorderRadius.circular(26)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(LucideIcons.shieldCheck, size: 30, color: p.strong(Tone.group)),
+          Icon(AppIcons.shieldCheck, size: 30, color: p.strong(Tone.group)),
           const SizedBox(height: 10),
           Text('Ba quyền, nói rõ từng cái', style: context.text.headlineSmall),
           const SizedBox(height: 6),
           Text('Không cần tài khoản, không cần mạng. Ảnh và lịch không rời máy.',
-              style: TextStyle(fontFamily: flowBodyFont, fontSize: 15, height: 1.45, color: p.ink2)),
+              style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2)),
         ]),
       ),
       const SizedBox(height: 16),
       ListGroup(inset: 64, children: [
-        perm(LucideIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm và khi đổi phòng',
+        perm(AppIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm và khi đổi phòng',
             allow(_notif, _askNotif)),
-        perm(LucideIcons.calendarDays, 'Lịch điện thoại',
+        perm(AppIcons.calendarDays, 'Lịch điện thoại',
             'Chỉ đọc giờ bắt đầu và kết thúc, không đọc tiêu đề. Ghi buổi hẹn đã chốt', allow(_cal, _askCal)),
-        perm(LucideIcons.camera, 'Camera', 'Chỉ hỏi khi bạn chụp ảnh hoặc quét mã QR', const ToneChip('Hỏi khi cần')),
+        perm(AppIcons.camera, 'Camera', 'Chỉ hỏi khi bạn chụp ảnh hoặc quét mã QR', const ToneChip('Hỏi khi cần')),
       ]),
       const SizedBox(height: 12),
       const NoteBox(
-        icon: LucideIcons.image,
+        icon: AppIcons.image,
         child: Text('Ảnh đến qua Chia sẻ hoặc Photo Picker, nên app không cần quyền đọc toàn bộ thư viện ảnh.'),
       ),
       const SizedBox(height: 18),

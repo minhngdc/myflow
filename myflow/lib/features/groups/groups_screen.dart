@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/kit.dart';
@@ -14,6 +14,7 @@ import '../../domain/models.dart';
 import '../../state/providers.dart';
 import '../calendar/event_detail_screen.dart';
 import '../widgets/mascot.dart';
+import '../today/today_screen.dart' show PageSection;
 import '../widgets/ui.dart';
 import 'ask_answer_screen.dart';
 import 'ask_create_screen.dart';
@@ -31,9 +32,9 @@ const Map<String, String> teamKindLabels = {
 const Map<String, String> teamKindShort = {'group': 'Bạn bè', 'family': 'Gia đình', 'work': 'Chỗ làm'};
 
 IconData teamIcon(String kind) => switch (kind) {
-      'family' => LucideIcons.house,
-      'work' => LucideIcons.coffee,
-      _ => LucideIcons.usersRound,
+      'family' => AppIcons.house,
+      'work' => AppIcons.coffee,
+      _ => AppIcons.usersRound,
     };
 
 Tone teamTone(String kind) => switch (kind) {
@@ -62,11 +63,11 @@ class GroupsScreen extends ConsumerWidget {
         Widget action(IconData icon, Tone tone, String label, VoidCallback onTap) => Expanded(
               child: FlowCard(
                 margin: EdgeInsets.zero,
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
                 onTap: onTap,
                 child: Column(children: [
-                  LeadIcon(icon, tone: tone, size: 40),
-                  const SizedBox(height: 8),
+                  LeadIcon(icon, tone: tone, size: 36),
+                  const SizedBox(height: 6),
                   Text(label,
                       textAlign: TextAlign.center,
                       maxLines: 2,
@@ -77,19 +78,17 @@ class GroupsScreen extends ConsumerWidget {
         return FlowList(top: 0, children: [
           FadeSlideIn(
             child: FlowCard(
-              padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Hẹn nhau dễ hơn', style: context.text.titleLarge),
+                    Text('Hẹn nhau dễ hơn',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: p.ink)),
                     const SizedBox(height: 4),
-                    const Muted(
-                        'Tìm giờ cả nhóm đều rảnh. Mỗi người chỉ chia sẻ ô bận/rảnh đã đồng ý, '
-                        'không lộ tên hay ghi chú của lịch.',
-                        size: 13),
+                    const Muted('Tìm giờ cả nhóm đều rảnh, không lộ chi tiết lịch.', size: 14),
                   ]),
                 ),
-                if (MascotScope.of(context)) const KitSticker(Sticker.groupConnected, size: 92),
+                if (MascotScope.of(context)) const KitSticker(Sticker.groupConnected, size: 76),
               ]),
             ),
           ),
@@ -98,7 +97,7 @@ class GroupsScreen extends ConsumerWidget {
             FlowCard(
               tone: Tone.alert,
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                LeadIcon(LucideIcons.calendarSync, tone: Tone.alert, background: p.surface, size: 36),
+                LeadIcon(AppIcons.calendarSync, tone: Tone.alert, background: p.surface, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -110,7 +109,7 @@ class GroupsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     ToneButton(
                       label: 'Xem lịch',
-                      icon: LucideIcons.calendarSearch,
+                      icon: AppIcons.calendarSearch,
                       tone: Tone.alert,
                       small: true,
                       onPressed: () => pushScreen(context, EventDetailScreen(eventId: c.a.event.id, focus: c.a.start)),
@@ -121,25 +120,46 @@ class GroupsScreen extends ConsumerWidget {
             ),
 
           if (data.inboxInvites.isNotEmpty) ...[
-            SectionHeader('Đang chờ bạn', count: data.inboxInvites.length, first: true),
+            PageSection('Đang chờ bạn', count: data.inboxInvites.length, first: true),
             for (final code in data.inboxInvites) _InviteCard(code: code, from: data.settings['inbox_from']),
           ],
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           FadeSlideIn(
             index: 1,
             child: Row(children: [
-              action(
-                  LucideIcons.calendarPlus, Tone.group, 'Hỏi giờ', () => pushScreen(context, const AskCreateScreen())),
+              action(AppIcons.calendarPlus, Tone.group, 'Hỏi giờ', () => pushScreen(context, const AskCreateScreen())),
               const SizedBox(width: 8),
-              action(LucideIcons.layoutGrid, Tone.klass, 'Giờ rảnh', () => pushScreen(context, const MyCodeScreen())),
+              action(AppIcons.layoutGrid, Tone.klass, 'Giờ rảnh', () => pushScreen(context, const MyCodeScreen())),
               const SizedBox(width: 8),
-              action(LucideIcons.scanLine, Tone.suggest, 'Quét mã', () => scanAndHandle(context, ref)),
+              action(AppIcons.scanLine, Tone.suggest, 'Quét mã', () => scanAndHandle(context, ref)),
             ]),
           ),
+          PageSection('Nhóm đã tạo',
+              count: data.teams.isEmpty ? null : data.teams.length,
+              action: 'Tạo nhóm',
+              onAction: () => createTeamDialog(context, ref)),
+          if (data.teams.isEmpty)
+            EmptyState(
+              icon: AppIcons.usersRound,
+              sticker: Sticker.groupConnected,
+              tone: Tone.group,
+              title: 'Chưa có nhóm',
+              message: 'Tạo nhóm rồi gửi lời hỏi qua Zalo, hoặc quét mã nhóm của bạn. Không ai phải gửi lịch cho ai.',
+              actions: [
+                ToneButton(label: 'Tạo nhóm', icon: AppIcons.userPlus, onPressed: () => createTeamDialog(context, ref)),
+                OutlinedButton.icon(
+                    onPressed: () => scanAndHandle(context, ref),
+                    icon: const Icon(AppIcons.scanLine, size: 18),
+                    label: const Text('Tạo nhóm từ QR')),
+              ],
+            )
+          else
+            for (var i = 0; i < data.teams.length; i++)
+              FadeSlideIn(index: i + 2, child: _TeamCard(team: data.teams[i], data: data)),
           FadeSlideIn(
             index: 2,
             child: FlowCard(
-              margin: const EdgeInsets.only(top: 14),
+              margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
               onTap: () => pushScreen(context, const OnlineGroupsScreen()),
               child: Row(children: [
@@ -147,48 +167,13 @@ class GroupsScreen extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Nhóm online', style: TextStyle(fontWeight: FontWeight.w800, color: p.ink)),
+                    Text('Nhóm online', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink)),
                     const Muted('Tạo nhóm có mã mời, tham gia bằng mã · cần tài khoản', size: 12.5),
                   ]),
                 ),
-                Icon(LucideIcons.chevronRight, size: 18, color: p.ink3),
+                Icon(AppIcons.chevronRight, size: 18, color: p.ink3),
               ]),
             ),
-          ),
-          SectionHeader('Nhóm trên máy',
-              count: data.teams.isEmpty ? null : data.teams.length,
-              action: 'Tạo nhóm',
-              onAction: () => createTeamDialog(context, ref)),
-          if (data.teams.isEmpty)
-            EmptyState(
-              icon: LucideIcons.usersRound,
-              sticker: Sticker.groupConnected,
-              tone: Tone.group,
-              title: 'Chưa có nhóm',
-              message: 'Tạo nhóm rồi gửi lời hỏi qua Zalo, hoặc quét mã nhóm của bạn. Không ai phải gửi lịch cho ai.',
-              actions: [
-                ToneButton(
-                    label: 'Tạo nhóm', icon: LucideIcons.userPlus, onPressed: () => createTeamDialog(context, ref)),
-                OutlinedButton.icon(
-                    onPressed: () => scanAndHandle(context, ref),
-                    icon: const Icon(LucideIcons.scanLine, size: 18),
-                    label: const Text('Tạo nhóm từ QR')),
-              ],
-            )
-          else
-            for (var i = 0; i < data.teams.length; i++)
-              FadeSlideIn(index: i + 2, child: _TeamCard(team: data.teams[i], data: data)),
-          const SizedBox(height: 8),
-          const NoteBox(
-            icon: LucideIcons.eyeOff,
-            child: Text('Máy mỗi người tự trả lời “được” hay “không”. Không ai thấy lịch của ai; '
-                'chỉ những mã bạn chủ động gửi mới rời máy.'),
-          ),
-          const SizedBox(height: 8),
-          const NoteBox(
-            icon: LucideIcons.refreshCwOff,
-            child: Text('Bản này đồng bộ bằng mã và QR, không phải thời gian thực. Mỗi nhóm ghi ngày của bản giờ '
-                'rảnh mới nhất; ai chưa gửi bản mới thì không được tính là rảnh.'),
           ),
         ]);
       },
@@ -239,15 +224,15 @@ class _TeamCard extends StatelessWidget {
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           if (meet != null)
-            ToneChip('Hẹn ${whenInline(meet.start, now)}', icon: LucideIcons.calendarCheck, tone: Tone.group),
+            ToneChip('Hẹn ${whenInline(meet.start, now)}', icon: AppIcons.calendarCheck, tone: Tone.group),
           if (openAsks > 0)
-            ToneChip('$openAsks lời hỏi đang mở', icon: LucideIcons.messageCircleQuestion, tone: Tone.deadline),
+            ToneChip('$openAsks lời hỏi đang mở', icon: AppIcons.messageCircleQuestion, tone: Tone.deadline),
           // Người chưa chia sẻ là "chưa biết", không bao giờ tính là rảnh (mục 8.2).
           if (team.members.isNotEmpty)
             ToneChip('$withCode/${team.members.length} đã chia sẻ giờ rảnh',
-                icon: LucideIcons.layoutGrid, tone: withCode == team.members.length ? Tone.group : Tone.neutral),
-          if (team.members.isEmpty) const ToneChip('Chưa có thành viên', icon: LucideIcons.userPlus),
-          if (latest != null) ToneChip('Cập nhật lần cuối: tuần ${dm(latest)}', icon: LucideIcons.history),
+                icon: AppIcons.layoutGrid, tone: withCode == team.members.length ? Tone.group : Tone.neutral),
+          if (team.members.isEmpty) const ToneChip('Chưa có thành viên', icon: AppIcons.userPlus),
+          if (latest != null) ToneChip('Cập nhật lần cuối: tuần ${dm(latest)}', icon: AppIcons.history),
         ]),
       ]),
     );
@@ -433,7 +418,7 @@ Future<void> handleScannedCode(BuildContext context, WidgetRef ref, String code)
     final again = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(LucideIcons.calendarSync),
+        icon: const Icon(AppIcons.calendarSync),
         title: Text('${resched.name} xin dời buổi'),
         content: Text('“${resched.title}” ${weekdayName(resched.start)} ${dm(resched.start)}, ${hm(resched.start)}.\n'
             'Mã không kèm lý do. Hỏi lại giờ khác cho cả nhóm?'),

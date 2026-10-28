@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Biểu cảm của avatar đồng hành ở các màn phụ (V15 mục 7): mỗi biểu cảm gắn với một trigger có thật,
 /// không "ốm", không đói, không bị phạt. Khung cảnh tuần đầy đủ nằm ở [N8Scene].
@@ -178,7 +179,7 @@ class _KitStickerState extends State<KitSticker> with SingleTickerProviderStateM
   }
 }
 
-/// Icon minh hoạ PNG (lịch, việc, giọng nói, OCR…). Chỉ dùng ở chỗ minh hoạ; icon thao tác vẫn là Lucide.
+/// Icon minh hoạ PNG (lịch, việc, giọng nói, OCR…). Chỉ dùng ở chỗ minh hoạ; icon thao tác là Font Awesome.
 /// Ảnh gốc 240×216 tách từ catalog còn dính mép chữ nhãn ở đáy: chỉ hiện phần ô màu phía trên và bo góc lại.
 class KitIcon extends StatelessWidget {
   const KitIcon(this.name, {super.key, this.size = 32});
@@ -286,7 +287,7 @@ class CompanionSays extends StatelessWidget {
           Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.ink, height: 1.3)),
           if (sub != null) ...[
             const SizedBox(height: 2),
-            Text(sub!, style: TextStyle(fontFamily: flowBodyFont, fontSize: 13, color: p.ink2, height: 1.4)),
+            Text(sub!, style: GoogleFonts.quicksand(fontSize: 13, color: p.ink2, height: 1.4)),
           ],
         ]),
       ),

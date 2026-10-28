@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -23,11 +23,11 @@ Color kindColor(EventKind k) => switch (k) {
     };
 
 IconData kindIcon(EventKind k) => switch (k) {
-      EventKind.klass => LucideIcons.graduationCap,
-      EventKind.shift => LucideIcons.coffee,
-      EventKind.exam => LucideIcons.squarePen,
-      EventKind.meeting => LucideIcons.usersRound,
-      EventKind.event => LucideIcons.calendarHeart,
-      EventKind.deadline => LucideIcons.hourglass,
-      EventKind.trip => LucideIcons.luggage,
+      EventKind.klass => AppIcons.graduationCap,
+      EventKind.shift => AppIcons.coffee,
+      EventKind.exam => AppIcons.squarePen,
+      EventKind.meeting => AppIcons.usersRound,
+      EventKind.event => AppIcons.calendarHeart,
+      EventKind.deadline => AppIcons.hourglass,
+      EventKind.trip => AppIcons.luggage,
     };

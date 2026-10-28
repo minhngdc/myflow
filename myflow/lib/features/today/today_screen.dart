@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/kit.dart';
 import '../../core/theme.dart';
@@ -26,6 +26,7 @@ import '../widgets/mascot.dart';
 import '../widgets/occurrence_tile.dart';
 import '../widgets/ui.dart';
 import 'scene_card.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Hôm nay (V15 mục 2): lời chào → khung cảnh tuần N8 → lối tạo nhanh → điều cần xem (chờ duyệt, trùng giờ, sát giờ,
 /// lời hỏi nhóm) → sắp tới → việc quan trọng → tối đa 2 đếm ngược → thay đổi mới. Không nhồi thống kê, streak hay
@@ -103,7 +104,7 @@ class _TodayBody extends ConsumerWidget {
     final alerts = <Widget>[
       if (data.pending.isNotEmpty)
         _AlertRow(
-          icon: LucideIcons.inbox,
+          icon: AppIcons.inbox,
           tone: Tone.klass,
           title: '${data.pending.length} mục đọc từ ảnh đang chờ duyệt',
           sub: 'Không mục nào tự vào lịch khi chưa chắc chắn.',
@@ -112,7 +113,7 @@ class _TodayBody extends ConsumerWidget {
         ),
       for (final c in overlaps.take(2))
         _AlertRow(
-          icon: LucideIcons.triangleAlert,
+          icon: AppIcons.triangleAlert,
           tone: Tone.alert,
           title: '${c.a.event.title} trùng ${c.b.event.title}',
           sub: '${dayLabel(c.a.start, now)}: ${hm(c.a.start)}–${hm(c.a.end)} và ${hm(c.b.start)}–${hm(c.b.end)}. '
@@ -121,7 +122,7 @@ class _TodayBody extends ConsumerWidget {
         ),
       for (final c in meetingClashes.take(1))
         _AlertRow(
-          icon: LucideIcons.calendarSync,
+          icon: AppIcons.calendarSync,
           tone: Tone.alert,
           title: 'Buổi hẹn nhóm ${c.a.event.title} trùng ${c.b.event.title}',
           sub: '${whenLabel(c.a.start, now)}. Báo lại với nhóm qua kênh quen thuộc; app không tự huỷ hẹn.',
@@ -129,7 +130,7 @@ class _TodayBody extends ConsumerWidget {
         ),
       for (final g in gaps.take(1))
         _AlertRow(
-          icon: LucideIcons.timer,
+          icon: AppIcons.timer,
           tone: Tone.deadline,
           title: 'Hai buổi cách nhau ${g.minutes} phút',
           sub: '${g.a.event.title} xong ${hm(g.a.end)}, ${g.b.event.title} bắt đầu ${hm(g.b.start)}. '
@@ -139,6 +140,7 @@ class _TodayBody extends ConsumerWidget {
       for (final code in data.inboxInvites.take(1)) _InviteRow(code: code, from: data.settings['inbox_from']),
     ];
 
+    final shownAlerts = alerts.take(3).toList();
     final dueToday = tasks.where((o) => o.dated && (sameDay(o.due, now) || o.due.isBefore(now))).length;
     final showScene = data.sceneOn && MascotScope.of(context);
     var k = 0;
@@ -153,8 +155,10 @@ class _TodayBody extends ConsumerWidget {
           index: k++,
           child: _Greeting(data: data, summary: todaySummary(upcomingToday.length, dueToday)),
         ),
-        if (showScene) FadeSlideIn(index: k++, child: SceneCard(data: data, celebrating: celebrating)),
-        const SizedBox(height: 12),
+        if (showScene) ...[
+          FadeSlideIn(index: k++, child: SceneCard(data: data, celebrating: celebrating)),
+          const SizedBox(height: 12),
+        ],
         FadeSlideIn(
           index: k++,
           child: Row(children: [
@@ -173,9 +177,9 @@ class _TodayBody extends ConsumerWidget {
             _QuickTile(icon: 'ocr', label: 'Ảnh', onTap: () => showCaptureSheet(context, ref)),
           ]),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 20),
 
-        if (alerts.isNotEmpty)
+        if (shownAlerts.isNotEmpty)
           FadeSlideIn(
             index: k++,
             child: FlowCard(
@@ -183,19 +187,19 @@ class _TodayBody extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(12, 0, 12, 2),
-                  child: Eyebrow('Cần xem', icon: LucideIcons.bellDot, tone: Tone.alert),
+                  child: Eyebrow('Cần xem', icon: AppIcons.bellDot, tone: Tone.alert),
                 ),
-                ...alerts,
+                ...shownAlerts,
               ]),
             ),
           ),
 
         // ---- Sắp tới ----
-        SectionHeader(upcomingToday.isEmpty ? 'Sắp tới' : 'Còn lại hôm nay',
+        PageSection(upcomingToday.isEmpty ? 'Sắp tới' : 'Còn lại hôm nay',
             count: upcomingToday.isEmpty ? null : upcomingToday.length,
             action: 'Xem lịch',
             onAction: () => ref.read(homeTabProvider.notifier).go(Tabs.calendar),
-            first: alerts.isEmpty),
+            first: shownAlerts.isEmpty),
         if (upcomingToday.isNotEmpty)
           ListGroup(inset: 72, children: [
             for (final o in upcomingToday.take(4))
@@ -224,7 +228,7 @@ class _TodayBody extends ConsumerWidget {
           ),
 
         // ---- Việc cần nhớ (tối đa 2) ----
-        SectionHeader('Việc cần nhớ',
+        PageSection('Việc cần nhớ',
             count: tasks.isEmpty ? null : tasks.length,
             action: overdue > 0 ? '$overdue quá hạn' : 'Tất cả',
             onAction: () => ref.read(homeTabProvider.notifier).go(Tabs.tasks)),
@@ -247,7 +251,7 @@ class _TodayBody extends ConsumerWidget {
 
         // ---- Đếm ngược (tối đa 2) ----
         if (countdowns.isNotEmpty) ...[
-          SectionHeader('Đếm ngược', action: 'Túi sự kiện', onAction: () => pushScreen(context, const PocketScreen())),
+          PageSection('Đếm ngược', action: 'Túi sự kiện', onAction: () => pushScreen(context, const PocketScreen())),
           SizedBox(
             height: 150,
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -265,11 +269,11 @@ class _TodayBody extends ConsumerWidget {
 
         // ---- Thay đổi mới (D1) ----
         if (changed.isNotEmpty || cancels.isNotEmpty) ...[
-          const SectionHeader('Thay đổi mới'),
+          const PageSection('Thay đổi mới'),
           ListGroup(inset: 64, children: [
             for (final o in changed.take(3))
               ListRow(
-                lead: LeadIcon(o.extra ? LucideIcons.circlePlus : LucideIcons.mapPin, tone: Tone.suggest),
+                lead: LeadIcon(o.extra ? AppIcons.circlePlus : AppIcons.mapPin, tone: Tone.suggest),
                 title: o.extra
                     ? '${o.event.title}: buổi bù ${dayLabel(o.start, now).toLowerCase()}'
                     : (o.location != o.event.location
@@ -281,7 +285,7 @@ class _TodayBody extends ConsumerWidget {
               ),
             for (final x in cancels.take(2))
               ListRow(
-                lead: const LeadIcon(LucideIcons.calendarX, tone: Tone.suggest),
+                lead: const LeadIcon(AppIcons.calendarX, tone: Tone.suggest),
                 title: '${data.event(x.eventId)?.title ?? 'Buổi'} nghỉ ${dayLabel(x.originalDate, now).toLowerCase()}',
                 subtitle: 'Theo thông báo · đã bỏ buổi này',
                 chevron: true,
@@ -290,28 +294,28 @@ class _TodayBody extends ConsumerWidget {
           ]),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         FlowCard(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
           onTap: () => ref.read(homeTabProvider.notifier).go(Tabs.groups),
           child: Row(children: [
-            const KitIcon('groups', size: 40),
+            const KitIcon('groups', size: 32),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Tìm giờ rảnh chung với nhóm',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: context.flow.ink)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.flow.ink)),
                 const Muted('Mỗi người chỉ chia sẻ giờ bận/rảnh đã đồng ý', size: 12.5),
               ]),
             ),
-            Icon(LucideIcons.arrowRight, size: 18, color: context.flow.ink3),
+            Icon(AppIcons.arrowRight, size: 18, color: context.flow.ink3),
           ]),
         ),
         if (data.events.isEmpty && data.tasks.isEmpty)
           Center(
             child: TextButton.icon(
               onPressed: () => _enableDeviceCalendar(context, ref),
-              icon: const Icon(LucideIcons.smartphone, size: 18),
+              icon: const Icon(AppIcons.smartphone, size: 18),
               label: const Text('Đọc giờ bận từ lịch điện thoại'),
             ),
           ),
@@ -338,25 +342,34 @@ class _Greeting extends StatelessWidget {
     final now = DateTime.now();
     final name = data.myName == 'Mình' ? '' : ', ${data.myName}';
     final h = now.hour;
+    final night = h >= 18 || h < 5;
     final hello = h < 5
         ? 'Khuya rồi'
         : (h < 11 ? 'Chào buổi sáng' : (h < 14 ? 'Chào buổi trưa' : (h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối')));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 0, 14),
+      padding: const EdgeInsets.fromLTRB(4, 2, 0, 16),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${weekdayName(now)}, ${dmy(now)}'.toUpperCase(),
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.9, color: p.ink2)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: p.ink3)),
             const SizedBox(height: 4),
             Text('$hello$name.',
-                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: p.ink)),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: p.ink)),
             const SizedBox(height: 2),
-            Text(summary,
-                style: TextStyle(fontFamily: flowBodyFont, fontSize: 14.5, fontWeight: FontWeight.w600, color: p.ink2)),
+            Text(summary, style: GoogleFonts.quicksand(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink2)),
           ]),
         ),
-        KitIcon(h >= 18 || h < 5 ? 'night' : 'day', size: 52),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: (night ? Brand.blue : Brand.yellow).withValues(alpha: 0.22),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(night ? AppIcons.cloudMoon : AppIcons.cloudSun,
+              size: 24, color: night ? Brand.blueDeep : const Color(0xFFF2A900)),
+        ),
       ]),
     );
   }
@@ -374,10 +387,10 @@ class _QuickTile extends StatelessWidget {
     final p = context.flow;
     return Expanded(
       child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: p.cardShadow),
+        decoration: const BoxDecoration(),
         child: Material(
           color: p.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: p.cardBorder),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: p.cardBorder),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () {
@@ -385,11 +398,11 @@ class _QuickTile extends StatelessWidget {
               onTap();
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(children: [
-                KitIcon(icon, size: 36),
-                const SizedBox(height: 4),
-                Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.ink)),
+                KitIcon(icon, size: 28),
+                const SizedBox(height: 3),
+                Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
               ]),
             ),
           ),
@@ -435,7 +448,7 @@ class _AlertRow extends StatelessWidget {
             )
           else
             Padding(
-                padding: const EdgeInsets.only(top: 6), child: Icon(LucideIcons.chevronRight, size: 18, color: p.ink3)),
+                padding: const EdgeInsets.only(top: 6), child: Icon(AppIcons.chevronRight, size: 18, color: p.ink3)),
         ]),
       ),
     );
@@ -453,7 +466,7 @@ class _InviteRow extends StatelessWidget {
     if (invite == null) return const SizedBox.shrink();
     final who = (from == null || from!.isEmpty) ? 'Bạn cùng nhóm' : from!;
     return _AlertRow(
-      icon: LucideIcons.calendarPlus,
+      icon: AppIcons.calendarPlus,
       tone: Tone.group,
       title: '$who hỏi giờ: ${invite.title}',
       sub: '${invite.slots.length} khung giờ · trả lời được/không, lịch của bạn không rời máy',
@@ -481,4 +494,48 @@ Future<void> _enableDeviceCalendar(BuildContext context, WidgetRef ref) async {
       content: Text(ids.isEmpty
           ? 'Điện thoại chưa có lịch nào để đọc.'
           : 'Đang đọc giờ bận từ ${ids.length} lịch trên điện thoại')));
+}
+
+/// Tiêu đề mục dùng chung cho Hôm nay và Nhóm: đủ lớn để chia nhóm rõ, nhãn hành động nhỏ hơn và nhạt hơn.
+class PageSection extends StatelessWidget {
+  const PageSection(this.text, {super.key, this.action, this.onAction, this.first = false, this.count});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  final bool first;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4, first ? 4 : 26, 2, 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Flexible(
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.ink, letterSpacing: -0.3)),
+            ),
+            if (count != null) ...[
+              const SizedBox(width: 8),
+              Text('$count', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink3)),
+            ],
+          ]),
+        ),
+        if (action != null)
+          InkWell(
+            onTap: onAction,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Text(action!,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.strong(Tone.klass))),
+            ),
+          ),
+      ]),
+    );
+  }
 }

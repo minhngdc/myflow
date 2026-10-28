@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/kit.dart';
@@ -31,9 +31,9 @@ Future<EditScope?> askScope(BuildContext context, {required String verb, require
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text('$verb sự kiện lặp', style: ctx.text.titleLarge),
         ),
-        option(EditScope.one, LucideIcons.calendarDays, 'Chỉ lần này', '${weekdayName(occStart)}, ${dmy(occStart)}'),
-        option(EditScope.future, LucideIcons.calendarArrowDown, 'Lần này và về sau', 'Các lần trước giữ nguyên'),
-        option(EditScope.all, LucideIcons.calendarRange, 'Cả chuỗi', 'Mọi lần, kể cả đã qua'),
+        option(EditScope.one, AppIcons.calendarDays, 'Chỉ lần này', '${weekdayName(occStart)}, ${dmy(occStart)}'),
+        option(EditScope.future, AppIcons.calendarArrowDown, 'Lần này và về sau', 'Các lần trước giữ nguyên'),
+        option(EditScope.all, AppIcons.calendarRange, 'Cả chuỗi', 'Mọi lần, kể cả đã qua'),
         const SizedBox(height: 12),
       ]),
     ),

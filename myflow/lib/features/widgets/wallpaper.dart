@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -287,27 +287,18 @@ class _MeshPainter extends CustomPainter {
   bool shouldRepaint(_MeshPainter old) => !listEquals(old.c, c);
 }
 
-/// Đặt hình nền phía sau một màn (mọi route toàn màn hình đi qua đây, xem [WallpaperPageTransitions]).
+/// Nền trơn phía sau một màn (mọi route toàn màn hình đi qua đây, xem [WallpaperPageTransitions]): xanh dương nhạt
+/// gần trắng ở chế độ sáng, màu giấy tối ở chế độ tối.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
+  static const lightBg = Color(0xFFF2F7FF);
+
   @override
   Widget build(BuildContext context) {
-    final s = WallpaperScope.maybeOf(context);
-    final value = s?.value ?? wallpaperPresets[1].value;
-    return Stack(fit: StackFit.expand, children: [
-      Positioned.fill(
-        child: RepaintBoundary(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 420),
-            switchInCurve: Curves.easeOutCubic,
-            child: WallpaperLayer(key: ValueKey('$value|${s?.dim}'), value: value, dim: s?.dim ?? 'medium'),
-          ),
-        ),
-      ),
-      child,
-    ]);
+    final p = context.flow;
+    return ColoredBox(color: p.isDark ? p.paper : lightBg, child: child);
   }
 }
 
@@ -384,7 +375,7 @@ class BackgroundGrid extends StatelessWidget {
                         width: 22,
                         height: 22,
                         decoration: BoxDecoration(color: p.base(Tone.klass), shape: BoxShape.circle),
-                        child: Icon(LucideIcons.check, size: 14, color: p.onAccent),
+                        child: Icon(AppIcons.check, size: 14, color: p.onAccent),
                       ),
                     ),
                 ]),
@@ -450,7 +441,7 @@ class BackgroundGrid extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(color: p.soft(Tone.klass), shape: BoxShape.circle),
-                      child: Icon(LucideIcons.imageUp, size: 20, color: p.strong(Tone.klass)),
+                      child: Icon(AppIcons.imageUp, size: 20, color: p.strong(Tone.klass)),
                     ),
                     const SizedBox(height: 8),
                     Text('Ảnh của bạn', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
