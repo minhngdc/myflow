@@ -135,20 +135,17 @@ void main() {
     await repo.setSetting('sync_user', '42');
     await repo.setSetting('sync_on', '1');
     await repo.setSetting('sync_asked', '1');
-    final api = ApiClient(
-        baseUrl: 'http://test',
-        client: MockClient((req) async => FakeServer.res({
-              'access_token': 'new-account-token',
-              'expires_in': 900,
-              'user': {
-                'id': 99,
-                'email': 'next@example.com',
-                'full_name': 'Next'
-              }
-            }, 200)));
     final container = ProviderContainer(overrides: [
       repoProvider.overrideWith((ref) async => repo),
-      apiClientProvider.overrideWith((ref) => api),
+      httpClientProvider.overrideWithValue(() => MockClient((req) async => FakeServer.res({
+            'access_token': 'new-account-token',
+            'expires_in': 900,
+            'user': {
+              'id': 99,
+              'email': 'next@example.com',
+              'full_name': 'Next'
+            }
+          }, 200))),
       sessionStoreProvider.overrideWithValue(MemorySessionStore()),
     ]);
     await container
@@ -159,7 +156,23 @@ void main() {
     expect(settings['sync_asked'], '0');
     expect(settings['sync_user'], '99');
     container.dispose();
-    api.close();
+  });
+
+  test('đăng ký/đăng nhập không tạo vòng phụ thuộc với apiClientProvider', () async {
+    final container = ProviderContainer(overrides: [
+      repoProvider.overrideWith((ref) async => repo),
+      httpClientProvider.overrideWithValue(() => MockClient((req) async => FakeServer.res({
+            'access_token': 'token',
+            'expires_in': 900,
+            'user': {'id': 7, 'email': 'a@example.com', 'full_name': 'A'}
+          }, 200))),
+      sessionStoreProvider.overrideWithValue(MemorySessionStore()),
+    ]);
+    // Có phần tử đang theo dõi apiClientProvider như trong app thật (nhóm, đồng bộ).
+    container.listen(apiClientProvider, (prev, next) {});
+    await container.read(authProvider.notifier).login('a@example.com', 'pw');
+    expect(container.read(authProvider).user?.id, 7);
+    container.dispose();
   });
 
   test('lần đầu: gửi lịch và mọi việc; bỏ qua lịch riêng tư', () async {
