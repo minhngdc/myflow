@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -10,6 +10,7 @@ import '../../services/device_calendar_service.dart';
 import '../../services/notification_service.dart';
 import '../../state/providers.dart';
 import '../widgets/ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 const Map<String, String> profileLabels = {
   'student': 'Sinh viên',
@@ -118,6 +119,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ),
               ]),
+<<<<<<< Updated upstream
               const SizedBox(height: 12),
               Row(children: [
                 if (_page > 0) ...[
@@ -134,6 +136,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
               ]),
+=======
+              const SizedBox(height: 14),
+              if (_page < _pages - 1) ...[
+                ToneButton(
+                    label: 'Tiếp',
+                    icon: AppIcons.arrowRight,
+                    iconEnd: true,
+                    expand: true,
+                    onPressed: () => setState(() {
+                          _forward = true;
+                          _page++;
+                        })),
+                if (_page > 0)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() {
+                        _forward = false;
+                        _page--;
+                      }),
+                      icon: const Icon(AppIcons.arrowLeft, size: 18),
+                      label: const Text('Quay lại'),
+                    ),
+                  ),
+              ] else ...[
+                ToneButton(
+                  label: widget.replay ? 'Xong' : 'Chọn ảnh lịch đầu tiên',
+                  icon: widget.replay ? AppIcons.check : AppIcons.imagePlus,
+                  expand: true,
+                  onPressed: () => _finish(capture: true),
+                ),
+                Row(children: [
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _forward = false;
+                      _page--;
+                    }),
+                    icon: const Icon(AppIcons.arrowLeft, size: 18),
+                    label: const Text('Quay lại'),
+                  ),
+                  const Spacer(),
+                  if (!widget.replay) TextButton(onPressed: () => _finish(), child: const Text('Để sau')),
+                ]),
+              ],
+>>>>>>> Stashed changes
             ]),
           ),
         ]),
@@ -149,6 +196,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _hero(BuildContext context, IconData icon, String title, String sub, Tone tone) {
     final p = context.flow;
+<<<<<<< Updated upstream
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -159,6 +207,37 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text(title, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: p.ink, letterSpacing: -0.3)),
         const SizedBox(height: 4),
         Text(sub, style: TextStyle(fontSize: 13, color: p.ink2)),
+=======
+    Widget row(String icon, String title, String sub) => ListRow(
+          lead: KitIcon(icon, size: 40),
+          title: title,
+          subtitle: sub,
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(26), boxShadow: p.cardShadow),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (MascotScope.of(context))
+            Center(child: FadeSlideIn(child: KitImage(Kit.portrait(_species), width: 132, height: 132))),
+          const SizedBox(height: 10),
+          Text('Lịch nằm trong ảnh và tin nhắn', style: context.text.headlineSmall),
+          const SizedBox(height: 6),
+          Text(
+            MascotScope.of(context)
+                ? 'Mình là bạn đồng hành của bạn. Chụp, nói hoặc gõ, MyFlow xếp vào lịch. Lịch cá nhân nằm ngay trên máy của bạn.'
+                : 'Bạn chụp hoặc chia sẻ, MyFlow xếp vào lịch. Mọi thứ xử lý ngay trên máy của bạn.',
+            style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      ListGroup(inset: 68, children: [
+        row('ocr', 'Chụp, nói hoặc gõ là xếp', 'Ảnh lịch, vé, tin nhắn, câu nói → xem lại → vào lịch'),
+        row('tasks', 'Lịch và Việc tách rõ', 'Việc chỉ cần tên; hạn tuỳ chọn, không chiếm giờ bận'),
+        row('diff', 'Đổi thì sửa', 'Tin nghỉ, dời phòng, học bù sửa đúng buổi, có Hoàn tác'),
+        row('groups', 'Hẹn nhóm không lộ lịch', 'Chỉ chia sẻ giờ bận/rảnh khi bạn đồng ý'),
+>>>>>>> Stashed changes
       ]),
     );
   }
@@ -250,12 +329,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ]),
                 ),
           ]),
+<<<<<<< Updated upstream
         ),
         const Wrap(spacing: 6, runSpacing: 6, children: [
           ToneChip('Cơ sở A'),
           ToneChip('Cơ sở B'),
           ToneChip('Cơ sở N · Bình Hưng'),
           ToneChip('Thêm trong Cài đặt', icon: LucideIcons.plus, outline: true),
+=======
+          const SizedBox(height: 6),
+          Text(
+            'Nhân vật này diễn lại tuần của bạn: tuần căng thì “chiến”, sắp đi chơi thì mơ về chuyến đi. '
+            'Không cần nuôi, không có gì để mất.',
+            style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2),
+          ),
+>>>>>>> Stashed changes
         ]),
       ],
       if (_profile == 'shift_worker' || _profile == 'learner_worker') ...[
@@ -292,6 +380,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ? ToneChip(later)
                   : ToneButton(label: 'Cho phép', small: true, soft: true, tone: Tone.group, onPressed: onAsk),
         );
+<<<<<<< Updated upstream
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _hero(context, LucideIcons.shieldCheck, 'Ba quyền, nói rõ từng cái',
           'Mọi xử lý nằm trên máy. Không cần tài khoản, không cần mạng.', Tone.group),
@@ -302,6 +391,47 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         row(LucideIcons.calendarRange, 'Lịch', 'Đọc giờ bận (không đọc tiêu đề), ghi buổi học', _cal, _askCal),
         row(LucideIcons.camera, 'Camera', 'Chỉ hỏi khi bạn quét mã QR', false, null),
       ]),
+=======
+    Widget allow(bool granted, VoidCallback onTap) => granted
+        ? const ToneChip('Đã cho phép', icon: AppIcons.check, tone: Tone.group)
+        : TextButton(onPressed: onTap, child: const Text('Cho phép'));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        decoration: BoxDecoration(color: p.soft(Tone.group), borderRadius: BorderRadius.circular(26)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(AppIcons.shieldCheck, size: 30, color: p.strong(Tone.group)),
+          const SizedBox(height: 10),
+          Text('Ba quyền, nói rõ từng cái', style: context.text.headlineSmall),
+          const SizedBox(height: 6),
+          Text('Không cần tài khoản, không cần mạng. Ảnh và lịch không rời máy.',
+              style: GoogleFonts.quicksand(fontSize: 15, height: 1.45, color: p.ink2)),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      ListGroup(inset: 64, children: [
+        perm(AppIcons.bell, 'Thông báo', 'Nhắc trước giờ học, giờ thi, ca làm và khi đổi phòng',
+            allow(_notif, _askNotif)),
+        perm(AppIcons.calendarDays, 'Lịch điện thoại',
+            'Chỉ đọc giờ bắt đầu và kết thúc, không đọc tiêu đề. Ghi buổi hẹn đã chốt', allow(_cal, _askCal)),
+        perm(AppIcons.camera, 'Camera', 'Chỉ hỏi khi bạn chụp ảnh hoặc quét mã QR', const ToneChip('Hỏi khi cần')),
+      ]),
+      const SizedBox(height: 12),
+      const NoteBox(
+        icon: AppIcons.image,
+        child: Text('Ảnh đến qua Chia sẻ hoặc Photo Picker, nên app không cần quyền đọc toàn bộ thư viện ảnh.'),
+      ),
+      const SizedBox(height: 18),
+      TextField(
+        controller: _name,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          labelText: 'Tên hiện với nhóm (tuỳ chọn)',
+          hintText: 'Ví dụ: Minh',
+          helperText: 'Chỉ dùng khi bạn trả lời Hỏi giờ có tên.',
+        ),
+      ),
+>>>>>>> Stashed changes
       const SizedBox(height: 10),
       const Muted('Ảnh nhận qua Chia sẻ hoặc Photo Picker, nên app không cần quyền đọc toàn bộ thư viện ảnh.',
           size: 12),

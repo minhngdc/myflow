@@ -1,9 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+<<<<<<< Updated upstream
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+=======
+import 'package:flutter/services.dart';
+import '../../core/app_icons.dart';
+>>>>>>> Stashed changes
 
 import '../../core/theme.dart';
+<<<<<<< Updated upstream
+=======
+import 'mascot.dart';
+import 'package:google_fonts/google_fonts.dart';
+>>>>>>> Stashed changes
 
 /// Thành phần giao diện dùng chung, bám theo docs/prototype (card, chip, lead, list, seg…).
 
@@ -82,7 +92,40 @@ class Eyebrow extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 /// Tiêu đề mục: chữ hoa nhỏ, màu nhạt; có thể kèm liên kết bên phải.
+=======
+/// Tiêu đề lớn đầu trang (kiểu TickTick): chữ đậm, dòng phụ nhạt.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.title, {super.key, this.subtitle, this.trailing});
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: context.text.headlineSmall),
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(subtitle!, style: GoogleFonts.quicksand(fontSize: 14, color: p.ink2)),
+              ),
+          ]),
+        ),
+        if (trailing != null) trailing!,
+      ]),
+    );
+  }
+}
+
+/// Tiêu đề mục: chữ đậm vừa, có thể kèm số đếm và liên kết bên phải.
+>>>>>>> Stashed changes
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.text, {super.key, this.action, this.onAction, this.first = false});
   final String text;
@@ -117,6 +160,74 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
+=======
+/// Mục thu gọn được (như "Quá hạn", "Hôm nay" của TickTick).
+class CollapsibleSection extends StatefulWidget {
+  const CollapsibleSection({
+    super.key,
+    required this.title,
+    required this.children,
+    this.count,
+    this.initiallyOpen = true,
+    this.titleColor,
+    this.first = false,
+  });
+  final String title;
+  final List<Widget> children;
+  final int? count;
+  final bool initiallyOpen;
+  final Color? titleColor;
+  final bool first;
+
+  @override
+  State<CollapsibleSection> createState() => _CollapsibleSectionState();
+}
+
+class _CollapsibleSectionState extends State<CollapsibleSection> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(2, widget.first ? 2 : 14, 2, 8),
+          child: Row(children: [
+            AnimatedRotation(
+              turns: _open ? 0 : -0.25,
+              duration: const Duration(milliseconds: 160),
+              child: Icon(AppIcons.chevronDown, size: 18, color: p.ink3),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: widget.titleColor ?? p.ink)),
+            ),
+            if (widget.count != null) ...[
+              const SizedBox(width: 6),
+              Text('${widget.count}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink3)),
+            ],
+          ]),
+        ),
+      ),
+      AnimatedCrossFade(
+        firstChild: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
+        secondChild: const SizedBox(width: double.infinity),
+        crossFadeState: _open ? CrossFadeState.showFirst : CrossFadeState.showSecond,
+        duration: const Duration(milliseconds: 180),
+        sizeCurve: Curves.easeOutCubic,
+      ),
+    ]);
+  }
+}
+
+>>>>>>> Stashed changes
 /// Chip trạng thái (không bấm được): nền nhạt theo sắc thái, luôn kèm chữ.
 class ToneChip extends StatelessWidget {
   const ToneChip(this.text, {super.key, this.icon, this.tone = Tone.neutral, this.outline = false});
@@ -322,14 +433,22 @@ class ListRow extends StatelessWidget {
                     if (subtitle != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
+<<<<<<< Updated upstream
                         child: Text(subtitle!, style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.4)),
+=======
+                        child: Text(subtitle!, style: GoogleFonts.quicksand(fontSize: 13, color: p.ink2, height: 1.35)),
+>>>>>>> Stashed changes
                       ),
                     if (subtitleWidget != null) subtitleWidget!,
                   ],
                 ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+<<<<<<< Updated upstream
               if (chevron) ...[const SizedBox(width: 4), Icon(LucideIcons.chevronRight, color: p.ink3)],
+=======
+              if (chevron) ...[const SizedBox(width: 2), Icon(AppIcons.chevronRight, size: 18, color: p.ink3)],
+>>>>>>> Stashed changes
             ],
           ),
         ),
@@ -338,6 +457,62 @@ class ListRow extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
+=======
+/// Ô tick tròn kiểu TickTick: viền màu theo mức ưu tiên (đỏ cao, vàng vừa, xanh thấp).
+class TaskCheck extends StatelessWidget {
+  const TaskCheck({super.key, required this.done, required this.priority, required this.onTap, this.size = 22});
+  final bool done;
+  final int priority;
+  final VoidCallback onTap;
+  final double size;
+
+  static Color colorFor(BuildContext context, int priority) {
+    final p = context.flow;
+    return switch (priority) {
+      3 => p.base(Tone.alert),
+      2 => p.base(Tone.deadline),
+      1 => p.base(Tone.klass),
+      _ => p.ink3
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = done ? context.flow.ink3 : colorFor(context, priority);
+    return Semantics(
+      checked: done,
+      button: true,
+      label: done ? 'Bỏ đánh dấu xong' : 'Đánh dấu xong',
+      child: InkResponse(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        radius: 22,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? c : c.withValues(alpha: 0.08),
+                border: Border.all(color: c, width: 1.8),
+              ),
+              child: done ? Icon(AppIcons.check, size: size * 0.62, color: Colors.white) : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+>>>>>>> Stashed changes
 /// Trạng thái trống có biểu tượng lớn và nút hành động.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -373,8 +548,15 @@ class EmptyState extends StatelessWidget {
           if (message != null) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
+<<<<<<< Updated upstream
               constraints: const BoxConstraints(maxWidth: 300),
               child: Text(message!, textAlign: TextAlign.center, style: TextStyle(color: p.ink2, fontSize: 13.5)),
+=======
+              constraints: const BoxConstraints(maxWidth: 310),
+              child: Text(message!,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.quicksand(color: p.ink2, fontSize: 14.5, height: 1.45)),
+>>>>>>> Stashed changes
             ),
           ],
           if (actions.isNotEmpty) ...[
@@ -414,7 +596,12 @@ class NoteBox extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 18, color: fg)),
             const SizedBox(width: 10),
             Expanded(
+<<<<<<< Updated upstream
               child: DefaultTextStyle.merge(style: TextStyle(fontSize: 12.5, color: fg, height: 1.45), child: child),
+=======
+              child: DefaultTextStyle.merge(
+                  style: GoogleFonts.quicksand(fontSize: 13.5, color: fg, height: 1.45), child: child),
+>>>>>>> Stashed changes
             ),
           ],
         ),
@@ -467,8 +654,17 @@ class ChangePair extends StatelessWidget {
         if (before != null && before!.isNotEmpty) ...[
           Text(before!,
               style: TextStyle(
+<<<<<<< Updated upstream
                   decoration: TextDecoration.lineThrough, color: p.ink3, fontWeight: FontWeight.w600, fontSize: 13)),
           Icon(LucideIcons.arrowRight, size: 16, color: p.ink2),
+=======
+                  decoration: TextDecoration.lineThrough,
+                  decorationColor: oldColor,
+                  color: oldColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5)),
+          Icon(AppIcons.arrowRight, size: 15, color: light ? Colors.white : p.ink2),
+>>>>>>> Stashed changes
         ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
@@ -601,8 +797,13 @@ class KvList extends StatelessWidget {
         for (final (k, v) in rows)
           TableRow(children: [
             Padding(
+<<<<<<< Updated upstream
               padding: const EdgeInsets.only(right: 14, bottom: 6),
               child: Text(k, style: TextStyle(fontSize: 13.5, color: p.ink2)),
+=======
+              padding: const EdgeInsets.only(right: 14, bottom: 7),
+              child: Text(k, style: GoogleFonts.quicksand(fontSize: 14, color: p.ink2)),
+>>>>>>> Stashed changes
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -629,9 +830,15 @@ class CodeBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(12)),
       child: SelectableText(code,
+<<<<<<< Updated upstream
           style: TextStyle(
             fontFamily: mono ? 'monospace' : null,
             fontSize: mono ? 12 : 13.5,
+=======
+          maxLines: mono ? 3 : null,
+          style: (mono ? const TextStyle(fontFamily: 'monospace') : GoogleFonts.quicksand()).copyWith(
+            fontSize: mono ? 12 : 14,
+>>>>>>> Stashed changes
             height: 1.5,
             color: strike ? p.ink3 : p.ink,
             decoration: strike ? TextDecoration.lineThrough : null,
@@ -698,9 +905,17 @@ class ToneButton extends StatelessWidget {
     final style = FilledButton.styleFrom(
       backgroundColor: bg,
       foregroundColor: fg,
+<<<<<<< Updated upstream
       minimumSize: Size(expand ? double.infinity : 48, small ? 36 : 44),
       padding: EdgeInsets.symmetric(horizontal: small ? 14 : 18),
       textStyle: TextStyle(fontFamily: flowFont, fontWeight: FontWeight.w600, fontSize: small ? 13 : 14),
+=======
+      disabledBackgroundColor: p.surface3,
+      disabledForegroundColor: p.ink3,
+      minimumSize: Size(expand ? double.infinity : 48, small ? 38 : 50),
+      padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20),
+      textStyle: GoogleFonts.quicksand(fontWeight: FontWeight.w700, fontSize: small ? 13.5 : 15),
+>>>>>>> Stashed changes
     );
     final b = icon == null
         ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
@@ -733,7 +948,52 @@ class Muted extends StatelessWidget {
   Widget build(BuildContext context) => Text(text,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
+<<<<<<< Updated upstream
       style: TextStyle(fontSize: size, color: context.flow.ink2, height: 1.4));
+=======
+      style: GoogleFonts.quicksand(fontSize: size, color: color ?? context.flow.ink2, height: 1.4));
+}
+
+/// Ô thống kê nhỏ (số lớn + nhãn).
+class StatTile extends StatelessWidget {
+  const StatTile({super.key, required this.value, required this.label, this.tone = Tone.klass, this.onTap});
+  final String value;
+  final String label;
+  final Tone tone;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final r = BorderRadius.circular(18);
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: r, boxShadow: p.cardShadow),
+      child: Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: r, side: p.cardBorder),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value,
+                  style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: p.strong(tone),
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink2)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+>>>>>>> Stashed changes
 }
 
 /// Hộp thông báo dưới đáy kèm "Hoàn tác".
@@ -773,7 +1033,58 @@ Future<bool> confirmDialog(BuildContext context, String title,
 Future<T?> pushScreen<T>(BuildContext context, Widget screen) =>
     Navigator.push<T>(context, MaterialPageRoute(builder: (_) => screen));
 
+<<<<<<< Updated upstream
 /// Danh sách cuộn chuẩn của mọi màn (lề 16, chừa chỗ cho FAB).
+=======
+/// Hiện dần và trượt nhẹ lên khi xuất hiện lần đầu (một lần, không lặp). [index] tạo độ trễ so le cho danh sách.
+/// Không dùng hẹn giờ: độ trễ nằm trong đường cong; máy bật giảm chuyển động thì hiện ngay.
+class FadeSlideIn extends StatefulWidget {
+  const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 16});
+  final Widget child;
+  final int index;
+  final double offset;
+
+  @override
+  State<FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
+  static const _step = 55;
+  static const _len = 420;
+  late final int _delay = widget.index.clamp(0, 7) * _step;
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: _len + _delay));
+  late final Animation<double> _t =
+      CurvedAnimation(parent: _c, curve: Interval(_delay / (_len + _delay), 1, curve: Curves.easeOutCubic));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (_c.value == 0 && !_c.isAnimating) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _t,
+        builder: (_, child) => Opacity(
+          opacity: _t.value,
+          child: Transform.translate(offset: Offset(0, (1 - _t.value) * widget.offset), child: child),
+        ),
+        child: widget.child,
+      );
+}
+
+/// Danh sách cuộn chuẩn của mọi màn (lề 16, chừa chỗ cho nút nổi).
+>>>>>>> Stashed changes
 class FlowList extends StatelessWidget {
   const FlowList({super.key, required this.children, this.bottom = 108});
   final List<Widget> children;
@@ -798,7 +1109,12 @@ class ErrorView extends StatelessWidget {
   final Object error;
   @override
   Widget build(BuildContext context) => EmptyState(
+<<<<<<< Updated upstream
         icon: LucideIcons.circleAlert,
+=======
+        icon: AppIcons.circleAlert,
+        sticker: Sticker.retryError,
+>>>>>>> Stashed changes
         tone: Tone.alert,
         title: 'Có lỗi khi mở dữ liệu',
         message: '$error',

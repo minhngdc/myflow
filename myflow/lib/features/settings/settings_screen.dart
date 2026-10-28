@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/profile.dart';
 import '../../core/theme.dart';
@@ -105,6 +105,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+<<<<<<< Updated upstream
   // ---- Hồ sơ ----
   List<Widget> _profile(BuildContext context, AppData data) {
     final p = context.flow;
@@ -136,6 +137,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(width: 8),
                     Expanded(child: Text(pr.label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                   ]),
+=======
+  // ---- Trang chính ----
+  List<Widget> _main(BuildContext context, AppData data) {
+    final mode = data.settings['theme'] ?? 'system';
+    Widget row(IconData icon, Tone tone, String title, {String? sub, Widget? trailing, VoidCallback? onTap}) => ListRow(
+          lead: LeadIcon(icon, tone: tone, size: 34),
+          title: title,
+          subtitle: sub,
+          trailing: trailing,
+          chevron: onTap != null && trailing == null,
+          onTap: onTap,
+          dense: true,
+        );
+    Widget tog(String key, String title, String sub) => row(AppIcons.bell, Tone.deadline, title,
+        sub: sub, trailing: Switch(value: data.flag(key), onChanged: (v) => _save(key, v ? '1' : '0')));
+    final auth = ref.watch(authProvider);
+    return [
+      FlowCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        onTap: () => pushScreen(context, auth.signedIn ? const AccountScreen() : const AuthScreen(pushed: true)),
+        child: Row(children: [
+          const KitIcon('notification', size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(auth.signedIn ? (auth.user?.fullName ?? 'Tài khoản MyFlow') : 'Đăng nhập hoặc đăng ký',
+                  style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Muted(
+                  auth.signedIn
+                      ? '${auth.user?.email ?? ''} · ${!auth.canSync ? 'phiên hết hạn' : (data.settings['sync_on'] == '1' ? 'đang đồng bộ' : 'chưa bật đồng bộ')}'
+                      : 'Sao lưu, đồng bộ giữa các máy, nhóm online',
+                  size: 12.5),
+            ]),
+          ),
+          Icon(AppIcons.chevronRight, size: 18, color: context.flow.ink3),
+        ]),
+      ),
+      FlowCard(
+        child: Row(children: [
+          Semantics(
+            button: true,
+            label: 'Đổi ảnh đại diện',
+            child: GestureDetector(
+              onTap: () => pushScreen(context, const CompanionScreen()),
+              child: Stack(clipBehavior: Clip.none, children: [
+                const ProfileAvatar(size: 54),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                        color: context.flow.base(Tone.klass),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.flow.surface, width: 2)),
+                    child: Icon(AppIcons.pencil, size: 11, color: context.flow.onAccent),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'Tên hiện với nhóm',
+                helperText: 'Chỉ dùng khi bạn trả lời Hỏi giờ có tên',
+                suffixIcon: IconButton(
+                  tooltip: 'Lưu tên',
+                  icon: const Icon(AppIcons.check),
+                  onPressed: () => _save('my_name', _name.text.trim(), toast: true),
+>>>>>>> Stashed changes
                 ),
               ),
             ),
@@ -149,6 +225,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ('Trụ hiện ra', cur.pillars),
         ]),
       ),
+<<<<<<< Updated upstream
       TextField(
         controller: _name,
         decoration: InputDecoration(
@@ -161,6 +238,111 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         onSubmitted: (v) => _save('my_name', v.trim(), toast: true),
       ),
+=======
+      const SectionHeader('Giờ tiết hoặc giờ ca · tuỳ chọn', first: true),
+      ListGroup(inset: 60, children: [
+        row(AppIcons.listOrdered, Tone.klass, 'Bảng giờ tiết',
+            sub: '${data.periods.periods.length} tiết · nhập tay, sửa được',
+            onTap: () => _open(SettingsSection.periods)),
+        row(AppIcons.table, Tone.shift, 'Bảng mã ca',
+            sub: '${data.shiftCodes.codes.keys.join(', ')} · đổi mã ca trong ảnh sang giờ',
+            onTap: () => _open(SettingsSection.shift)),
+        row(AppIcons.handshake, Tone.group, 'Giờ nhận hẹn',
+            sub: '${hmMin(data.meetFrom)}–${hmMin(data.meetTo)} · app chỉ gợi ý và tự trả lời “được” trong giờ này',
+            onTap: () => _editMeetWindow(data)),
+      ]),
+      const SectionHeader('Nhắc'),
+      ListGroup(inset: 60, children: [
+        tog('rem_class', 'Trước giờ học', '30 phút trước'),
+        tog('rem_exam', 'Trước giờ thi', '1 ngày và 60 phút trước'),
+        tog('rem_shift', 'Trước ca làm', '45 phút trước'),
+        tog('rem_meet', 'Trước buổi hẹn, sự kiện', '45 phút trước'),
+        tog('rem_deadline', 'Trước hạn của việc', '1 ngày và 3 giờ trước, hoặc mốc bạn đặt cho từng việc'),
+        tog('rem_room', 'Khi đổi phòng', 'Báo ngay khi có thay đổi'),
+        row(AppIcons.bellRing, Tone.alert, 'Nhắc kiên trì cho giờ thi, ca làm',
+            sub: 'Chuông lặp đến khi bấm “Đã thấy”',
+            trailing: Switch(value: data.flag('rem_insist'), onChanged: (v) => _save('rem_insist', v ? '1' : '0'))),
+        row(AppIcons.sunrise, Tone.klass, 'Bản tin sáng',
+            sub: data.settings['brief'] == '1'
+                ? 'Lúc ${hmMin(int.tryParse(data.settings['brief_at'] ?? '') ?? 420)} · hôm nay có gì, gì vừa đổi'
+                : 'Tắt sẵn · một thông báo mỗi sáng',
+            onTap: data.settings['brief'] == '1'
+                ? () async {
+                    final v =
+                        await _pickTime(int.tryParse(data.settings['brief_at'] ?? '') ?? 420, help: 'Giờ bản tin sáng');
+                    if (v != null) await _save('brief_at', '$v');
+                  }
+                : null,
+            trailing: Switch(value: data.settings['brief'] == '1', onChanged: (v) => _save('brief', v ? '1' : '0'))),
+      ]),
+      const SectionHeader('Lịch và nhắc'),
+      ListGroup(inset: 60, children: [
+        row(AppIcons.timer, Tone.deadline, 'Khoảng đệm giữa hai lịch',
+            sub: data.gapMinutes == 0
+                ? 'Tắt'
+                : '${data.gapMinutes} phút · cảnh báo nhẹ khi hai buổi sát nhau, không tự dời',
+            onTap: () => _pickGap(data)),
+      ]),
+      const SectionHeader('Giao diện và bạn đồng hành'),
+      ListGroup(inset: 60, children: [
+        ListRow(
+          lead: const KitIcon('settings', size: 36),
+          title: 'Giao diện toàn app',
+          subtitle: '${mode == 'dark' ? 'Tối' : (mode == 'light' ? 'Sáng' : 'Theo máy')} · '
+              'hình nền ${wallpaperName(data.wallpaper).toLowerCase()}',
+          chevron: true,
+          dense: true,
+          onTap: () => pushScreen(context, const AppearanceScreen()),
+        ),
+        ListRow(
+          lead: KitImage(Kit.portrait(data.avatarSpecies), width: 38, height: 38),
+          title: 'Bạn đồng hành và Nền nhà',
+          subtitle: data.mascot
+              ? '${Kit.speciesNames[data.avatarSpecies]} · ${Kit.homeName(data.homeBgId)}'
+              : 'Đang ẩn nhân vật',
+          chevron: true,
+          dense: true,
+          onTap: () => pushScreen(context, const CompanionScreen()),
+        ),
+      ]),
+      const SectionHeader('Vào lịch'),
+      ListGroup(inset: 60, children: [
+        row(AppIcons.smartphone, Tone.klass, 'Lịch điện thoại',
+            sub: data.deviceCalendarIds.isEmpty
+                ? 'Chưa bật · chỉ đọc giờ bận'
+                : '${data.deviceCalendarIds.length} lịch · chỉ đọc giờ bận',
+            onTap: () => pushScreen(context, const PhoneCalendarScreen())),
+        row(AppIcons.checkCheck, Tone.suggest, 'Tự ghi mục rất chắc',
+            sub: 'Chỉ mục từ 0,90 và không trùng lịch. Mục khác vẫn vào hộp duyệt',
+            trailing: Switch(
+                value: data.settings['auto_accept'] == '1', onChanged: (v) => _save('auto_accept', v ? '1' : '0'))),
+        row(AppIcons.layoutPanelTop, Tone.deadline, 'Widget màn hình chính',
+            sub: 'Khung cảnh, sự kiện kế tiếp, nút Chụp và Nói',
+            onTap: () => pushScreen(context, const WidgetPreviewScreen())),
+        row(AppIcons.mic, Tone.group, 'Nói nhanh qua dịch vụ của Google',
+            sub: data.settings['voice_cloud'] == '1'
+                ? 'Đang cho phép khi máy không có gói tiếng Việt ngoại tuyến'
+                : 'Tắt: chỉ nhận giọng trên máy; nếu không được, app hỏi trước',
+            trailing: Switch(
+                value: data.settings['voice_cloud'] == '1', onChanged: (v) => _save('voice_cloud', v ? '1' : '0'))),
+      ]),
+      const SectionHeader('Riêng tư và dữ liệu'),
+      ListGroup(inset: 60, children: [
+        row(AppIcons.shieldCheck, Tone.suggest, 'Quyền riêng tư',
+            sub: 'Dữ liệu nào ở đâu, gửi gì đi', onTap: () => pushScreen(context, const PrivacyScreen())),
+        row(AppIcons.qrCode, Tone.group, 'Mã đã phát',
+            sub: 'Xem hạn dùng, thu hồi', onTap: () => _open(SettingsSection.codes)),
+        row(AppIcons.keySquare, Tone.neutral, 'Quyền của app', onTap: () => _open(SettingsSection.permissions)),
+        row(AppIcons.database, Tone.neutral, 'Dữ liệu trên máy',
+            sub: 'Dữ liệu mẫu, kiểm tra OCR, xoá', onTap: () => _open(SettingsSection.data)),
+        row(AppIcons.flag, Tone.neutral, 'Xem lại phần giới thiệu',
+            onTap: () => pushScreen(context, const OnboardingScreen(replay: true))),
+      ]),
+      const SizedBox(height: 22),
+      Center(child: Image.asset('assets/images/logo_word.png', height: 22, excludeFromSemantics: true)),
+      const SizedBox(height: 6),
+      const Center(child: Muted('Chụp là xếp · chạy trên máy, không cần mạng', size: 12)),
+>>>>>>> Stashed changes
     ];
   }
 
@@ -209,7 +391,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }),
               IconButton(
                 tooltip: 'Bỏ tiết',
-                icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
+                icon: Icon(AppIcons.x, size: 18, color: p.ink3),
                 onPressed: list.length <= 1
                     ? null
                     : () {
@@ -227,7 +409,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             list.add([last + 5, last + 50]);
             save(list);
           },
-          icon: const Icon(LucideIcons.plus),
+          icon: const Icon(AppIcons.plus),
           label: const Text('Thêm tiết'),
         ),
         TextButton(onPressed: () => save(uehPeriods), child: const Text('Mẫu UEH')),
@@ -246,11 +428,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     Future<void> saveTravel(List<MapEntry<String, int>> l) =>
         _save('travel', l.where((e) => e.key.contains('|')).map((e) => '${e.key}:${e.value}').join(','));
     return [
+<<<<<<< Updated upstream
       const SectionHeader('Cơ sở và giờ di chuyển · B4'),
       const Muted(
           'Hai buổi liền nhau ở hai cơ sở khác nhau: MyFlow báo khi khoảng cách ngắn hơn phút đi lại bạn nhập cộng 10 phút đệm. '
           'Không dùng bản đồ, bạn tự nhập.',
           size: 12),
+=======
+      const SizedBox(height: 4),
+      const Muted('Một nhân vật duy nhất đi cùng bạn. Không cần nuôi, không bị phạt, không có gì để mất.', size: 13),
+      const SizedBox(height: 12),
+      FlowCard(
+        child: CompanionPicker(
+          species: data.avatarSpecies,
+          home: data.homeBgId,
+          onSpecies: (v) => _save('avatar_species', v),
+          onHome: (v) => _save('home_bg', v),
+        ),
+      ),
+      ListGroup(children: [
+        SwitchListTile(
+          value: data.mascot,
+          secondary: const LeadIcon(AppIcons.smile, tone: Tone.deadline, size: 34),
+          title: const Text('Hiện avatar', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('Tắt thì chỉ còn chữ'),
+          onChanged: (v) => _save('mascot', v ? '1' : '0'),
+        ),
+      ]),
+>>>>>>> Stashed changes
       const SizedBox(height: 8),
       Container(
         decoration:
@@ -358,7 +563,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 await save(codes);
               }),
               IconButton(
-                  icon: Icon(LucideIcons.x, size: 18, color: p.ink3),
+                  icon: Icon(AppIcons.x, size: 18, color: p.ink3),
                   onPressed: codes.length <= 1 ? null : () => save([...codes]..removeAt(i))),
             ]),
         ]),
@@ -375,7 +580,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           }
           await save([...codes, MapEntry(r.$1.toUpperCase(), v)]);
         },
-        icon: const Icon(LucideIcons.plus),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Thêm mã ca'),
       ),
     ];
@@ -442,8 +647,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ListGroup(children: [
           for (final c in codes.take(8))
             ListRow(
+<<<<<<< Updated upstream
               lead: LeadIcon(LucideIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
               title: '${shareLevelLabels[c.level] ?? c.level} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
+=======
+              lead: LeadIcon(AppIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
+              title: '${shareLevelLabel(c.level)} · ${data.team(c.teamId ?? '')?.name ?? 'không gắn nhóm'}',
+>>>>>>> Stashed changes
               subtitle: 'Hết hạn ${dm(c.expires)}',
               trailing: c.revoked
                   ? const ToneChip('Đã thu hồi', tone: Tone.alert)
@@ -471,13 +681,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SectionHeader('Quyền'),
         ListGroup(children: [
           const ListRow(
-            lead: LeadIcon(LucideIcons.bell),
+            lead: LeadIcon(AppIcons.bell),
             title: 'Gửi thông báo',
             subtitle: 'Để nhắc giờ học, thi, ca, đổi phòng',
             trailing: ToneChip('Hỏi khi mở app'),
           ),
           ListRow(
-            lead: const LeadIcon(LucideIcons.calendarRange),
+            lead: const LeadIcon(AppIcons.calendarRange),
             title: 'Lịch',
             subtitle: 'Đọc giờ bận, ghi buổi học',
             trailing: _calPermission == true
@@ -486,7 +696,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => pushScreen(context, const PhoneCalendarScreen()),
           ),
           const ListRow(
-            lead: LeadIcon(LucideIcons.camera),
+            lead: LeadIcon(AppIcons.camera),
             title: 'Camera',
             subtitle: 'Chỉ khi quét QR',
             trailing: ToneChip('Hỏi khi cần'),
@@ -499,7 +709,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: 8),
         ListGroup(children: [
           ListRow(
-            lead: const LeadIcon(LucideIcons.shieldCheck, tone: Tone.suggest),
+            lead: const LeadIcon(AppIcons.shieldCheck, tone: Tone.suggest),
             title: 'Quyền riêng tư',
             subtitle: 'Dữ liệu nào ở đâu, gửi gì đi, xoá thế nào',
             chevron: true,
@@ -517,7 +727,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const SizedBox(height: 8),
       ListGroup(children: [
         ListRow(
-          lead: const LeadIcon(LucideIcons.rotateCcw),
+          lead: const LeadIcon(AppIcons.rotateCcw),
           title: 'Nạp lại dữ liệu mẫu',
           subtitle: 'Học kỳ mẫu để demo; xoá dữ liệu hiện có',
           onTap: () async {
@@ -530,9 +740,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           },
         ),
         ListRow(
+<<<<<<< Updated upstream
           lead: const LeadIcon(LucideIcons.braces),
           title: 'Chép dữ liệu JSON (gỡ lỗi)',
           subtitle: 'Chỉ dùng khi gửi chẩn đoán; dữ liệu vẫn nằm trên máy',
+=======
+          lead: const LeadIcon(AppIcons.scanText),
+          title: 'Kiểm tra OCR bằng bộ ảnh mẫu',
+          subtitle: 'Gate G1: đọc ảnh mẫu trên máy, so với nhãn, xem đúng bao nhiêu',
+          chevron: true,
+          onTap: () => pushScreen(context, const OcrCheckScreen()),
+        ),
+        ListRow(
+          lead: const LeadIcon(AppIcons.braces),
+          title: 'Chép dữ liệu để gửi chẩn đoán',
+          subtitle: 'Chép dạng JSON vào bộ nhớ tạm; dữ liệu vẫn nằm trên máy',
+>>>>>>> Stashed changes
           onTap: () async {
             final repo = await ref.read(repoProvider.future);
             await Clipboard.setData(ClipboardData(text: await repo.exportJson()));
@@ -544,7 +767,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!_wipe)
         ToneButton(
           label: 'Xoá toàn bộ dữ liệu trên máy',
-          icon: LucideIcons.trash2,
+          icon: AppIcons.trash2,
           tone: Tone.alert,
           soft: true,
           expand: true,
@@ -650,6 +873,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return (x.text.trim(), y.text.trim());
   }
 
+<<<<<<< Updated upstream
   Future<int?> _number(BuildContext context, String title, int initial) async {
     final c = TextEditingController(text: '$initial');
     final ok = await showDialog<bool>(
@@ -666,6 +890,88 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
         ],
       ),
+=======
+/// Lưới bảng màu (mục 7): sáu bảng nền và "Theo hình nền máy" (Android 12+).
+class PaletteGrid extends StatelessWidget {
+  const PaletteGrid({super.key, required this.selected, required this.onPick});
+  final String selected;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final dark = p.isDark;
+    Widget tile(String id, String name, Color bg, Color surface, {IconData? icon}) {
+      final on = selected == id;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: 'Bảng màu $name',
+        child: GestureDetector(
+          onTap: () => onPick(id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: on ? p.base(Tone.klass) : p.line, width: on ? 2 : 1),
+              boxShadow: on ? p.cardShadow : null,
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                height: 46,
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+                padding: const EdgeInsets.all(6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    height: 12,
+                    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(4)),
+                    child: icon == null ? null : Icon(icon, size: 10, color: p.ink3),
+                  ),
+                  const Spacer(),
+                  Row(children: [
+                    for (final t in const [Tone.klass, Tone.deadline, Tone.group]) ...[
+                      Expanded(
+                        child: Container(
+                            height: 7,
+                            decoration: BoxDecoration(color: p.base(t), borderRadius: BorderRadius.circular(3))),
+                      ),
+                      if (t != Tone.group) const SizedBox(width: 3),
+                    ],
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (on) ...[Icon(AppIcons.check, size: 13, color: p.strong(Tone.klass)), const SizedBox(width: 3)],
+                Flexible(
+                  child: Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700, color: on ? p.strong(Tone.klass) : p.ink2)),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final specs = Palettes.all;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return GridView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 76 + 18 * scale),
+      children: [
+        for (final s in specs)
+          tile(s.id, s.name, dark ? s.dark.paper : s.light.paper, dark ? s.dark.surface : s.light.surface),
+        tile(Palettes.dynamicId, 'Theo hình nền', p.surface2, p.surface, icon: AppIcons.wallpaper),
+      ],
+>>>>>>> Stashed changes
     );
     if (ok != true) return null;
     final v = int.tryParse(c.text.trim());

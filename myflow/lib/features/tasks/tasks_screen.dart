@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -82,6 +82,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               ),
             ]),
           ),
+<<<<<<< Updated upstream
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
@@ -139,6 +140,178 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 icon: const Icon(LucideIcons.chartColumn),
                 label: const Text('Kế hoạch tuần'),
               ),
+=======
+        ),
+      // ---- Bộ lọc ----
+      SizedBox(
+        height: 40,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final f in TaskFilter.values) ...[
+              _FilterChip(
+                label: _filterLabels[f]!,
+                count: counts[f] ?? 0,
+                selected: _filter == f,
+                alert: f == TaskFilter.overdue && (counts[f] ?? 0) > 0,
+                onTap: () => setState(() => _filter = f),
+              ),
+              const SizedBox(width: 6),
+            ],
+          ],
+        ),
+      ),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        child: KeyedSubtree(
+          key: ValueKey(_filter),
+          child: empty ? _empty(context) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: list),
+        ),
+      ),
+      const SizedBox(height: 18),
+      const NoteBox(
+        icon: AppIcons.info,
+        child: Text('Việc có hạn hiện thành mốc trên Lịch, không chiếm giờ bận. Muốn dành giờ để làm: mở việc → '
+            '“Xếp thời gian làm”.'),
+      ),
+    ]);
+  }
+
+  Widget _empty(BuildContext context) {
+    void add() => _focus.requestFocus();
+    return switch (_filter) {
+      TaskFilter.done => const EmptyState(
+          icon: AppIcons.listChecks,
+          sticker: Sticker.noData,
+          title: 'Chưa có việc nào xong',
+          message: 'Chạm vòng tròn bên trái một việc để đánh dấu xong.'),
+      TaskFilter.overdue => const EmptyState(
+          icon: AppIcons.circleCheckBig,
+          sticker: Sticker.success,
+          tone: Tone.group,
+          title: 'Không có việc quá hạn',
+          message: 'Mọi việc đều trong hạn. Cứ thong thả nhé.'),
+      TaskFilter.undated => EmptyState(
+          icon: AppIcons.inbox,
+          sticker: Sticker.ready,
+          title: 'Chưa có việc nào không hạn',
+          message: 'Gõ tên việc vào ô phía trên rồi nhấn Thêm. Không cần chọn ngày.',
+          actions: [OutlinedButton(onPressed: add, child: const Text('Thêm việc'))]),
+      _ => EmptyState(
+          icon: AppIcons.circleCheckBig,
+          sticker: Sticker.taskDone,
+          tone: Tone.group,
+          title: _filter == TaskFilter.open ? 'Không còn việc nào đang chờ' : 'Không có việc nào ở đây',
+          message: 'Gõ “nộp báo cáo thứ 6 14h” vào ô phía trên: MyFlow tự hiểu hạn.',
+          actions: [OutlinedButton(onPressed: add, child: const Text('Thêm việc'))]),
+    };
+  }
+}
+
+/// Ô thêm việc nhanh: gõ tên (có thể kèm ngày giờ), Enter để lưu. Ngày giờ đọc được hiện thành chip, chạm × để bỏ.
+class _QuickAddBar extends StatelessWidget {
+  const _QuickAddBar({
+    required this.controller,
+    required this.focus,
+    required this.due,
+    required this.hasParsedDate,
+    required this.onChanged,
+    required this.onSubmit,
+    required this.onClearDate,
+  });
+  final TextEditingController controller;
+  final FocusNode focus;
+  final DateTime? due;
+  final bool hasParsedDate;
+  final VoidCallback onChanged;
+  final VoidCallback onSubmit;
+  final VoidCallback onClearDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.flow;
+    final now = DateTime.now();
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: p.cardShadow),
+      child: Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: p.cardBorder),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const SizedBox(width: 8),
+              Icon(AppIcons.circlePlus, size: 22, color: p.base(Tone.klass)),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focus,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  maxLength: 110,
+                  decoration: const InputDecoration(
+                    hintText: 'Thêm việc… vd: nộp báo cáo thứ 6 14h',
+                    counterText: '',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                  ),
+                  onChanged: (_) => onChanged(),
+                  onSubmitted: (_) => onSubmit(),
+                ),
+              ),
+              ListenableBuilder(
+                listenable: controller,
+                builder: (_, __) => AnimatedScale(
+                  scale: controller.text.trim().isEmpty ? 0.0 : 1.0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutBack,
+                  child: IconButton.filled(
+                    tooltip: 'Thêm việc',
+                    onPressed: onSubmit,
+                    icon: const Icon(AppIcons.arrowUp, size: 20),
+                  ),
+                ),
+              ),
+            ]),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              child: due == null || !hasParsedDate
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
+                      child: Row(children: [
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(9, 4, 4, 4),
+                          decoration:
+                              BoxDecoration(color: p.soft(Tone.deadline), borderRadius: BorderRadius.circular(999)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(AppIcons.hourglass, size: 13, color: p.strong(Tone.deadline)),
+                            const SizedBox(width: 5),
+                            Text(
+                                'Hạn ${dayLabel(due!, now).toLowerCase()}'
+                                '${due!.hour == 23 && due!.minute == 59 ? '' : ' · ${hm(due!)}'}',
+                                style: TextStyle(
+                                    fontSize: 12.5, fontWeight: FontWeight.w800, color: p.strong(Tone.deadline))),
+                            InkResponse(
+                              radius: 14,
+                              onTap: onClearDate,
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(AppIcons.x, size: 13, color: p.strong(Tone.deadline)),
+                              ),
+                            ),
+                          ]),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(child: Muted('Chạm × nếu đọc nhầm', size: 12)),
+                      ]),
+                    ),
+>>>>>>> Stashed changes
             ),
           ]),
         ]);

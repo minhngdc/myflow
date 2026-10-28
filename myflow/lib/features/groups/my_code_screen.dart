@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -88,7 +88,11 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
           if (busy == null) return const LoadingView();
           if (data.teams.isEmpty) {
             return const EmptyState(
+<<<<<<< Updated upstream
                 icon: LucideIcons.users, title: 'Chưa có nhóm', message: 'Tạo nhóm ở tab Nhóm trước.');
+=======
+                icon: AppIcons.usersRound, title: 'Chưa có nhóm', message: 'Tạo nhóm ở tab Nhóm trước.');
+>>>>>>> Stashed changes
           }
           final team = data.team(_teamId ?? '') ?? data.teams.first;
           final level = team.kind == 'class' ? 'answer' : (data.settings['share_${team.id}'] ?? 'blur2');
@@ -167,16 +171,26 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
               ],
               const SizedBox(height: 8),
               ToneButton(
+<<<<<<< Updated upstream
                 label: last == null || !last.active ? 'Tạo mã tuần này' : 'Tạo mã mới',
                 icon: LucideIcons.qrCode,
+=======
+                label: last == null || !last.active ? 'Tạo mã giờ rảnh tuần này' : 'Tạo mã mới',
+                icon: AppIcons.qrCode,
+>>>>>>> Stashed changes
                 expand: true,
                 onPressed: () => _issue(team, level, busy),
               ),
             ],
             SectionHeader('Bản đồ giờ rảnh chung · $people người'),
             if (lv == 0 && team.kind == 'class')
+<<<<<<< Updated upstream
               NoteBox.text('Nhóm đang ở mức chỉ trả lời nên bản đồ bị ẩn. Dùng Hỏi giờ để chốt.',
                   icon: LucideIcons.eyeOff)
+=======
+              NoteBox.text('Cả lớp chỉ trả lời được/không nên không có bản đồ. Dùng lời hẹn để chốt giờ.',
+                  icon: AppIcons.eyeOff)
+>>>>>>> Stashed changes
             else ...[
               FlowCard(
                 child: AvailabilityHeatmap(
@@ -217,9 +231,15 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
               ListGroup(children: [
                 for (final c in codes)
                   ListRow(
+<<<<<<< Updated upstream
                     lead: LeadIcon(LucideIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
                     title: '${shareLevelLabels[c.level] ?? c.level} · tuần ${dm(c.createdAt)}',
                     subtitle: 'Hết hạn ${dm(c.expires)}',
+=======
+                    lead: LeadIcon(AppIcons.qrCode, tone: c.active ? Tone.group : Tone.neutral),
+                    title: shareLevelLabels[c.level] ?? c.level,
+                    subtitle: 'Gửi ${dm(c.createdAt)} · hết hạn ${dm(c.expires)}',
+>>>>>>> Stashed changes
                     trailing: c.revoked
                         ? const ToneChip('Đã thu hồi', tone: Tone.alert)
                         : (c.active ? null : const ToneChip('Hết hạn')),
@@ -230,7 +250,7 @@ class _MyCodeScreenState extends ConsumerState<MyCodeScreen> {
             NoteBox.text(
               'Mỗi lần chia sẻ là một lần đồng ý rõ, có hạn dùng và thu hồi được. Mã chỉ có ô bận/rảnh, '
               'không có tên môn, phòng hay nội dung.',
-              icon: LucideIcons.shieldCheck,
+              icon: AppIcons.shieldCheck,
             ),
           ]);
         },

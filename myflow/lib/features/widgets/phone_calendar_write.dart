@@ -1,7 +1,7 @@
 import 'package:device_calendar/device_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -47,7 +47,7 @@ Future<String?> pickWriteCalendar(BuildContext context, WidgetRef ref, {bool for
                   child: ListGroup(children: [
                     for (final Calendar c in cals)
                       ListRow(
-                        lead: LeadIcon(LucideIcons.calendar, tone: c.id == saved ? Tone.klass : Tone.neutral),
+                        lead: LeadIcon(AppIcons.calendar, tone: c.id == saved ? Tone.klass : Tone.neutral),
                         title: c.name ?? 'Lịch',
                         subtitle: c.accountName,
                         chevron: true,

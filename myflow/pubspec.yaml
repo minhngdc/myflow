@@ -24,7 +24,19 @@ dependencies:
   table_calendar: ^3.3.0
   flutter_local_notifications: ^18.0.1
   home_widget: ^0.10.0
+<<<<<<< Updated upstream
   lucide_icons_flutter: ^4.0.0
+=======
+  # Chia sẻ thẻ tuần, mã lịch và bản sao lưu ra app khác.
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+  speech_to_text: ^7.5.0
+  dynamic_color: ^1.8.1
+  http: ^1.6.0
+  flutter_secure_storage: ^11.2.0
+  font_awesome_flutter: ^11.0.0
+  google_fonts: ^8.0.0
+>>>>>>> Stashed changes
 
 dev_dependencies:
   flutter_test:
@@ -35,7 +47,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    # Quicksand (google_fonts) nhúng sẵn để chạy offline; google_fonts tự tìm theo tên Quicksand-<độ đậm>.ttf.
+    - assets/google_fonts/
     - assets/images/logo.png
+<<<<<<< Updated upstream
   # Manrope (tiêu đề, nút) và Nunito Sans (nội dung), OFL, nhúng sẵn để chạy offline.
   fonts:
     - family: Manrope
@@ -54,3 +69,28 @@ flutter:
           weight: 400
         - asset: assets/fonts/NunitoSans-600.ttf
           weight: 600
+=======
+    - assets/images/logo_mark.png
+    - assets/images/logo_word.png
+    # Hình nền toàn app (Giao diện toàn app) và ảnh bìa đếm ngược, nén từ assets/background còn khoảng 2,6 MB.
+    # Bản gốc trong assets/background không đưa vào app.
+    - assets/themes/
+    # Bộ hình V15: mascot N8 (4 nhân vật × 11 tư thế), cảnh Nền nhà, avatar tròn, icon minh hoạ, sticker trạng thái.
+    - assets/visual_assets_complete/assets/mascot/n8/cat/
+    - assets/visual_assets_complete/assets/mascot/n8/dog/
+    - assets/visual_assets_complete/assets/mascot/n8/male/
+    - assets/visual_assets_complete/assets/mascot/n8/female/
+    - assets/visual_assets_complete/assets/mascot/scenes/
+    - assets/visual_assets_complete/assets/avatars/
+    - assets/visual_assets_complete/assets/icons/
+    - assets/visual_assets_complete/assets/stickers/n8/cat/
+    - assets/visual_assets_complete/assets/stickers/n8/dog/
+    - assets/visual_assets_complete/assets/stickers/n8/male/
+    - assets/visual_assets_complete/assets/stickers/n8/female/
+    # Bộ ảnh mẫu có nhãn để kiểm tra OCR ngay trên máy (Cài đặt → Dữ liệu → Kiểm tra OCR, gate G1).
+    # Khoảng 17 MB; bỏ bốn dòng dưới khi build bản phát hành.
+    - docs/dataset/label/labels.csv
+    - docs/dataset/label/anh_moi_ghi_de_hoac_them/
+    - docs/dataset/label/anh_dot2_giu_lai_doi_ten/
+    - docs/dataset/label/anh_dot3_them_moi/
+>>>>>>> Stashed changes

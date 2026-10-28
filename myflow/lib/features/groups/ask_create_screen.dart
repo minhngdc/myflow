@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -157,7 +157,12 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
         data: (data) {
           if (data.teams.isEmpty) {
             return EmptyState(
+<<<<<<< Updated upstream
               icon: LucideIcons.users,
+=======
+              icon: AppIcons.usersRound,
+              tone: Tone.group,
+>>>>>>> Stashed changes
               title: 'Chưa có nhóm',
               message: 'Tạo nhóm trước để gửi lời Hỏi giờ.',
               actions: [ToneButton(label: 'Tạo nhóm', onPressed: () => createTeamDialog(context, ref))],
@@ -292,4 +297,179 @@ class _AskCreateScreenState extends ConsumerState<AskCreateScreen> {
       ),
     );
   }
+<<<<<<< Updated upstream
+=======
+
+  Widget _form(BuildContext context, AppData data, Team team) {
+    final p = context.flow;
+    final now = DateTime.now();
+    final forced = team.forceAnonymous;
+    final preset = MeetPreset.of(_purpose);
+    final suggestions = team.kind == 'class'
+        ? suggestForTeam(data, null, preset, minutes: _minutes, lateNight: _late, count: 5, now: now)
+        : suggestForTeam(data, team, preset, minutes: _minutes, lateNight: _late, count: 5, now: now);
+    bool picked(TimeRange r) => _slots.any((x) => x.start == r.start && x.end == r.end);
+    final custom =
+        _slots.where((s) => !suggestions.any((x) => x.range.start == s.start && x.range.end == s.end)).toList();
+    return FlowList(bottom: 32, top: 0, children: [
+      TextField(
+        controller: _title,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => _titleEdited = true,
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink),
+        decoration: const InputDecoration(labelText: 'Hẹn làm gì?'),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        initialValue: team.id,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Gửi cho nhóm', prefixIcon: Icon(AppIcons.usersRound, size: 20)),
+        items: [
+          for (final t in data.teams)
+            DropdownMenuItem(
+                value: t.id, child: Text('${t.name} · ${t.members.length + 1} người', overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => setState(() {
+          _teamId = v;
+          _loadCount();
+        }),
+      ),
+      const SectionHeader('Mục đích'),
+      PurposeChips(
+        selected: _purpose,
+        onChanged: (v) => setState(() {
+          _purpose = v;
+          _minutes = MeetPreset.of(v).minutes;
+          if (!_titleEdited) _title.text = _defaultTitle(v);
+        }),
+      ),
+      const SizedBox(height: 10),
+      Row(children: [
+        Text('Thời lượng', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SizedBox(
+            height: 40,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final m in const [30, 60, 90, 120, 180])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    selected: _minutes == m,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _minutes = m),
+                    label: Text(minutesText(m)),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ]),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _late,
+        onChanged: (v) => setState(() => _late = v),
+        title: const Text('Tính cả giờ khuya', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: const Text('Cho phép gợi ý kéo dài tới 24:00'),
+      ),
+      SectionHeader('Gợi ý giờ', count: suggestions.isEmpty ? null : suggestions.length),
+      if (suggestions.isEmpty)
+        const NoteBox(
+          icon: AppIcons.calendarX,
+          child: Text('7 ngày tới không có khung nào hợp. Thử mục đích khác, giảm thời lượng hoặc tự chọn giờ.'),
+        )
+      else
+        ListGroup(inset: 72, children: [
+          for (final s in suggestions)
+            SuggestionTile(s: s, now: now, added: picked(s.range), onTap: () => _toggle(s.range)),
+        ]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Muted(
+          team.kind == 'class'
+              ? 'Cả lớp không chia sẻ giờ rảnh, nên app chỉ dựa vào lịch của bạn.'
+              : 'Dựa trên lịch của bạn và ${teamCodes(team, now).length} người đã chia sẻ giờ rảnh. '
+                  'Giờ nhận hẹn của bạn: ${hmMin(data.meetFrom)}–${hmMin(data.meetTo)}.',
+          size: 12.5,
+        ),
+      ),
+      SectionHeader('Khung đã chọn',
+          count: _slots.length,
+          action: 'Tự chọn giờ',
+          onAction: _slots.length >= AskProtocol.maxSlots ? null : _addSlot),
+      if (_slots.isEmpty)
+        const Muted('Chạm vào gợi ý ở trên, hoặc tự chọn giờ. Hỏi ít khung để lộ ít thông tin về lịch của mọi người.',
+            size: 13)
+      else
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (var i = 0; i < _slots.length; i++)
+            InputChip(
+              label: Text(
+                  '${i + 1}. ${shortWeekday(_slots[i].start)} ${dm(_slots[i].start)} · ${hm(_slots[i].start)}–${hm(_slots[i].end)}'),
+              onDeleted: () => setState(() => _slots.removeAt(i)),
+              deleteIcon: const Icon(AppIcons.x, size: 16),
+              backgroundColor: custom.contains(_slots[i]) ? p.soft(Tone.klass) : p.soft(Tone.group),
+            ),
+        ]),
+      const SectionHeader('Đi đâu, làm gì? (tuỳ chọn, tối đa 3)'),
+      if (_options.isNotEmpty)
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final o in _options)
+            InputChip(
+              label: Text(o),
+              avatar: const Icon(AppIcons.mapPin, size: 16),
+              onDeleted: () => setState(() => _options.remove(o)),
+              deleteIcon: const Icon(AppIcons.x, size: 16),
+            ),
+        ]),
+      if (_options.length < AskProtocol.maxOptions)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextField(
+            controller: _option,
+            decoration: InputDecoration(
+              hintText: 'Đi đâu, làm gì? Ví dụ: Thư viện cơ sở B',
+              suffixIcon: IconButton(
+                tooltip: 'Thêm lựa chọn',
+                icon: const Icon(AppIcons.plus),
+                onPressed: () => setState(() {
+                  final v = _option.text.trim();
+                  if (v.isNotEmpty && !_options.contains(v)) _options.add(v);
+                  _option.clear();
+                }),
+              ),
+            ),
+            onSubmitted: (v) => setState(() {
+              if (v.trim().isNotEmpty && !_options.contains(v.trim())) _options.add(v.trim());
+              _option.clear();
+            }),
+          ),
+        ),
+      const SizedBox(height: 8),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: forced || _anonymous,
+        onChanged: forced ? null : (v) => setState(() => _anonymous = v),
+        title: const Text('Ẩn danh', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(
+            forced ? 'Bắt buộc với cả lớp hoặc nhóm trên 12 người' : 'Chỉ hiện số người mỗi khung, không hiện tên'),
+      ),
+      NoteBox.text(
+        _todayCount >= 3
+            ? 'Hôm nay nhóm này đã có 3 lời hẹn, hãy đợi tới mai.'
+            : 'Lời hẹn thứ ${_todayCount + 1}/3 hôm nay cho nhóm này. Mã hết hạn sau 24 giờ.',
+        icon: AppIcons.shieldCheck,
+        tone: _todayCount >= 3 ? Tone.alert : null,
+      ),
+      const SizedBox(height: 14),
+      ToneButton(
+        label: _slots.isEmpty ? 'Chọn khung giờ để gửi' : 'Tạo lời hẹn · ${_slots.length} khung',
+        icon: AppIcons.send,
+        tone: Tone.group,
+        expand: true,
+        onPressed: _todayCount >= 3 || _slots.isEmpty ? null : () => _create(team),
+      ),
+    ]);
+  }
+>>>>>>> Stashed changes
 }

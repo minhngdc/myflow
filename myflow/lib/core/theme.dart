@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Màu mang nghĩa: mỗi màu chỉ dùng cho một loại thông tin (xem mục 13 hồ sơ).
 /// Giá trị nhạt (sáng); bản đầy đủ theo sáng/tối nằm trong [FlowPalette].
@@ -117,9 +118,13 @@ extension FlowThemeX on BuildContext {
   TextTheme get text => Theme.of(this).textTheme;
 }
 
+<<<<<<< Updated upstream
 /// Manrope cho tiêu đề, nút, nhãn; Nunito Sans cho nội dung mô tả.
 const String flowFont = 'Manrope';
 const String flowBodyFont = 'NunitoSans';
+=======
+/// Manrope cho tiêu đề, nút, nhãn; Nunito Sans cho nội dung (cả hai đủ dấu tiếng Việt, nhúng sẵn).
+>>>>>>> Stashed changes
 
 ThemeData buildTheme(Brightness brightness) {
   final p = brightness == Brightness.light ? FlowPalette.light : FlowPalette.dark;
@@ -142,8 +147,15 @@ ThemeData buildTheme(Brightness brightness) {
     outline: p.ink3,
     outlineVariant: p.line,
   );
+<<<<<<< Updated upstream
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: flowFont, brightness: brightness);
   final tt = base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink, fontFamily: flowFont);
+=======
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  final tt = GoogleFonts.quicksandTextTheme(base.textTheme).apply(bodyColor: p.ink, displayColor: p.ink);
+  TextStyle? body(TextStyle? s, double size, {Color? color}) =>
+      s?.copyWith(fontSize: size, fontWeight: FontWeight.w400, height: 1.45, color: color);
+>>>>>>> Stashed changes
   final textTheme = tt.copyWith(
     headlineSmall: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
     titleLarge: tt.titleLarge?.copyWith(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.25),
@@ -154,7 +166,12 @@ ThemeData buildTheme(Brightness brightness) {
     bodySmall: tt.bodySmall?.copyWith(fontFamily: flowBodyFont, fontWeight: FontWeight.w400, fontSize: 12.5, color: p.ink2, height: 1.4),
     labelSmall: tt.labelSmall?.copyWith(fontSize: 11.5, color: p.ink2),
   );
+<<<<<<< Updated upstream
   final rounded20 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
+=======
+  final btnText = GoogleFonts.quicksand(fontWeight: FontWeight.w700, fontSize: 15);
+  final r16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+>>>>>>> Stashed changes
   return base.copyWith(
     textTheme: textTheme,
     scaffoldBackgroundColor: p.paper,
@@ -171,7 +188,13 @@ ThemeData buildTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       elevation: 0,
       centerTitle: false,
+<<<<<<< Updated upstream
       titleTextStyle: TextStyle(fontFamily: flowFont, fontSize: 19, fontWeight: FontWeight.w600, color: p.ink),
+=======
+      iconTheme: IconThemeData(color: p.ink, size: 22),
+      actionsIconTheme: IconThemeData(color: p.ink2, size: 22),
+      titleTextStyle: GoogleFonts.quicksand(fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
+>>>>>>> Stashed changes
     ),
     cardTheme: CardThemeData(
       color: p.surface,
@@ -184,12 +207,23 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: p.soft(Tone.klass),
+<<<<<<< Updated upstream
       height: 72,
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontFamily: flowFont,
             fontSize: 12,
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
             color: s.contains(WidgetState.selected) ? p.ink : p.ink2,
+=======
+      indicatorShape: const StadiumBorder(),
+      elevation: 0,
+      height: 66,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => GoogleFonts.quicksand(
+            fontSize: 11.5,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+            color: s.contains(WidgetState.selected) ? p.strong(Tone.klass) : p.ink3,
+>>>>>>> Stashed changes
           )),
       iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.strong(Tone.klass) : p.ink2)),
@@ -238,12 +272,23 @@ ThemeData buildTheme(Brightness brightness) {
       filled: true,
       fillColor: p.surface,
       isDense: true,
+<<<<<<< Updated upstream
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       labelStyle: TextStyle(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.line)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.line)),
       focusedBorder:
           OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: klass, width: 2)),
+=======
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      hintStyle: GoogleFonts.quicksand(color: p.ink3, fontSize: 14.5),
+      labelStyle: TextStyle(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 14),
+      floatingLabelStyle: TextStyle(color: p.strong(Tone.klass), fontWeight: FontWeight.w700),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.line)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.line)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: primary, width: 1.6)),
+>>>>>>> Stashed changes
     ),
     switchTheme: SwitchThemeData(
       trackColor:
@@ -256,8 +301,13 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
     snackBarTheme: SnackBarThemeData(
+<<<<<<< Updated upstream
       backgroundColor: p.ink,
       contentTextStyle: TextStyle(fontFamily: flowFont, color: p.paper, fontSize: 13.5),
+=======
+      backgroundColor: brightness == Brightness.light ? Brand.navy : p.surface3,
+      contentTextStyle: GoogleFonts.quicksand(color: Colors.white, fontSize: 14),
+>>>>>>> Stashed changes
       actionTextColor: p.snackAction,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -272,6 +322,11 @@ ThemeData buildTheme(Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
+<<<<<<< Updated upstream
+=======
+      titleTextStyle: GoogleFonts.quicksand(fontSize: 19, fontWeight: FontWeight.w800, color: p.ink),
+      contentTextStyle: GoogleFonts.quicksand(fontSize: 14.5, color: p.ink2, height: 1.45),
+>>>>>>> Stashed changes
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     listTileTheme: ListTileThemeData(iconColor: p.ink2, minVerticalPadding: 10),
@@ -280,10 +335,28 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: p.surface,
       selectedColor: p.soft(Tone.klass),
       side: BorderSide(color: p.line),
+<<<<<<< Updated upstream
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       labelStyle: TextStyle(fontFamily: flowFont, color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
     ),
     popupMenuTheme: PopupMenuThemeData(color: p.surface, surfaceTintColor: Colors.transparent, shape: rounded20),
     expansionTileTheme: ExpansionTileThemeData(shape: rounded20, collapsedShape: rounded20),
+=======
+      shape: const StadiumBorder(),
+      labelStyle: GoogleFonts.quicksand(color: p.ink2, fontWeight: FontWeight.w600, fontSize: 13),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: r16,
+      textStyle: GoogleFonts.quicksand(fontSize: 14.5, fontWeight: FontWeight.w600, color: p.ink),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: Brand.navy, borderRadius: BorderRadius.circular(8)),
+      textStyle: GoogleFonts.quicksand(color: Colors.white, fontSize: 12.5),
+    ),
+    expansionTileTheme: ExpansionTileThemeData(shape: r16, collapsedShape: r16),
+    badgeTheme: BadgeThemeData(backgroundColor: p.base(Tone.alert), textColor: Colors.white),
+>>>>>>> Stashed changes
   );
 }

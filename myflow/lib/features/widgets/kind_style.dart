@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -35,6 +35,7 @@ Color kindColor(EventKind k) {
   }
 }
 
+<<<<<<< Updated upstream
 IconData kindIcon(EventKind k) {
   switch (k) {
     case EventKind.klass:
@@ -49,3 +50,14 @@ IconData kindIcon(EventKind k) {
       return LucideIcons.calendarClock;
   }
 }
+=======
+IconData kindIcon(EventKind k) => switch (k) {
+      EventKind.klass => AppIcons.graduationCap,
+      EventKind.shift => AppIcons.coffee,
+      EventKind.exam => AppIcons.squarePen,
+      EventKind.meeting => AppIcons.usersRound,
+      EventKind.event => AppIcons.calendarHeart,
+      EventKind.deadline => AppIcons.hourglass,
+      EventKind.trip => AppIcons.luggage,
+    };
+>>>>>>> Stashed changes

@@ -1,9 +1,10 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -74,7 +75,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
       body: !_loaded
           ? const LoadingView()
           : _src == null
-              ? const EmptyState(icon: LucideIcons.imageOff, title: 'Không tìm thấy nguồn')
+              ? const EmptyState(icon: AppIcons.imageOff, title: 'Không tìm thấy nguồn')
               : async.when(
                   loading: () => const LoadingView(),
                   error: (e, _) => ErrorView(e),
@@ -111,7 +112,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
     final made = <Widget>[
       for (final e in data.events.where((e) => e.sourceId == src.id))
         ListRow(
-          lead: LeadIcon(e.weekly ? LucideIcons.calendarSync : kindIcon(e.kind), tone: kindTone(e.kind)),
+          lead: LeadIcon(e.weekly ? AppIcons.calendarSync : kindIcon(e.kind), tone: kindTone(e.kind)),
           title: e.title,
           subtitle: e.weekly
               ? 'Lặp hằng tuần · ${weekdayName(e.start)} ${hm(e.start)}'
@@ -121,7 +122,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
         ),
       for (final x in data.exceptions.where((x) => x.sourceId == src.id))
         ListRow(
-          lead: const LeadIcon(LucideIcons.refreshCw, tone: Tone.suggest),
+          lead: const LeadIcon(AppIcons.refreshCw, tone: Tone.suggest),
           title: '${x.action == 'cancel' ? 'Nghỉ' : x.action == 'extra' ? 'Học bù' : 'Dời'} buổi ${dm(x.originalDate)}',
           subtitle: 'Dòng ngoại lệ đã ghi',
           chevron: true,
@@ -135,7 +136,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
         ),
       for (final x in _extractions.where((x) => x.state == 'pending'))
         ListRow(
-          lead: const LeadIcon(LucideIcons.circleQuestionMark, tone: Tone.deadline),
+          lead: const LeadIcon(AppIcons.circleQuestionMark, tone: Tone.deadline),
           title: (x.payload['title'] ?? x.payload['event_title'] ?? 'Mục') as String,
           subtitle: 'Đang chờ trong hộp duyệt',
           chevron: true,
@@ -150,7 +151,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
       else
         FlowCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Chữ được chia sẻ', icon: LucideIcons.messageCircle),
+            const Eyebrow('Chữ được chia sẻ', icon: AppIcons.messageCircle),
             const SizedBox(height: 6),
             Text(src.ocrText, style: const TextStyle(fontSize: 13.5)),
           ]),
@@ -158,7 +159,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
       const SizedBox(height: 8),
       Wrap(spacing: 6, runSpacing: 6, children: [
         ToneChip('${src.kind == 'text' ? 'Nhận' : 'Chụp'} ${dm(src.anchorAt)} ${hm(src.anchorAt)}',
-            icon: LucideIcons.image),
+            icon: AppIcons.image),
         ToneChip('${docTypeLabel(type)} · ${src.typeConf.toStringAsFixed(2).replaceAll('.', ',')}', tone: Tone.suggest),
         if (src.blocks.isNotEmpty) ToneChip('${src.blocks.length} khung chữ'),
         if (widget.highlightBox != null) const ToneChip('Khung đỏ: mục đang duyệt', tone: Tone.alert),
@@ -180,7 +181,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
           onPressed: () async {
             await runCapture(context, ref, texts: [_ocr.text]);
           },
-          icon: const Icon(LucideIcons.refreshCw),
+          icon: const Icon(AppIcons.refreshCw),
           label: const Text('Đọc lại chữ đã sửa'),
         ),
         TextButton.icon(
@@ -188,7 +189,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
             await Clipboard.setData(ClipboardData(text: src.blocks.map((b) => b.toJson()).toList().toString()));
             if (context.mounted) showFlowSnack(context, 'Đã chép dữ liệu OCR (khung chữ JSON).');
           },
-          icon: const Icon(LucideIcons.copy),
+          icon: const Icon(AppIcons.copy),
           label: const Text('Chép dữ liệu OCR'),
         ),
       ]),
@@ -226,14 +227,14 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
         );
     return [
       NoteBox.text('Chạm vào tên của bạn trong bảng. App chỉ lấy đúng hàng đó, không lưu ca của người khác.',
-          icon: LucideIcons.pointer),
+          icon: AppIcons.pointer),
       const SizedBox(height: 10),
       if (suggest != null && row == null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: PillButton(
             label: 'Gợi ý: hàng “${rows[suggest].label}”',
-            icon: LucideIcons.userSearch,
+            icon: AppIcons.userSearch,
             onTap: () => setState(() => _row = suggest),
           ),
         ),
@@ -316,14 +317,14 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
       else ...[
         SectionHeader('Ca của ${rows[row].label} · ${slots.length} ca'),
         if (slots.isEmpty)
-          NoteBox.text('Hàng này không có ô nào khớp bảng mã ca. Kiểm tra lại bảng mã ca.', icon: LucideIcons.info)
+          NoteBox.text('Hàng này không có ô nào khớp bảng mã ca. Kiểm tra lại bảng mã ca.', icon: AppIcons.info)
         else
           ListGroup(children: [
             for (final s in slots)
               () {
                 final c = clashOf(s);
                 return ListRow(
-                  lead: LeadIcon(c == null ? LucideIcons.coffee : LucideIcons.triangleAlert,
+                  lead: LeadIcon(c == null ? AppIcons.coffee : AppIcons.triangleAlert,
                       tone: c == null ? Tone.shift : Tone.alert),
                   title: '${weekdayName(s.date)} ${dm(s.date)} · ${_label(s)}',
                   subtitle: '${_hm(s.startMin)}–${_hm(s.endMin)}${c == null ? '' : ''}',
@@ -347,7 +348,7 @@ class _SourceViewerScreenState extends ConsumerState<SourceViewerScreen> {
         const SizedBox(height: 12),
         ToneButton(
           label: 'Thêm ${slots.length} ca vào lịch',
-          icon: LucideIcons.calendarCheck,
+          icon: AppIcons.calendarCheck,
           expand: true,
           onPressed: slots.isEmpty
               ? null
@@ -484,10 +485,8 @@ class _BoxPainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
               text: b.text,
-              style: TextStyle(
-                  fontSize: (b.height * scale * 0.62).clamp(6, 14).toDouble(),
-                  color: const Color(0xFF26303D),
-                  fontFamily: flowFont)),
+              style: GoogleFonts.quicksand(
+                  fontSize: (b.height * scale * 0.62).clamp(6, 14).toDouble(), color: const Color(0xFF26303D))),
           textDirection: TextDirection.ltr,
           maxLines: 1,
           ellipsis: '…',

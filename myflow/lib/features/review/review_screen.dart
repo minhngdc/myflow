@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../domain/models.dart';
@@ -148,14 +148,36 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             return Center(
               child: SingleChildScrollView(
                 child: EmptyState(
+<<<<<<< Updated upstream
                   icon: LucideIcons.checkCheck,
                   title: 'Đã xếp xong',
+=======
+                  icon: AppIcons.partyPopper,
+                  tone: Tone.group,
+                  sticker: Sticker.success,
+                  art: data.sceneOn && MascotScope.of(context)
+                      ? SizedBox(
+                          width: 320,
+                          child: N8Scene(
+                            bg: homeBg(data.homeBgId),
+                            pose: poseForMood(SceneMood.celebrate),
+                            say: 'Xếp xong hết rồi!',
+                          ),
+                        )
+                      : null,
+                  title: 'Đã xếp xong!',
+>>>>>>> Stashed changes
                   message: _accepted == 0
                       ? 'Không còn mục nào chờ duyệt. Chia sẻ ảnh hoặc gõ nhanh để thêm.'
                       : 'Bạn đã duyệt $_accepted mục vào lịch.',
                   actions: [
                     ToneButton(
+<<<<<<< Updated upstream
                       label: 'Xem lịch tuần',
+=======
+                      label: 'Xem lịch',
+                      icon: AppIcons.calendarDays,
+>>>>>>> Stashed changes
                       onPressed: () {
                         ref.read(homeTabProvider.notifier).go(1);
                         Navigator.popUntil(context, (r) => r.isFirst);
@@ -179,7 +201,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     TextSpan(text: ' mục · từ $sources nguồn'),
                   ])),
                 ),
+<<<<<<< Updated upstream
                 TextButton(onPressed: _acceptAll, child: const Text('Nhận tất cả ≥ 0,85')),
+=======
+                TextButton.icon(
+                  onPressed: _acceptAll,
+                  icon: const Icon(AppIcons.checkCheck, size: 18),
+                  label: const Text('Nhận mục chắc chắn'),
+                ),
+>>>>>>> Stashed changes
               ]),
             ),
             Expanded(
@@ -201,6 +231,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               ),
             ),
             Padding(
+<<<<<<< Updated upstream
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _Round(
@@ -234,6 +265,34 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 const SizedBox(width: 40),
                 Text('Nhận →', style: TextStyle(fontSize: 11.5, color: p.ink3)),
               ]),
+=======
+              padding: const EdgeInsets.only(bottom: 22),
+              child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Round(
+                        icon: AppIcons.x,
+                        tone: Tone.alert,
+                        size: 62,
+                        label: 'Bỏ',
+                        onTap: () => _controller.swipe(CardSwiperDirection.left)),
+                    const SizedBox(width: 26),
+                    _Round(
+                        icon: AppIcons.pencil,
+                        tone: Tone.suggest,
+                        size: 50,
+                        label: 'Sửa',
+                        onTap: () => _controller.swipe(CardSwiperDirection.top)),
+                    const SizedBox(width: 26),
+                    _Round(
+                        icon: AppIcons.check,
+                        tone: Tone.group,
+                        size: 62,
+                        label: 'Nhận',
+                        onTap: () => _controller.swipe(CardSwiperDirection.right)),
+                  ]),
+>>>>>>> Stashed changes
             ),
           ]);
         },

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -22,6 +22,7 @@ class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
 
   static IconData _icon(DocType t) => switch (t) {
+<<<<<<< Updated upstream
         DocType.timetable => LucideIcons.calendarRange,
         DocType.exam => LucideIcons.squarePen,
         DocType.deadline => LucideIcons.clipboardList,
@@ -29,6 +30,20 @@ class SourcesScreen extends ConsumerWidget {
         DocType.shift => LucideIcons.table,
         DocType.event => LucideIcons.megaphone,
         DocType.other => LucideIcons.image,
+=======
+        DocType.timetable => AppIcons.calendarRange,
+        DocType.exam => AppIcons.squarePen,
+        DocType.deadline => AppIcons.clipboardList,
+        DocType.change => AppIcons.refreshCw,
+        DocType.shift => AppIcons.table,
+        DocType.event => AppIcons.megaphone,
+        DocType.ticket => AppIcons.ticket,
+        DocType.delivery => AppIcons.package,
+        DocType.bill => AppIcons.receipt,
+        DocType.appointment => AppIcons.stethoscope,
+        DocType.invite => AppIcons.mailOpen,
+        DocType.other => AppIcons.image,
+>>>>>>> Stashed changes
       };
 
   static Tone _tone(DocType t) => switch (t) {
@@ -36,6 +51,16 @@ class SourcesScreen extends ConsumerWidget {
         DocType.exam || DocType.deadline => Tone.deadline,
         DocType.change => Tone.suggest,
         DocType.shift => Tone.shift,
+<<<<<<< Updated upstream
+=======
+        DocType.ticket ||
+        DocType.delivery ||
+        DocType.bill ||
+        DocType.appointment ||
+        DocType.invite ||
+        DocType.event =>
+          Tone.event,
+>>>>>>> Stashed changes
         _ => Tone.neutral,
       };
 
@@ -47,7 +72,7 @@ class SourcesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'sources-fab',
         onPressed: () => pickAndCapture(context, ref),
-        icon: const Icon(LucideIcons.imagePlus),
+        icon: const Icon(AppIcons.imagePlus),
         label: const Text('Thêm ảnh'),
       ),
       body: async.when(
@@ -57,7 +82,7 @@ class SourcesScreen extends ConsumerWidget {
           final shown = list.where((s) => s.kind != 'manual').toList();
           if (shown.isEmpty) {
             return const EmptyState(
-              icon: LucideIcons.images,
+              icon: AppIcons.images,
               tone: Tone.klass,
               title: 'Chưa có ảnh nào',
               message: 'Chia sẻ ảnh thời khoá biểu, bảng ca, lịch thi vào MyFlow. Ảnh được đọc ngay trên máy.',
@@ -65,7 +90,7 @@ class SourcesScreen extends ConsumerWidget {
           }
           return FlowList(children: [
             NoteBox.text('Ảnh và chữ chỉ nằm trên máy này. Xoá toàn bộ trong Cài đặt → Xoá dữ liệu.',
-                icon: LucideIcons.lock),
+                icon: AppIcons.lock),
             const SizedBox(height: 12),
             ListGroup(children: [
               for (final s in shown)

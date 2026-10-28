@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/time_utils.dart';
@@ -137,9 +137,15 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                 ]),
               ),
               if (expired)
+<<<<<<< Updated upstream
                 NoteBox.text('Lời hỏi đã hết hạn. Nhờ $who tạo lại mã mới.',
                     icon: LucideIcons.timerOff, tone: Tone.alert),
               SectionHeader(isSwap ? 'Máy bạn xét' : 'Máy bạn đề xuất'),
+=======
+                NoteBox.text('Lời hẹn đã hết hạn. Nhờ $who gửi lại lời hẹn mới.',
+                    icon: AppIcons.timerOff, tone: Tone.alert),
+              SectionHeader(isSwap ? 'App xét theo lịch của bạn' : 'App đề xuất theo lịch của bạn'),
+>>>>>>> Stashed changes
               for (var i = 0; i < invite.slots.length; i++)
                 FlowCard(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -164,7 +170,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                     ]),
                     const SizedBox(height: 6),
                     Row(children: [
-                      Icon(LucideIcons.lock, size: 14, color: p.ink3),
+                      Icon(AppIcons.lock, size: 14, color: p.ink3),
                       const SizedBox(width: 4),
                       Expanded(child: Muted('Chỉ bạn thấy: ${i < _reasons.length ? _reasons[i] : ''}', size: 12)),
                     ]),
@@ -176,7 +182,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
                   for (var i = 0; i < invite.options.length; i++)
                     PillButton(
                       label: invite.options[i],
-                      icon: _opt[i] ? LucideIcons.check : LucideIcons.mapPin,
+                      icon: _opt[i] ? AppIcons.check : AppIcons.mapPin,
                       selected: _opt[i],
                       onTap: () => setState(() => _opt = List<bool>.from(_opt)..[i] = !_opt[i]),
                     ),
@@ -205,7 +211,7 @@ class _AskAnswerScreenState extends ConsumerState<AskAnswerScreen> {
               const SizedBox(height: 12),
               ToneButton(
                 label: 'Gửi câu trả lời',
-                icon: LucideIcons.send,
+                icon: AppIcons.send,
                 tone: Tone.group,
                 expand: true,
                 onPressed: expired ? null : _send,

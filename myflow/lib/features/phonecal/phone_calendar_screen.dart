@@ -1,7 +1,7 @@
 import 'package:device_calendar/device_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/ids.dart';
 import '../../core/theme.dart';
@@ -121,7 +121,7 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
             FlowCard(
               tone: Tone.klass,
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(LucideIcons.lock, color: p.strong(Tone.klass)),
+                Icon(AppIcons.lock, color: p.strong(Tone.klass)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text.rich(TextSpan(style: const TextStyle(fontSize: 13.5), children: [
@@ -136,22 +136,26 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
               const Padding(padding: EdgeInsets.all(24), child: LoadingView())
             else if (_granted == false) ...[
               EmptyState(
-                icon: LucideIcons.calendarX,
+                icon: AppIcons.calendarX,
                 tone: Tone.klass,
                 title: 'Chưa có quyền Lịch',
                 message: 'Cho phép để MyFlow biết giờ bạn bận (Google Calendar, Outlook…) khi tự trả lời Hỏi giờ. '
                     'Nếu đã từ chối, mở Cài đặt điện thoại → Ứng dụng → MyFlow → Quyền → Lịch.',
                 actions: [
+<<<<<<< Updated upstream
                   ToneButton(
                       label: 'Cho phép đọc Lịch',
                       icon: LucideIcons.shieldCheck,
                       onPressed: () => _load(ask: true)),
+=======
+                  ToneButton(label: 'Cho phép đọc Lịch', icon: AppIcons.shieldCheck, onPressed: () => _load(ask: true)),
+>>>>>>> Stashed changes
                 ],
               ),
               const SectionHeader('Hoặc nhập tay'),
               OutlinedButton.icon(
                   onPressed: _manualBusy,
-                  icon: const Icon(LucideIcons.calendarPlus),
+                  icon: const Icon(AppIcons.calendarPlus),
                   label: const Text('Thêm khung bận tay')),
             ] else ...[
               SectionHeader('Lịch được đọc · ${selected.length}/${_cals.length}'),
@@ -161,8 +165,12 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                 ListGroup(children: [
                   for (final c in _cals)
                     ListRow(
+<<<<<<< Updated upstream
                       lead: LeadIcon(LucideIcons.calendar,
                           tone: selected.contains(c.id) ? Tone.klass : Tone.neutral),
+=======
+                      lead: LeadIcon(AppIcons.calendar, tone: selected.contains(c.id) ? Tone.klass : Tone.neutral),
+>>>>>>> Stashed changes
                       title: c.name ?? 'Lịch',
                       subtitle: '${c.accountName ?? 'Trên máy'} · ${_busy[c.id]?.length ?? 0} khung tuần này',
                       trailing: Switch(value: selected.contains(c.id), onChanged: (v) => _toggle(selected, c.id!, v)),
@@ -222,7 +230,7 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                     .toList(),
               ),
               child: const Row(children: [
-                LeadIcon(LucideIcons.share, tone: Tone.klass),
+                LeadIcon(AppIcons.share, tone: Tone.klass),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -230,19 +238,19 @@ class _PhoneCalendarScreenState extends ConsumerState<PhoneCalendarScreen> {
                     Muted('Môn lặp ghi một dòng có quy tắc lặp tuần', size: 12),
                   ]),
                 ),
-                Icon(LucideIcons.chevronRight),
+                Icon(AppIcons.chevronRight),
               ]),
             ),
             ListGroup(children: [
               ListRow(
-                lead: const LeadIcon(LucideIcons.calendarPlus),
+                lead: const LeadIcon(AppIcons.calendarPlus),
                 title: 'Lịch dùng để ghi',
                 subtitle: writeName ?? (data.writeCalendarId == null ? 'Hỏi mỗi lần ghi' : 'Đã chọn'),
                 chevron: true,
                 onTap: () => pickWriteCalendar(context, ref, forceAsk: true),
               ),
               ListRow(
-                lead: const LeadIcon(LucideIcons.lock),
+                lead: const LeadIcon(AppIcons.lock),
                 title: 'Thêm khung bận tay',
                 subtitle: 'Riêng tư: nhóm chỉ thấy “bận”',
                 chevron: true,

@@ -3,9 +3,16 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+<<<<<<< Updated upstream
+=======
+import 'package:google_fonts/google_fonts.dart';
+import 'package:myflow/core/app_icons.dart';
+import 'package:myflow/features/calendar/calendar_screen.dart';
+import 'package:myflow/features/groups/groups_screen.dart';
+import 'package:myflow/features/today/today_screen.dart';
+>>>>>>> Stashed changes
 import 'package:myflow/app.dart';
 import 'package:myflow/core/theme.dart';
 import 'package:myflow/data/app_data.dart';
@@ -45,17 +52,8 @@ void main() {
   late List<SourceDoc> sources;
 
   setUpAll(() async {
-    // Dùng font thật để đo bề rộng chữ như trên máy (font mặc định của test rộng gấp đôi).
-    Future<void> loadFont(String family, List<String> files) async {
-      final font = FontLoader(family);
-      for (final f in files) {
-        font.addFont(File('assets/fonts/$f.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
-      }
-      await font.load();
-    }
-
-    await loadFont(flowFont, ['Manrope-500', 'Manrope-600', 'Manrope-700', 'Manrope-800']);
-    await loadFont(flowBodyFont, ['NunitoSans-400', 'NunitoSans-600']);
+    // Dùng Quicksand nhúng sẵn, không tải qua mạng, để đo bề rộng chữ như trên máy.
+    GoogleFonts.config.allowRuntimeFetching = false; // dùng Quicksand nhúng trong assets/google_fonts
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     final dir = await Directory.systemTemp.createTemp('myflow_test');
@@ -96,6 +94,90 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ProviderScope(
       overrides: [repoProvider.overrideWith((ref) async => repo)],
+<<<<<<< Updated upstream
+=======
+      child: const MyFlowApp(showSplash: false),
+    ));
+    await settle(tester);
+    expect(find.byIcon(AppIcons.inbox), findsWidgets);
+    expect(find.byIcon(AppIcons.plus), findsWidgets);
+    for (final tab in [1, 2, 3, 0]) {
+      await tester.tap(find.byKey(ValueKey('nav-$tab')));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'tab $tab');
+    }
+    await tester.tap(find.byTooltip('Mở menu'));
+    await settle(tester);
+    expect(find.text('Đối chiếu tin đổi lịch'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Túi sự kiện'), 120, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Túi sự kiện'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Giao diện toàn app'), 120, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Bạn đồng hành và Nền nhà'), findsOneWidget);
+    // A18, A19: không còn Timeline, Hỏi nhanh, Nhắn nhanh mẫu, mã xin dời ở đường đi chính.
+    for (final t in ['Timeline', 'Hỏi nhanh', 'Nhắn nhanh', 'Gửi mã xin dời']) {
+      expect(find.textContaining(t), findsNothing, reason: t);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('V14-02: nút + Tạo mở menu Sự kiện / Việc / Nói nhanh / Ảnh', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [repoProvider.overrideWith((ref) async => repo)],
+      child: const MyFlowApp(showSplash: false),
+    ));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-capture')));
+    await settle(tester);
+    expect(find.text('Tạo mới'), findsOneWidget);
+    for (final t in ['Sự kiện', 'Việc cần làm', 'Nói nhanh', 'Chụp hoặc chọn ảnh']) {
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(t)), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('lần đầu mở app: onboarding 3 trang, nhập tên, chọn bạn đồng hành rồi vào app', (tester) async {
+    await tester.runAsync(() => repo.setSetting('onboarded', ''));
+    addTearDown(() => tester.runAsync(() => repo.setSetting('onboarded', '1')));
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [repoProvider.overrideWith((ref) async => repo)],
+      child: const MyFlowApp(showSplash: false),
+    ));
+    await settle(tester);
+    expect(find.text('Lịch nằm trong ảnh và tin nhắn'), findsOneWidget);
+    await tester.tap(find.text('Tiếp'));
+    await settle(tester);
+    expect(find.text('Ba quyền, nói rõ từng cái'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'An');
+    await tester.pump();
+    await tester.tap(find.text('Tiếp'));
+    await settle(tester);
+    expect(find.text('Chọn bạn đồng hành'), findsOneWidget);
+    await tester.tap(find.text('Cún'));
+    await tester.pump();
+    await tester.tap(find.text('Để sau'));
+    await settle(tester);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final st = (await tester.runAsync(() => repo.settings()))!;
+    expect(st['my_name'], 'An');
+    expect(st['onboarded'], '1');
+    expect(st['avatar_species'], 'dog');
+    await tester.runAsync(() => repo.setSetting('my_name', 'Minh'));
+    await tester.runAsync(() => repo.setSetting('avatar_species', 'cat'));
+  });
+
+  testWidgets('màn chào chạy hết hoạt ảnh rồi vào app', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [repoProvider.overrideWith((ref) async => repo)],
+>>>>>>> Stashed changes
       child: const MyFlowApp(),
     ));
     await tester.pump(const Duration(milliseconds: 1500)); // qua màn chào

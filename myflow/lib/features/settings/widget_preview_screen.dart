@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
 import '../../services/home_widget_service.dart';
@@ -46,7 +46,7 @@ class WidgetPreviewScreen extends ConsumerWidget {
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Eyebrow(s.label, icon: LucideIcons.camera, tone: Tone.klass)),
+                      Expanded(child: Eyebrow(s.label, icon: AppIcons.camera, tone: Tone.klass)),
                       Muted(s.time, size: 12),
                     ]),
                     const SizedBox(height: 6),
@@ -73,15 +73,38 @@ class WidgetPreviewScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text('⚠ ${s.alert!}', style: TextStyle(fontSize: 12, color: p.strong(Tone.alert))),
                     ],
+<<<<<<< Updated upstream
+=======
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(
+                        child: ToneButton(
+                            label: 'Chụp',
+                            icon: AppIcons.camera,
+                            soft: true,
+                            small: true,
+                            onPressed: () => showCaptureSheet(context, ref)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ToneButton(
+                            label: 'Nói',
+                            icon: AppIcons.mic,
+                            soft: true,
+                            small: true,
+                            onPressed: () => showQuickAddSheet(context, ref, voice: true)),
+                      ),
+                    ]),
+>>>>>>> Stashed changes
                   ]),
                 ),
                 const SizedBox(height: 24),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                   for (final (i, l) in const [
-                    (LucideIcons.phone, 'Điện thoại'),
-                    (LucideIcons.messageCircle, 'Tin nhắn'),
-                    (LucideIcons.images, 'Ảnh'),
-                    (LucideIcons.camera, 'MyFlow')
+                    (AppIcons.phone, 'Điện thoại'),
+                    (AppIcons.messageCircle, 'Tin nhắn'),
+                    (AppIcons.images, 'Ảnh'),
+                    (AppIcons.camera, 'MyFlow')
                   ])
                     Column(children: [
                       Container(
@@ -98,13 +121,19 @@ class WidgetPreviewScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             NoteBox.text(
+<<<<<<< Updated upstream
               'Thêm widget: giữ màn hình chính → Tiện ích (Widgets) → MyFlow. Widget tự cập nhật mỗi khi lịch hoặc việc đổi.',
               icon: LucideIcons.layoutGrid,
+=======
+              'Thêm widget: giữ màn hình chính → Tiện ích (Widgets) → MyFlow. Widget tự cập nhật mỗi khi lịch đổi; '
+              'nút Chụp và Nói mở thẳng luồng thêm.',
+              icon: AppIcons.layoutGrid,
+>>>>>>> Stashed changes
             ),
             const SizedBox(height: 10),
             ToneButton(
               label: 'Đặt widget lên màn hình chính',
-              icon: LucideIcons.smartphone,
+              icon: AppIcons.smartphone,
               expand: true,
               onPressed: () async {
                 await HomeWidgetService.update(data);
@@ -125,7 +154,7 @@ class WidgetPreviewScreen extends ConsumerWidget {
                 await HomeWidgetService.update(data);
                 if (context.mounted) showFlowSnack(context, 'Đã cập nhật widget.');
               },
-              icon: const Icon(LucideIcons.refreshCw),
+              icon: const Icon(AppIcons.refreshCw),
               label: const Text('Cập nhật widget ngay'),
             ),
           ]);
