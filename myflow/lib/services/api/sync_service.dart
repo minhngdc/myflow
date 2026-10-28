@@ -24,9 +24,12 @@ class SyncReport {
       if (pulled > 0) 'nhận $pulled',
       if (deleted > 0) 'xoá $deleted',
     ];
-    final head = parts.isEmpty ? 'Đã khớp, không có gì mới' : 'Đã đồng bộ: ${parts.join(', ')}';
+    final head = parts.isEmpty
+        ? 'Đã khớp, không có gì mới'
+        : 'Đã đồng bộ: ${parts.join(', ')}';
     final notes = [
-      if (skippedUndated > 0) '$skippedUndated việc chưa có hạn giữ trên máy (máy chủ cần hạn)',
+      if (skippedUndated > 0)
+        '$skippedUndated việc chưa có hạn chưa đồng bộ được',
       if (skippedPrivate > 0) '$skippedPrivate lịch riêng tư không gửi đi',
     ];
     return notes.isEmpty ? head : '$head · ${notes.join(' · ')}';
@@ -38,7 +41,7 @@ class SyncReport {
 /// So khớp ba chiều theo từng mục: bản trên máy, bản trên máy chủ và bản đã khớp lần trước (lưu dưới dạng dấu
 /// vân tay). Chỉ máy đổi thì gửi lên; chỉ máy chủ đổi thì nhận về; cả hai đổi thì bản trên máy thắng. Mục đã khớp
 /// mà bị xoá ở một phía thì xoá ở phía kia. Không bao giờ gửi: lịch riêng tư, ảnh nguồn, chữ OCR, ngoại lệ của
-/// lịch lặp, lịch âm. Việc chưa có hạn ở lại trên máy vì máy chủ bắt buộc `due_at`.
+/// lịch lặp, lịch âm. Việc chưa có hạn đồng bộ với `due_at: null`.
 class SyncService {
   SyncService(this.client, this.repo);
   final ApiClient client;
@@ -50,7 +53,8 @@ class SyncService {
 
   /// Một lần xoá không được quá nửa số mục đã khớp (trừ khi rất ít): tránh lỡ tay xoá sạch dữ liệu trên máy chủ
   /// sau khi máy vừa bị xoá dữ liệu hoặc nạp lại dữ liệu mẫu.
-  static bool _massDelete(int missing, int mapped) => missing > 5 && missing * 2 > mapped;
+  static bool _massDelete(int missing, int mapped) =>
+      missing > 5 && missing * 2 > mapped;
 
   Future<SyncReport> sync(AppData data) async {
     final report = SyncReport();
@@ -66,8 +70,10 @@ class SyncService {
 
   // ---------------- Việc ----------------
 
-  Future<void> _syncTasks(AppData data, Map<String, _Link> map, SyncReport report) async {
-    final remote = {for (final r in await client.getAll('/tasks')) _id(r): r}..remove(null);
+  Future<void> _syncTasks(
+      AppData data, Map<String, _Link> map, SyncReport report) async {
+    final remote = {for (final r in await client.getAll('/tasks')) _id(r): r}
+      ..remove(null);
     final local = {for (final t in data.tasks) t.id: t};
     final linkedRemote = {for (final l in map.values) l.remote};
 
@@ -77,7 +83,8 @@ class SyncService {
         if (!local.containsKey(e.key)) e
     ];
     if (_massDelete(goneLocal.length, map.length)) {
-      report.errors.add('Bỏ qua xoá ${goneLocal.length} việc trên máy chủ vì quá nhiều cùng lúc');
+      report.errors.add(
+          'Bỏ qua xoá ${goneLocal.length} việc trên máy chủ vì quá nhiều cùng lúc');
       for (final e in goneLocal) {
         map.remove(e.key);
       }
@@ -92,14 +99,11 @@ class SyncService {
     }
 
     for (final t in local.values) {
-      if (t.due == null) {
-        report.skippedUndated++;
-        continue;
-      }
-      final mine = taskFingerprint(t.title, t.due!, t.notes, _taskDone(t));
+      final mine = taskFingerprint(t.title, t.due, t.notes, _taskDone(t));
       final link = map[t.id];
       if (link == null) {
-        final body = await _try(report, () => client.post('/tasks', _taskBody(t, create: true)));
+        final body = await _try(
+            report, () => client.post('/tasks', _taskBody(t, create: true)));
         final id = _id(ApiClient.objectOf(body, 'task'));
         if (id != null) {
           map[t.id] = _Link(id, mine);
@@ -116,7 +120,8 @@ class SyncService {
           report.deleted++;
         } else {
           map.remove(t.id);
-          final body = await _try(report, () => client.post('/tasks', _taskBody(t, create: true)));
+          final body = await _try(
+              report, () => client.post('/tasks', _taskBody(t, create: true)));
           final id = _id(ApiClient.objectOf(body, 'task'));
           if (id != null) map[t.id] = _Link(id, mine);
           report.pushed++;
@@ -125,7 +130,8 @@ class SyncService {
       }
       final theirs = _remoteTaskFingerprint(r);
       if (mine != link.base) {
-        await _try(report, () => client.patch('/tasks/${link.remote}', _taskBody(t)));
+        await _try(
+            report, () => client.patch('/tasks/${link.remote}', _taskBody(t)));
         map[t.id] = _Link(link.remote, mine);
         report.pushed++;
       } else if (theirs != null && theirs != link.base) {
@@ -140,7 +146,10 @@ class SyncService {
 
     // Mục mới trên máy chủ (tạo từ máy khác).
     for (final e in remote.entries) {
-      if (linkedRemote.contains(e.key) || map.values.any((l) => l.remote == e.key)) continue;
+      if (linkedRemote.contains(e.key) ||
+          map.values.any((l) => l.remote == e.key)) {
+        continue;
+      }
       final t = _taskFromRemote(e.value);
       final fp = _remoteTaskFingerprint(e.value);
       if (t == null || fp == null) continue;
@@ -154,36 +163,45 @@ class SyncService {
 
   Map<String, Object?> _taskBody(TaskItem t, {bool create = false}) => {
         'title': t.title,
-        'due_at': naive(t.due!),
+        'due_at': t.due == null ? null : naive(t.due!),
         'description': t.notes,
         if (create) 'status': 'pending',
-        'completed_at': _taskDone(t) ? (t.completedAt ?? DateTime.now()).toUtc().toIso8601String() : null,
+        'completed_at': _taskDone(t)
+            ? (t.completedAt ?? DateTime.now()).toUtc().toIso8601String()
+            : null,
       };
 
   String? _remoteTaskFingerprint(Map<String, dynamic> r) {
-    final due = parseTime(r['due_at'] ?? r['deadline']);
-    if (due == null) return null;
-    return taskFingerprint('${r['title'] ?? ''}', due, r['description'] as String?, _remoteDone(r));
+    final due =
+        parseTime(r.containsKey('due_at') ? r['due_at'] : r['deadline']);
+    return taskFingerprint('${r['title'] ?? ''}', due,
+        r['description'] as String?, _remoteDone(r));
   }
 
   static bool _remoteDone(Map<String, dynamic> r) {
     final s = '${r['status'] ?? ''}'.toLowerCase();
-    return r['completed_at'] != null || s == 'done' || s == 'completed' || s == 'finished';
+    return r['completed_at'] != null ||
+        s == 'done' ||
+        s == 'completed' ||
+        s == 'finished';
   }
 
   TaskItem? _taskFromRemote(Map<String, dynamic> r, {TaskItem? base}) {
-    final due = parseTime(r['due_at'] ?? r['deadline']);
+    final due =
+        parseTime(r.containsKey('due_at') ? r['due_at'] : r['deadline']);
     final title = '${r['title'] ?? ''}'.trim();
-    if (due == null || title.isEmpty) return null;
+    if (title.isEmpty) return null;
     final done = _remoteDone(r);
     final notes = (r['description'] as String?)?.trim();
     if (base != null) {
       return base.copyWith(
         title: title,
         due: due,
+        clearDue: due == null,
         notes: notes ?? '',
         done: base.repeat == Repeat.none ? done : null,
-        completedAt: done ? (parseTime(r['completed_at']) ?? DateTime.now()) : null,
+        completedAt:
+            done ? (parseTime(r['completed_at']) ?? DateTime.now()) : null,
       );
     }
     return TaskItem(
@@ -200,10 +218,13 @@ class SyncService {
   // ---------------- Sự kiện ----------------
 
   /// Lịch được gửi: không riêng tư, không âm lịch, không phải hạn nộp cũ.
-  static bool shareable(CalEvent e) => !e.isPrivate && !e.lunar && e.kind != EventKind.deadline;
+  static bool shareable(CalEvent e) =>
+      !e.isPrivate && !e.lunar && e.kind != EventKind.deadline;
 
-  Future<void> _syncEvents(AppData data, Map<String, _Link> map, SyncReport report) async {
-    final remote = {for (final r in await client.getAll('/events')) _id(r): r}..remove(null);
+  Future<void> _syncEvents(
+      AppData data, Map<String, _Link> map, SyncReport report) async {
+    final remote = {for (final r in await client.getAll('/events')) _id(r): r}
+      ..remove(null);
     final local = {for (final e in data.events) e.id: e};
     report.skippedPrivate += data.events.where((e) => e.isPrivate).length;
 
@@ -212,7 +233,8 @@ class SyncService {
         if (!local.containsKey(e.key) || !shareable(local[e.key]!)) e
     ];
     if (_massDelete(goneLocal.length, map.length)) {
-      report.errors.add('Bỏ qua xoá ${goneLocal.length} lịch trên máy chủ vì quá nhiều cùng lúc');
+      report.errors.add(
+          'Bỏ qua xoá ${goneLocal.length} lịch trên máy chủ vì quá nhiều cùng lúc');
       for (final e in goneLocal) {
         map.remove(e.key);
       }
@@ -228,7 +250,8 @@ class SyncService {
 
     for (final e in local.values) {
       if (!shareable(e)) continue;
-      final mine = eventFingerprint(e.title, e.start, e.end, e.location, e.notes, rrule(e));
+      final mine = eventFingerprint(
+          e.title, e.start, e.end, e.location, e.notes, rrule(e));
       final link = map[e.id];
       if (link == null) {
         final id = await _createEvent(e, report);
@@ -253,8 +276,11 @@ class SyncService {
       }
       final theirs = _remoteEventFingerprint(r);
       if (mine != link.base) {
-        await _sendEvent(() => client.patch('/events/${link.remote}', _eventBody(e)),
-            () => client.patch('/events/${link.remote}', _eventBody(e, plain: true)), report);
+        await _sendEvent(
+            () => client.patch('/events/${link.remote}', _eventBody(e)),
+            () => client.patch(
+                '/events/${link.remote}', _eventBody(e, plain: true)),
+            report);
         map[e.id] = _Link(link.remote, mine);
         report.pushed++;
       } else if (theirs != null && theirs != link.base) {
@@ -280,14 +306,14 @@ class SyncService {
   }
 
   Future<int?> _createEvent(CalEvent e, SyncReport report) async {
-    final body = await _sendEvent(
-        () => client.post('/events', _eventBody(e)), () => client.post('/events', _eventBody(e, plain: true)), report);
+    final body = await _sendEvent(() => client.post('/events', _eventBody(e)),
+        () => client.post('/events', _eventBody(e, plain: true)), report);
     return _id(ApiClient.objectOf(body, 'event'));
   }
 
   /// Máy chủ có thể giới hạn giá trị `kind`; bị từ chối (422) thì gửi lại không kèm loại.
-  Future<dynamic> _sendEvent(
-      Future<dynamic> Function() full, Future<dynamic> Function() plain, SyncReport report) async {
+  Future<dynamic> _sendEvent(Future<dynamic> Function() full,
+      Future<dynamic> Function() plain, SyncReport report) async {
     try {
       return await full();
     } on ApiException catch (x) {
@@ -313,8 +339,15 @@ class SyncService {
     final s = parseTime(r['start_at'] ?? r['event_date']);
     if (s == null) return null;
     final end = parseTime(r['end_at']) ?? s.add(const Duration(hours: 1));
-    return eventFingerprint('${r['title'] ?? ''}', s, end, r['location'] as String?, r['description'] as String?,
-        (r['rrule'] as String?)?.trim().isEmpty ?? true ? null : (r['rrule'] as String).trim().toUpperCase());
+    return eventFingerprint(
+        '${r['title'] ?? ''}',
+        s,
+        end,
+        r['location'] as String?,
+        r['description'] as String?,
+        (r['rrule'] as String?)?.trim().isEmpty ?? true
+            ? null
+            : (r['rrule'] as String).trim().toUpperCase());
   }
 
   CalEvent? _eventFromRemote(Map<String, dynamic> r, {CalEvent? base}) {
@@ -392,7 +425,10 @@ class SyncService {
     };
     DateTime? until;
     final u = parts['UNTIL'];
-    final m = u == null ? null : RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?(Z)?$').firstMatch(u);
+    final m = u == null
+        ? null
+        : RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?(Z)?$')
+            .firstMatch(u);
     if (m != null) {
       int g(int i) => int.tryParse(m.group(i) ?? '') ?? 0;
       until = m.group(7) == 'Z'
@@ -405,12 +441,15 @@ class SyncService {
 
   static String _min(DateTime d) => naive(d).substring(0, 16);
 
-  static String taskFingerprint(String title, DateTime due, String? notes, bool done) =>
-      _fnv('t|${title.trim()}|${_min(due)}|${(notes ?? '').trim()}|$done');
+  static String taskFingerprint(
+          String title, DateTime? due, String? notes, bool done) =>
+      _fnv(
+          't|${title.trim()}|${due == null ? 'undated' : _min(due)}|${(notes ?? '').trim()}|$done');
 
-  static String eventFingerprint(
-          String title, DateTime start, DateTime end, String? location, String? notes, String? rrule) =>
-      _fnv('e|${title.trim()}|${_min(start)}|${_min(end)}|${(location ?? '').trim()}|${(notes ?? '').trim()}|'
+  static String eventFingerprint(String title, DateTime start, DateTime end,
+          String? location, String? notes, String? rrule) =>
+      _fnv(
+          'e|${title.trim()}|${_min(start)}|${_min(end)}|${(location ?? '').trim()}|${(notes ?? '').trim()}|'
           '${rrule ?? ''}');
 
   /// FNV-1a 32 bit: dấu vân tay ổn định giữa các lần chạy (không dùng String.hashCode).
@@ -423,10 +462,12 @@ class SyncService {
     return h.toRadixString(16);
   }
 
-  static int? _id(Map<String, dynamic>? m) => m == null ? null : (m['id'] as num?)?.toInt();
+  static int? _id(Map<String, dynamic>? m) =>
+      m == null ? null : (m['id'] as num?)?.toInt();
 
   /// Lỗi của một mục không làm hỏng cả lần đồng bộ; mất mạng hoặc hết phiên thì dừng hẳn.
-  Future<dynamic> _try(SyncReport report, Future<dynamic> Function() call) async {
+  Future<dynamic> _try(
+      SyncReport report, Future<dynamic> Function() call) async {
     try {
       return await call();
     } on ApiException catch (x) {
@@ -442,7 +483,8 @@ class SyncService {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       return {
         for (final e in m.entries)
-          if (e.value is Map) e.key: _Link((e.value['r'] as num).toInt(), '${e.value['h']}')
+          if (e.value is Map)
+            e.key: _Link((e.value['r'] as num).toInt(), '${e.value['h']}')
       };
     } catch (_) {
       return {};

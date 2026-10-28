@@ -18,18 +18,26 @@ class AuthState {
   bool get signedIn => status == AuthStatus.signedIn;
 
   /// Token còn hạn để gọi máy chủ (hết hạn thì vẫn là "đã đăng nhập" nhưng cần đăng nhập lại để đồng bộ).
-  bool get canSync => signedIn && (session?.valid ?? false);
+  bool get canSync =>
+      signedIn &&
+      ((session?.valid ?? false) || (session?.refreshable ?? false));
 }
 
 final sessionStoreProvider = Provider<SessionStore>((ref) => SessionStore());
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final c = ApiClient(token: () => ref.read(authProvider).session?.token);
+  ref.watch(authProvider.select((s) => s.user?.id));
+  final controller = ref.read(authProvider.notifier);
+  final c = ApiClient(
+      principal: () => controller.sessionForRequests?.user.id,
+      token: () => controller.sessionForRequests?.token,
+      ensureSession: controller.ensureAccess);
   ref.onDispose(c.close);
   return c;
 });
 
-final groupsApiProvider = Provider<GroupsApi>((ref) => GroupsApi(ref.watch(apiClientProvider)));
+final groupsApiProvider =
+    Provider<GroupsApi>((ref) => GroupsApi(ref.watch(apiClientProvider)));
 
 /// Đăng nhập, đăng ký, khôi phục và đăng xuất. Lịch và việc trên máy dùng được cả khi không có tài khoản.
 class AuthController extends Notifier<AuthState> {
@@ -39,12 +47,16 @@ class AuthController extends Notifier<AuthState> {
     return const AuthState(AuthStatus.unknown);
   }
 
+  AuthSession? get sessionForRequests => state.session;
+
   AuthApi get _api => AuthApi(ref.read(apiClientProvider));
   SessionStore get _store => ref.read(sessionStoreProvider);
 
   Future<void> _restore() async {
     final s = await _store.read();
-    state = s == null ? const AuthState(AuthStatus.signedOut) : AuthState(AuthStatus.signedIn, session: s);
+    state = s == null
+        ? const AuthState(AuthStatus.signedOut)
+        : AuthState(AuthStatus.signedIn, session: s);
   }
 
   Future<void> _remember(String choice, {String? name}) async {
@@ -52,7 +64,9 @@ class AuthController extends Notifier<AuthState> {
     await repo.setSetting('auth_choice', choice);
     if (name != null && name.trim().isNotEmpty) {
       final cur = (await repo.settings())['my_name'];
-      if (cur == null || cur.trim().isEmpty) await repo.setSetting('my_name', name.trim());
+      if (cur == null || cur.trim().isEmpty) {
+        await repo.setSetting('my_name', name.trim());
+      }
     }
     ref.invalidate(appDataProvider);
   }
@@ -66,6 +80,9 @@ class AuthController extends Notifier<AuthState> {
     if (prev != null && prev != '${s.user.id}') {
       await repo.setSetting(SyncService.tasksKey, '');
       await repo.setSetting(SyncService.eventsKey, '');
+      // Consent sao lưu của tài khoản cũ không áp dụng cho tài khoản mới.
+      await repo.setSetting('sync_on', '0');
+      await repo.setSetting('sync_asked', '0');
     }
     await repo.setSetting('sync_user', '${s.user.id}');
     state = AuthState(AuthStatus.signedIn, session: s);
@@ -81,7 +98,47 @@ class AuthController extends Notifier<AuthState> {
   /// Dùng app không cần tài khoản (mọi thứ trên máy).
   Future<void> continueAsGuest() => _remember('guest');
 
+  Future<void>? _refreshing;
+  Future<void> ensureAccess(bool force) async {
+    if (_refreshing != null) return _refreshing;
+    final s = state.session;
+    if (s == null || (!force && s.valid)) return;
+    if (!s.refreshable) {
+      if (force || !s.valid) {
+        throw const ApiException(401, 'Đăng nhập lại để đồng bộ.');
+      }
+      return;
+    }
+    final work = _rotate(s);
+    _refreshing = work;
+    try {
+      await work;
+    } finally {
+      _refreshing = null;
+    }
+  }
+
+  Future<void> _rotate(AuthSession previous) async {
+    try {
+      final next = await _api.refresh(previous.refreshToken!);
+      if (state.session != previous) return;
+      await _store.save(next);
+      state = AuthState(AuthStatus.signedIn, session: next);
+    } on ApiException catch (e) {
+      if (e.unauthorized) await markExpired();
+      rethrow;
+    }
+  }
+
   Future<void> logout() async {
+    final s = state.session;
+    if (s?.refreshToken != null) {
+      try {
+        await _api.logout();
+      } on ApiException catch (e) {
+        if (!e.unauthorized) rethrow;
+      }
+    }
     await _store.clear();
     final repo = await ref.read(repoProvider.future);
     await repo.setSetting('auth_choice', '');
@@ -103,16 +160,20 @@ class AuthController extends Notifier<AuthState> {
     final s = state.session;
     if (s == null) return;
     final u = await _guard(() => _api.updateName(name));
-    final next = s.withUser(u);
+    final current = state.session;
+    if (current == null || current.user.id != s.user.id) return;
+    final next = current.withUser(u);
     await _store.save(next);
     state = AuthState(AuthStatus.signedIn, session: next);
   }
 
   Future<void> refreshMe() async {
     final s = state.session;
-    if (s == null || !s.valid) return;
+    if (s == null) return;
     final u = await _guard(_api.me);
-    final next = s.withUser(u);
+    final current = state.session;
+    if (current == null || current.user.id != s.user.id) return;
+    final next = current.withUser(u);
     await _store.save(next);
     state = AuthState(AuthStatus.signedIn, session: next);
   }
@@ -127,7 +188,8 @@ class AuthController extends Notifier<AuthState> {
   }
 }
 
-final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authProvider =
+    NotifierProvider<AuthController, AuthState>(AuthController.new);
 
 /// Trạng thái đồng bộ để hiện trên giao diện.
 class SyncState {
@@ -153,13 +215,17 @@ class SyncController extends Notifier<SyncState> {
     try {
       final repo = await ref.read(repoProvider.future);
       final data = await ref.read(appDataProvider.future);
-      final report = await SyncService(ref.read(apiClientProvider), repo).sync(data);
+      final report =
+          await SyncService(ref.read(apiClientProvider), repo).sync(data);
       ref.invalidate(appDataProvider);
-      state = SyncState(report: report, error: report.errors.isEmpty ? null : report.errors.first);
+      state = SyncState(
+          report: report,
+          error: report.errors.isEmpty ? null : report.errors.first);
       return report;
     } on ApiException catch (e) {
       if (e.unauthorized) await ref.read(authProvider.notifier).markExpired();
-      state = SyncState(report: state.report, error: quiet && e.offline ? null : e.message);
+      state = SyncState(
+          report: state.report, error: quiet && e.offline ? null : e.message);
       return null;
     } catch (e) {
       state = SyncState(report: state.report, error: 'Đồng bộ chưa xong: $e');
@@ -168,4 +234,5 @@ class SyncController extends Notifier<SyncState> {
   }
 }
 
-final syncProvider = NotifierProvider<SyncController, SyncState>(SyncController.new);
+final syncProvider =
+    NotifierProvider<SyncController, SyncState>(SyncController.new);

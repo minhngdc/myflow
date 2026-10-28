@@ -10,7 +10,8 @@ class OcrResult {
 
 /// Đọc chữ trên máy bằng ML Kit (bộ chữ Latin, có tiếng Việt). Không gửi ảnh đi đâu.
 class OcrService {
-  final TextRecognizer _recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+  final TextRecognizer _recognizer =
+      TextRecognizer(script: TextRecognitionScript.latin);
 
   Future<OcrResult> read(String path) async {
     final input = InputImage.fromFilePath(path);

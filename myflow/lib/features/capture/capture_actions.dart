@@ -22,7 +22,9 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
     context: context,
     isScrollControlled: true,
     builder: (ctx) {
-      Widget item(IconData icon, Tone tone, String title, String sub, VoidCallback onTap) => ListRow(
+      Widget item(IconData icon, Tone tone, String title, String sub,
+              VoidCallback onTap) =>
+          ListRow(
             lead: LeadIcon(icon, tone: tone),
             title: title,
             subtitle: sub,
@@ -41,20 +43,45 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
             children: [
               Text('Thêm vào lịch', style: ctx.text.titleLarge),
               const SizedBox(height: 4),
-              const Muted('Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
+              const Muted(
+                  'Mẹo: từ Zalo hay Ảnh, bấm Chia sẻ → MyFlow là nhanh nhất.'),
               const SizedBox(height: 12),
               ListGroup(inset: 66, children: [
-                item(LucideIcons.camera, Tone.klass, 'Chụp ảnh', 'Thời khoá biểu in, bảng ca dán tường, poster',
+                item(
+                    LucideIcons.camera,
+                    Tone.klass,
+                    'Chụp ảnh',
+                    'Thời khoá biểu in, bảng ca dán tường, poster',
                     () => takePhotoAndCapture(context, ref)),
-                item(LucideIcons.images, Tone.klass, 'Chọn ảnh', 'Ảnh chụp màn hình, vé, tin giao hàng · Photo Picker',
+                item(
+                    LucideIcons.images,
+                    Tone.klass,
+                    'Chọn ảnh',
+                    'Ảnh chụp màn hình, vé, tin giao hàng · Photo Picker',
                     () => pickAndCapture(context, ref)),
-                item(LucideIcons.keyboard, Tone.event, 'Gõ nhanh', '“mai 7h tối họp nhóm ở thư viện”',
+                item(
+                    LucideIcons.keyboard,
+                    Tone.event,
+                    'Gõ nhanh',
+                    '“mai 7h tối họp nhóm ở thư viện”',
                     () => showQuickAddSheet(context, ref)),
-                item(LucideIcons.mic, Tone.group, 'Nói nhanh', 'Nói một câu có ngày giờ · giữ nút Chụp cũng được',
+                item(
+                    LucideIcons.mic,
+                    Tone.group,
+                    'Nói nhanh',
+                    'Nói một câu có ngày giờ · giữ nút Chụp cũng được',
                     () => showQuickAddSheet(context, ref, voice: true)),
-                item(LucideIcons.clipboardPaste, Tone.suggest, 'Dán tin đổi lịch', 'Chữ chép từ nhóm lớp, nhóm ca',
+                item(
+                    LucideIcons.clipboardPaste,
+                    Tone.suggest,
+                    'Dán tin đổi lịch',
+                    'Chữ chép từ nhóm lớp, nhóm ca',
                     () => pushScreen(context, const ChangeScreen())),
-                item(LucideIcons.scanLine, Tone.group, 'Quét mã của bạn', 'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
+                item(
+                    LucideIcons.scanLine,
+                    Tone.group,
+                    'Quét mã của bạn',
+                    'Mã mời Hỏi giờ, câu trả lời, mã giờ rảnh',
                     () => scanAndHandle(context, ref)),
               ]),
             ],
@@ -71,7 +98,10 @@ Future<void> takePhotoAndCapture(BuildContext context, WidgetRef ref) async {
   try {
     path = await PickerService().takePhoto();
   } catch (_) {
-    if (context.mounted) showFlowSnack(context, 'Chưa mở được camera. Kiểm tra quyền Camera trong cài đặt máy.');
+    if (context.mounted) {
+      showFlowSnack(context,
+          'Chưa mở được camera. Kiểm tra quyền Camera trong cài đặt máy.');
+    }
     return;
   }
   if (path == null || !context.mounted) return;
@@ -94,7 +124,10 @@ class _Job {
 /// Mở bảng "Đang đọc" và chạy đọc ảnh/chữ trên máy.
 Future<void> runCapture(BuildContext context, WidgetRef ref,
     {List<String> images = const [], List<String> texts = const []}) async {
-  final jobs = [for (final p in images) _Job(image: p), for (final t in texts) _Job(text: t)];
+  final jobs = [
+    for (final p in images) _Job(image: p),
+    for (final t in texts) _Job(text: t)
+  ];
   if (jobs.isEmpty) return;
   final navigator = Navigator.of(context);
   final reading = ref.read(readingProvider.notifier)..set(true);
@@ -105,7 +138,8 @@ Future<void> runCapture(BuildContext context, WidgetRef ref,
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      builder: (_) => _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
+      builder: (_) =>
+          _ReadingSheet(jobs: jobs, capture: ref.read(captureProvider)),
     );
   } finally {
     reading.set(false);
@@ -114,7 +148,8 @@ Future<void> runCapture(BuildContext context, WidgetRef ref,
   if (result == null) return;
   final shift = result.shiftSourceId;
   if (shift != null) {
-    navigator.push(MaterialPageRoute(builder: (_) => SourceViewerScreen(sourceId: shift, shiftMode: true)));
+    navigator.push(MaterialPageRoute(
+        builder: (_) => SourceViewerScreen(sourceId: shift, shiftMode: true)));
   } else if (result.review) {
     navigator.push(MaterialPageRoute(builder: (_) => const ReviewScreen()));
   }
@@ -136,7 +171,12 @@ class _ReadingSheet extends StatefulWidget {
 }
 
 class _ReadingSheetState extends State<_ReadingSheet> {
-  static const _titles = ['Đọc chữ tiếng Việt', 'Đoán loại ảnh', 'Tìm nội dung', 'Đối chiếu với lịch đã có'];
+  static const _titles = [
+    'Đọc chữ tiếng Việt',
+    'Đoán loại ảnh',
+    'Tìm nội dung',
+    'Đối chiếu với lịch đã có'
+  ];
   final List<String> _details = ['', '', '', ''];
   int _step = 0;
   int _job = 0;
@@ -176,11 +216,14 @@ class _ReadingSheetState extends State<_ReadingSheet> {
         final r = j.image != null
             ? await widget.capture.fromImage(j.image!, onStep: onStep)
             : await widget.capture.fromText(j.text!, onStep: onStep);
+        _step = 4;
         _items += r.items;
         _typeLabel = docTypeLabel(r.type);
         if (r.shiftTable) _shiftSource = r.sourceId;
-      } catch (e) {
-        _errors.add('${j.image != null ? 'Ảnh ${i + 1}' : 'Chữ chia sẻ'}: không đọc được ($e)');
+      } catch (_) {
+        _errors.add(j.image != null
+            ? 'Ảnh ${i + 1}: chưa đọc được. Hãy chọn lại ảnh hoặc chụp rõ chữ hơn.'
+            : 'Chữ chia sẻ: chưa xử lý được. Hãy thử lại hoặc nhập từng thay đổi.');
       }
     }
     if (mounted) setState(() => _done = true);
@@ -207,7 +250,9 @@ class _ReadingSheetState extends State<_ReadingSheet> {
                         ? Sticker.processing
                         : (_errors.isNotEmpty && _items == 0
                             ? Sticker.retryError
-                            : (_items == 0 && _shiftSource == null ? Sticker.noData : Sticker.success)),
+                            : (_items == 0 && _shiftSource == null
+                                ? Sticker.noData
+                                : Sticker.success)),
                     key: ValueKey('$_done${_items == 0}'),
                     size: 112,
                   ),
@@ -216,9 +261,12 @@ class _ReadingSheetState extends State<_ReadingSheet> {
             const SizedBox(height: 6),
             Text(
                 _done
-                    ? (_items == 0 && _shiftSource == null ? 'Mình chưa đọc ra mục nào' : 'Đọc xong rồi nè')
+                    ? (_items == 0 && _shiftSource == null
+                        ? 'Mình chưa đọc ra mục nào'
+                        : 'Đọc xong rồi nè')
                     : (isText ? 'Để mình đọc xíu…' : 'Để mình đọc ảnh xíu…'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.ink)),
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800, color: p.ink)),
             const SizedBox(height: 2),
             Muted(
                 multi
@@ -234,14 +282,19 @@ class _ReadingSheetState extends State<_ReadingSheet> {
                   widthFactor: w,
                   child: Container(
                     height: 12,
-                    decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(
+                        color: p.surface2,
+                        borderRadius: BorderRadius.circular(6)),
                   ),
                 ),
                 const SizedBox(height: 8),
               ],
             ],
             for (final e in _errors)
-              NoteBox.text(e, icon: LucideIcons.circleAlert, tone: Tone.alert, margin: const EdgeInsets.only(top: 8)),
+              NoteBox.text(e,
+                  icon: LucideIcons.circleAlert,
+                  tone: Tone.alert,
+                  margin: const EdgeInsets.only(top: 8)),
             const SizedBox(height: 14),
             if (_done) ..._actions(context),
           ],
@@ -251,7 +304,7 @@ class _ReadingSheetState extends State<_ReadingSheet> {
   }
 
   Widget _stepRow(FlowPalette p, int k, bool isText) {
-    final done = _done || _step > k;
+    final done = _step > k;
     final running = !_done && _step == k;
     final title = (k == 0 && isText) ? 'Nhận chữ chia sẻ' : _titles[k];
     return Padding(
@@ -264,7 +317,9 @@ class _ReadingSheetState extends State<_ReadingSheet> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: done ? p.base(Tone.group) : (running ? p.soft(Tone.klass) : p.surface2),
+              color: done
+                  ? p.base(Tone.group)
+                  : (running ? p.soft(Tone.klass) : p.surface2),
             ),
             child: done
                 ? Icon(LucideIcons.check, size: 16, color: p.onAccent)
@@ -272,7 +327,8 @@ class _ReadingSheetState extends State<_ReadingSheet> {
                     ? SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: p.strong(Tone.klass)))
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: p.strong(Tone.klass)))
                     : Icon(LucideIcons.ellipsis, size: 16, color: p.ink3),
           ),
           const SizedBox(width: 12),
@@ -282,8 +338,12 @@ class _ReadingSheetState extends State<_ReadingSheet> {
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w600, color: done || running ? p.ink : p.ink3)),
-                if (_details[k].isNotEmpty) Text(_details[k], style: TextStyle(fontSize: 12, color: p.ink2)),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: done || running ? p.ink : p.ink3)),
+                if (_details[k].isNotEmpty)
+                  Text(_details[k],
+                      style: TextStyle(fontSize: 12, color: p.ink2)),
               ],
             ),
           ),
@@ -295,17 +355,21 @@ class _ReadingSheetState extends State<_ReadingSheet> {
   List<Widget> _actions(BuildContext context) {
     if (_shiftSource != null) {
       return [
-        NoteBox.text('Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.', icon: LucideIcons.pointer),
+        NoteBox.text(
+            'Đây là bảng ca. Chạm vào tên của bạn, app chỉ lấy đúng hàng đó.',
+            icon: LucideIcons.pointer),
         const SizedBox(height: 10),
         ToneButton(
           label: 'Chọn hàng của tôi',
           icon: LucideIcons.rows3,
           expand: true,
-          onPressed: () => Navigator.pop(context, _ReadingResult(shiftSourceId: _shiftSource)),
+          onPressed: () => Navigator.pop(
+              context, _ReadingResult(shiftSourceId: _shiftSource)),
         ),
         if (_items > 0)
           TextButton(
-            onPressed: () => Navigator.pop(context, const _ReadingResult(review: true)),
+            onPressed: () =>
+                Navigator.pop(context, const _ReadingResult(review: true)),
             child: Text('Duyệt $_items mục khác'),
           ),
       ];
@@ -319,7 +383,9 @@ class _ReadingSheetState extends State<_ReadingSheet> {
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
-          child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
+          child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Đóng')),
         ),
       ];
     }
@@ -328,12 +394,15 @@ class _ReadingSheetState extends State<_ReadingSheet> {
         label: 'Duyệt $_items mục',
         icon: LucideIcons.inbox,
         expand: true,
-        onPressed: () => Navigator.pop(context, const _ReadingResult(review: true)),
+        onPressed: () =>
+            Navigator.pop(context, const _ReadingResult(review: true)),
       ),
       const SizedBox(height: 4),
       SizedBox(
         width: double.infinity,
-        child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Để sau')),
+        child: TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Để sau')),
       ),
     ];
   }

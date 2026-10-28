@@ -16,3 +16,17 @@ android/app/release/
 *.jks
 key.properties
 .DS_Store
+
+# Backend secrets and local test artifacts
+.env
+.env.*
+!.env.example
+backend/.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+backend/test-results/
+
+# Local production schema review material
+.local/
+myflow-schema.sql

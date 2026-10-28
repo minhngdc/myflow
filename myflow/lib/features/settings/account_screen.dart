@@ -34,7 +34,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     Future.microtask(() async {
       try {
         await ref.read(authProvider.notifier).refreshMe();
-        if (mounted) _name.text = ref.read(authProvider).user?.fullName ?? _name.text;
+        if (mounted) {
+          _name.text = ref.read(authProvider).user?.fullName ?? _name.text;
+        }
       } on ApiException {
         // Không có mạng hoặc phiên hết hạn: vẫn hiện thông tin đã lưu.
       }
@@ -83,12 +85,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Future<void> _logout() async {
     if (!await confirmDialog(context, 'Đăng xuất khỏi tài khoản?',
-        message: 'Lịch và việc trên máy vẫn giữ nguyên. Đồng bộ sẽ tắt cho tới khi bạn đăng nhập lại.',
+        message:
+            'Lịch và việc trên máy vẫn giữ nguyên. Đồng bộ sẽ tắt cho tới khi bạn đăng nhập lại.',
         ok: 'Đăng xuất')) {
       return;
     }
-    await ref.read(authProvider.notifier).logout();
-    if (mounted) Navigator.popUntil(context, (r) => r.isFirst);
+    try {
+      await ref.read(authProvider.notifier).logout();
+      if (mounted) Navigator.popUntil(context, (r) => r.isFirst);
+    } on ApiException catch (e) {
+      if (mounted) {
+        showFlowSnack(
+            context, 'Chưa thu hồi được phiên trên máy chủ. ${e.message}');
+      }
+    }
   }
 
   @override
@@ -106,12 +116,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: LucideIcons.userRound,
             sticker: Sticker.ready,
             title: 'Chưa đăng nhập',
-            message: 'Đăng nhập để sao lưu lịch và việc, đồng bộ giữa các máy và tạo nhóm online.',
+            message:
+                'Đăng nhập để sao lưu lịch và việc, đồng bộ giữa các máy và tạo nhóm online.',
             actions: [
               ToneButton(
                 label: 'Đăng nhập hoặc đăng ký',
                 icon: LucideIcons.logIn,
-                onPressed: () => pushScreen(context, const AuthScreen(pushed: true)),
+                onPressed: () =>
+                    pushScreen(context, const AuthScreen(pushed: true)),
               ),
             ],
           ),
@@ -129,25 +141,44 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const ProfileAvatar(size: 58),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user.fullName.isEmpty ? 'Tài khoản MyFlow' : user.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white)),
-                  const SizedBox(height: 2),
-                  Text(user.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: flowBodyFont, fontSize: 13.5, color: Color(0xE6FFFFFF))),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(999)),
-                    child: Text(auth.canSync ? 'Đang đăng nhập' : 'Phiên đã hết hạn',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
-                  ),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          user.fullName.isEmpty
+                              ? 'Tài khoản MyFlow'
+                              : user.fullName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text(user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontFamily: flowBodyFont,
+                              fontSize: 13.5,
+                              color: Color(0xE6FFFFFF))),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                            auth.canSync
+                                ? 'Đang đăng nhập'
+                                : 'Phiên đã hết hạn',
+                            style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white)),
+                      ),
+                    ]),
               ),
             ]),
           ),
@@ -157,10 +188,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             tone: Tone.deadline,
             child: Row(children: [
               const Expanded(
-                child: Text('Phiên đăng nhập 60 phút đã hết. Đăng nhập lại để đồng bộ; dữ liệu trên máy vẫn dùng '
+                child: Text(
+                    'Phiên đăng nhập 60 phút đã hết. Đăng nhập lại để đồng bộ; dữ liệu trên máy vẫn dùng '
                     'bình thường.'),
               ),
-              TextButton(onPressed: _relogin, child: const Text('Đăng nhập lại')),
+              TextButton(
+                  onPressed: _relogin, child: const Text('Đăng nhập lại')),
             ]),
           ),
         const SectionHeader('Tên hiển thị', first: true),
@@ -173,8 +206,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             suffixIcon: _savingName
                 ? const Padding(
                     padding: EdgeInsets.all(14),
-                    child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-                : IconButton(tooltip: 'Lưu tên', icon: const Icon(LucideIcons.check), onPressed: _saveName),
+                    child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2)))
+                : IconButton(
+                    tooltip: 'Lưu tên',
+                    icon: const Icon(LucideIcons.check),
+                    onPressed: _saveName),
           ),
           onSubmitted: (_) => _saveName(),
         ),
@@ -183,15 +222,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           SwitchListTile(
             value: syncOn,
             secondary: const KitIcon('calendar', size: 36),
-            title: const Text('Đồng bộ với tài khoản', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Sao lưu và dùng chung giữa các máy bạn đăng nhập'),
+            title: const Text('Đồng bộ với tài khoản',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle:
+                const Text('Sao lưu và dùng chung giữa các máy bạn đăng nhập'),
             onChanged: auth.canSync ? _setSync : null,
           ),
           ListRow(
             lead: AnimatedRotation(
               turns: sync.running ? 1 : 0,
               duration: const Duration(milliseconds: 900),
-              child: LeadIcon(LucideIcons.refreshCw, tone: Tone.klass, size: 36),
+              child:
+                  LeadIcon(LucideIcons.refreshCw, tone: Tone.klass, size: 36),
             ),
             title: sync.running ? 'Đang đồng bộ…' : 'Đồng bộ ngay',
             subtitle: last == null
@@ -199,7 +241,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 : 'Lần cuối: ${dayLabel(last, DateTime.now())} ${hm(last)}${sync.report == null ? '' : ' · ${sync.report!.summary}'}',
             dense: true,
             trailing: sync.running
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : null,
             chevron: !sync.running,
             onTap: sync.running || !auth.canSync ? null : _syncNow,
@@ -207,12 +252,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ]),
         if (sync.error != null) ...[
           const SizedBox(height: 10),
-          NoteBox(icon: LucideIcons.circleAlert, tone: Tone.alert, child: Text(sync.error!)),
+          NoteBox(
+              icon: LucideIcons.circleAlert,
+              tone: Tone.alert,
+              child: Text(sync.error!)),
         ],
         const SizedBox(height: 10),
         const NoteBox(
           icon: LucideIcons.shieldCheck,
-          child: Text('Gửi: tên, giờ, địa điểm, ghi chú, lặp của lịch và việc. Không gửi: lịch riêng tư, ảnh nguồn, '
+          child: Text(
+              'Gửi: tên, giờ, địa điểm, ghi chú, lặp của lịch và việc. Không gửi: lịch riêng tư, ảnh nguồn, '
               'chữ OCR, giọng nói, lịch âm. Việc chưa có hạn ở lại trên máy. Cả hai phía cùng sửa thì bản trên máy '
               'được giữ.'),
         ),
@@ -223,10 +272,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             const KitIcon('groups', size: 40),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Nhóm trên tài khoản', style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                const Muted('Tạo nhóm có mã mời, tham gia bằng mã, xem thành viên', size: 12.5),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nhóm trên tài khoản',
+                        style: context.text.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    const Muted(
+                        'Tạo nhóm có mã mời, tham gia bằng mã, xem thành viên',
+                        size: 12.5),
+                  ]),
             ),
             Icon(LucideIcons.chevronRight, size: 18, color: p.ink3),
           ]),
@@ -241,7 +296,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           onPressed: _logout,
         ),
         const SizedBox(height: 10),
-        Center(child: Muted('Máy chủ: ${Uri.parse(apiBaseUrl).host}', size: 11.5)),
+        Center(
+            child: Muted('Máy chủ: ${Uri.parse(apiBaseUrl).host}', size: 11.5)),
       ]),
     );
   }

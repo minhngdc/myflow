@@ -1,0 +1,8 @@
+-- TEST ONLY: representative core schema inferred from source, NOT a production baseline.
+CREATE TABLE users(id bigserial PRIMARY KEY,email text NOT NULL UNIQUE,password_hash text NOT NULL,full_name text NOT NULL,is_active boolean NOT NULL DEFAULT true,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+CREATE TABLE profiles(user_id bigint PRIMARY KEY REFERENCES users(id),timezone text DEFAULT 'Asia/Ho_Chi_Minh');
+CREATE TABLE user_settings(user_id bigint PRIMARY KEY REFERENCES users(id),theme_mode text DEFAULT 'system',updated_at timestamptz DEFAULT now());
+CREATE TABLE tasks(id bigserial PRIMARY KEY,user_id bigint REFERENCES users(id),title text NOT NULL,due_at timestamp NOT NULL,description text,status text DEFAULT 'pending',completed_at timestamptz,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+CREATE TABLE events(id bigserial PRIMARY KEY,user_id bigint REFERENCES users(id),title text NOT NULL,kind text,start_at timestamp,end_at timestamp,event_date timestamp,location text,description text,rrule text,timezone text,status text,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+CREATE TABLE groups(id bigserial PRIMARY KEY,name text NOT NULL,description text,created_by bigint REFERENCES users(id),invite_code text NOT NULL UNIQUE,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+CREATE TABLE group_members(id bigserial PRIMARY KEY,group_id bigint REFERENCES groups(id) ON DELETE CASCADE,user_id bigint REFERENCES users(id),role text NOT NULL,status text NOT NULL,joined_at timestamptz DEFAULT now(),UNIQUE(group_id,user_id));

@@ -39,7 +39,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     super.dispose();
   }
 
-  Future<bool> _onSwipe(int previousIndex, int? currentIndex, CardSwiperDirection direction) async {
+  Future<bool> _onSwipe(int previousIndex, int? currentIndex,
+      CardSwiperDirection direction) async {
     final items = _items;
     if (items == null || previousIndex >= items.length) return false;
     final x = items[previousIndex];
@@ -55,7 +56,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     if (direction == CardSwiperDirection.top) {
       if (!mounted) return false;
-      final edited = await showEditExtractionDialog(context, x, data.events, periods: data.periods);
+      final edited = await showEditExtractionDialog(context, x, data.events,
+          periods: data.periods);
       if (edited == null) return false;
       await repo.updateExtraction(edited);
       final err = await capture.apply(edited);
@@ -87,7 +89,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     _index = next ?? (_items?.length ?? 0);
   }
 
-  String _title(Extraction x) => (x.payload['title'] ?? x.payload['event_title'] ?? 'mục') as String;
+  String _title(Extraction x) =>
+      (x.payload['title'] ?? x.payload['event_title'] ?? 'mục') as String;
 
   void _snack(String msg, Extraction x) {
     if (!mounted) return;
@@ -116,9 +119,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final items = _items;
     if (items == null) return;
     // Mục còn câu hỏi (thiếu ngày, chưa chắc môn) luôn để người dùng xem từng cái (A07).
-    final sure = items.skip(_index).where((x) => x.confidence >= 0.85 && x.payload['ask'] == null).toList();
+    final sure = items
+        .skip(_index)
+        .where((x) =>
+            x.confidence >= 0.85 &&
+            x.payload['ask'] == null &&
+            x.payload['warn'] == null)
+        .toList();
     if (sure.isEmpty) {
-      showFlowSnack(context, 'Chưa có mục nào app đủ chắc. Bạn xem từng mục giúp nhé.');
+      showFlowSnack(
+          context, 'Chưa có mục nào app đủ chắc. Bạn xem từng mục giúp nhé.');
       return;
     }
     final capture = ref.read(captureProvider);
@@ -134,7 +144,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       _swiperKey++;
       _log.clear();
     });
-    showFlowSnack(context, 'Đã nhận $n mục app chắc chắn. Mục còn lại cần bạn xem.');
+    showFlowSnack(
+        context, 'Đã nhận $n mục app chắc chắn. Mục còn lại cần bạn xem.');
   }
 
   @override
@@ -147,14 +158,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(e),
         data: (data) {
-          _items ??= List<Extraction>.from(data.pending);
+          if (_items == null || (_items!.isEmpty && data.pending.isNotEmpty)) {
+            _items = List<Extraction>.from(data.pending);
+            _finished = false;
+          }
           final items = _items!;
           final left = items.length - _index;
           if (items.isEmpty || _finished || left <= 0) {
             // Hộp duyệt về 0 sau khi duyệt: nhân vật ăn mừng 3 giây ở Hôm nay (N8).
             if (_log.isNotEmpty && !_celebrated) {
               _celebrated = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(celebrateProvider.notifier).fire());
+              WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => ref.read(celebrateProvider.notifier).fire());
             }
             return Center(
               child: SingleChildScrollView(
@@ -185,7 +200,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         Navigator.popUntil(context, (r) => r.isFirst);
                       },
                     ),
-                    OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
+                    OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Đóng')),
                   ],
                 ),
               ),
@@ -197,11 +214,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               padding: const EdgeInsets.fromLTRB(18, 0, 10, 0),
               child: Row(children: [
                 Expanded(
-                  child: Text.rich(TextSpan(style: TextStyle(fontSize: 14, color: p.ink2), children: [
-                    const TextSpan(text: 'Còn '),
-                    TextSpan(text: '$left', style: TextStyle(fontWeight: FontWeight.w800, color: p.ink)),
-                    TextSpan(text: ' mục · từ $sources nguồn'),
-                  ])),
+                  child: Text.rich(TextSpan(
+                      style: TextStyle(fontSize: 14, color: p.ink2),
+                      children: [
+                        const TextSpan(text: 'Còn '),
+                        TextSpan(
+                            text: '$left',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800, color: p.ink)),
+                        TextSpan(text: ' mục · từ $sources nguồn'),
+                      ])),
                 ),
                 TextButton.icon(
                   onPressed: _acceptAll,
@@ -212,7 +234,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: FlowBar(value: items.isEmpty ? 0 : _index / items.length, height: 5),
+              child: FlowBar(
+                  value: items.isEmpty ? 0 : _index / items.length, height: 5),
             ),
             Expanded(
               child: CardSwiper(
@@ -222,14 +245,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 initialIndex: _index.clamp(0, items.length - 1),
                 numberOfCardsDisplayed: left < 3 ? left.clamp(1, 3) : 3,
                 isLoop: false,
-                allowedSwipeDirection: const AllowedSwipeDirection.only(left: true, right: true, up: true),
+                allowedSwipeDirection: const AllowedSwipeDirection.only(
+                    left: true, right: true, up: true),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                 backCardOffset: const Offset(0, 14),
                 onSwipe: _onSwipe,
                 onEnd: () {
                   if (mounted) setState(() => _finished = true);
                 },
-                cardBuilder: (context, index, h, v) => ReviewCard(item: items[index], dx: h, dy: v),
+                cardBuilder: (context, index, h, v) =>
+                    ReviewCard(item: items[index], dx: h, dy: v),
               ),
             ),
             Padding(
@@ -243,21 +268,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         tone: Tone.alert,
                         size: 62,
                         label: 'Bỏ',
-                        onTap: () => _controller.swipe(CardSwiperDirection.left)),
+                        onTap: () =>
+                            _controller.swipe(CardSwiperDirection.left)),
                     const SizedBox(width: 26),
                     _Round(
                         icon: LucideIcons.pencil,
                         tone: Tone.suggest,
                         size: 50,
                         label: 'Sửa',
-                        onTap: () => _controller.swipe(CardSwiperDirection.top)),
+                        onTap: () =>
+                            _controller.swipe(CardSwiperDirection.top)),
                     const SizedBox(width: 26),
                     _Round(
                         icon: LucideIcons.check,
                         tone: Tone.group,
                         size: 62,
                         label: 'Nhận',
-                        onTap: () => _controller.swipe(CardSwiperDirection.right)),
+                        onTap: () =>
+                            _controller.swipe(CardSwiperDirection.right)),
                   ]),
             ),
           ]);
@@ -268,7 +296,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 }
 
 class _Round extends StatelessWidget {
-  const _Round({required this.icon, required this.tone, required this.size, required this.label, required this.onTap});
+  const _Round(
+      {required this.icon,
+      required this.tone,
+      required this.size,
+      required this.label,
+      required this.onTap});
   final IconData icon;
   final Tone tone;
   final double size;
@@ -294,12 +327,16 @@ class _Round extends StatelessWidget {
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, size: size * 0.46, color: solid ? p.onBase(tone) : p.strong(tone)),
+              child: Icon(icon,
+                  size: size * 0.46,
+                  color: solid ? p.onBase(tone) : p.strong(tone)),
             ),
           ),
         ),
         const SizedBox(height: 6),
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        Text(label,
+            style: TextStyle(
+                fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
       ]),
     );
   }
