@@ -42,7 +42,8 @@ class DocItem {
   final bool approximate;
 
   @override
-  String toString() => '$kind "$title" $start–$end @$location ${place ?? ''} (${confidence.toStringAsFixed(2)})';
+  String toString() =>
+      '$kind "$title" $start–$end @$location ${place ?? ''} (${confidence.toStringAsFixed(2)})';
 }
 
 /// Một dòng (hoặc một hàng trực quan khi có toạ độ) sau khi làm sạch.
@@ -65,7 +66,20 @@ class DocSegment {
 }
 
 /// Vai trò của một nhãn trên thẻ vé, phiếu hẹn, hoá đơn ("Suất chiếu", "Ngày khám", "Hạn thanh toán"…).
-enum LabelRole { time, date, when, ignoreTime, end, place, room, duration, due, title, meta, session }
+enum LabelRole {
+  time,
+  date,
+  when,
+  ignoreTime,
+  end,
+  place,
+  room,
+  duration,
+  due,
+  title,
+  meta,
+  session
+}
 
 /// Chữ đã làm sạch và chia đoạn, dùng chung cho mọi loại ảnh.
 class DocText {
@@ -86,50 +100,119 @@ class DocText {
     if (m == null) return null;
     final before = norm(line.substring(0, m.start));
     if (before.isEmpty) return null;
-    if (RegExp(r'(\d{1,2}/\d{1,2}(/\d{2,4})?|[–\-·:]|(luc|truoc|tu|den|toi|khoang|vao|gio|han|chot|tiet|ca))\s*$')
+    if (RegExp(
+            r'(\d{1,2}/\d{1,2}(/\d{2,4})?|[–\-·:]|(luc|truoc|tu|den|toi|khoang|vao|gio|han|chot|tiet|ca))\s*$')
         .hasMatch(before)) {
       return null;
     }
     return line.substring(0, m.start).trimRight();
   }
+
   static final RegExp _statusBar = RegExp(r'^\d{1,2}:\d{2}(\s|$)');
   static final RegExp _bullet = RegExp(r'^\s*(?:[•●▪◦·*\-–]|\d{1,2}[.)])\s+');
 
   static const _chrome = {
-    'nhap tin nhan', 'nhap tin nhan...', 'tin nhan van ban', 'tra loi', 'chuyen tiep', 'hop thu den', 'thich',
-    'binh luan', 'chia se', 'trang chu', 'lich hoc', 'ca nhan', 'tong quan', 'diem', 'xem chi tiet',
-    'thanh toan ngay', 'doi lich', 'xac nhan', 'tin nhan sms', 'tai khoan chinh thuc', 'thao tac', 'trang thai',
+    'nhap tin nhan',
+    'nhap tin nhan...',
+    'tin nhan van ban',
+    'tra loi',
+    'chuyen tiep',
+    'hop thu den',
+    'thich',
+    'binh luan',
+    'chia se',
+    'trang chu',
+    'lich hoc',
+    'ca nhan',
+    'tong quan',
+    'diem',
+    'xem chi tiet',
+    'thanh toan ngay',
+    'doi lich',
+    'xac nhan',
+    'tin nhan sms',
+    'tai khoan chinh thuc',
+    'thao tac',
+    'trang thai',
   };
 
   /// Nhãn đã bỏ dấu → vai trò. Nhãn có thể đứng riêng một dòng hoặc kèm dấu hai chấm.
   static const Map<String, LabelRole> labels = {
-    'suat chieu': LabelRole.time, 'gio khoi hanh': LabelRole.time, 'khoi hanh': LabelRole.time,
-    'bat dau': LabelRole.time, 'gio hen': LabelRole.time, 'gio thi': LabelRole.time, 'gio chieu': LabelRole.time,
-    'gio': LabelRole.time, 'gio bat dau': LabelRole.time,
-    'thoi gian': LabelRole.when, 'ngay gio': LabelRole.when,
-    'cua mo': LabelRole.ignoreTime, 'len may bay': LabelRole.ignoreTime, 'gio len may bay': LabelRole.ignoreTime,
-    'don khach': LabelRole.ignoreTime, 'gio don': LabelRole.ignoreTime,
-    'du kien den': LabelRole.end, 'tra phong': LabelRole.end, 'gio ket thuc': LabelRole.end,
-    'ngay': LabelRole.date, 'ngay kham': LabelRole.date, 'ngay hen': LabelRole.date, 'ngay thi': LabelRole.date,
-    'ngay di': LabelRole.date, 'ngay khoi hanh': LabelRole.date, 'nhan phong': LabelRole.date,
-    'rap': LabelRole.place, 'diem don': LabelRole.place, 'noi kham': LabelRole.place, 'dia diem': LabelRole.place,
-    'khu vuc': LabelRole.place, 'dia chi': LabelRole.place, 'noi to chuc': LabelRole.place,
-    'phong chieu': LabelRole.room, 'phong kham so': LabelRole.room, 'phong': LabelRole.room, 'cong': LabelRole.room,
-    'du kien': LabelRole.duration, 'thoi luong': LabelRole.duration,
-    'han thanh toan': LabelRole.due, 'han nop': LabelRole.due, 'han chot': LabelRole.due,
+    'suat chieu': LabelRole.time,
+    'gio khoi hanh': LabelRole.time,
+    'khoi hanh': LabelRole.time,
+    'bat dau': LabelRole.time,
+    'gio hen': LabelRole.time,
+    'gio thi': LabelRole.time,
+    'gio chieu': LabelRole.time,
+    'gio': LabelRole.time,
+    'gio bat dau': LabelRole.time,
+    'thoi gian': LabelRole.when,
+    'ngay gio': LabelRole.when,
+    'cua mo': LabelRole.ignoreTime,
+    'len may bay': LabelRole.ignoreTime,
+    'gio len may bay': LabelRole.ignoreTime,
+    'don khach': LabelRole.ignoreTime,
+    'gio don': LabelRole.ignoreTime,
+    'du kien den': LabelRole.end,
+    'tra phong': LabelRole.end,
+    'gio ket thuc': LabelRole.end,
+    'ngay': LabelRole.date,
+    'ngay kham': LabelRole.date,
+    'ngay hen': LabelRole.date,
+    'ngay thi': LabelRole.date,
+    'ngay di': LabelRole.date,
+    'ngay khoi hanh': LabelRole.date,
+    'nhan phong': LabelRole.date,
+    'rap': LabelRole.place,
+    'diem don': LabelRole.place,
+    'noi kham': LabelRole.place,
+    'dia diem': LabelRole.place,
+    'khu vuc': LabelRole.place,
+    'dia chi': LabelRole.place,
+    'noi to chuc': LabelRole.place,
+    'phong chieu': LabelRole.room,
+    'phong kham so': LabelRole.room,
+    'phong': LabelRole.room,
+    'cong': LabelRole.room,
+    'du kien': LabelRole.duration,
+    'thoi luong': LabelRole.duration,
+    'han thanh toan': LabelRole.due,
+    'han nop': LabelRole.due,
+    'han chot': LabelRole.due,
     'han dang ky': LabelRole.due,
-    'tham du': LabelRole.title, 'mon thi': LabelRole.title, 'su kien': LabelRole.title,
-    'chuong trinh': LabelRole.title, 'chuyen bay': LabelRole.title, 'bai tap': LabelRole.title,
-    'ky cuoc': LabelRole.meta, 'ngay phat hanh': LabelRole.meta, 'ma khach hang': LabelRole.meta,
-    'ma ve': LabelRole.meta, 'ma dat cho': LabelRole.meta, 'ghe': LabelRole.meta, 'so ghe': LabelRole.meta,
-    'ma van don': LabelRole.meta, 'hanh khach': LabelRole.meta, 'khach dat': LabelRole.meta,
-    'so dem': LabelRole.meta, 'ho ten': LabelRole.meta, 'sinh vien': LabelRole.meta, 'lop': LabelRole.meta,
-    'thu': LabelRole.meta, 'kinh moi': LabelRole.meta, 'don vi van chuyen': LabelRole.meta,
-    'cua hang': LabelRole.meta, 'khu': LabelRole.meta, 'so': LabelRole.meta, 'sbd': LabelRole.meta,
+    'tham du': LabelRole.title,
+    'mon thi': LabelRole.title,
+    'su kien': LabelRole.title,
+    'chuong trinh': LabelRole.title,
+    'chuyen bay': LabelRole.title,
+    'bai tap': LabelRole.title,
+    'ky cuoc': LabelRole.meta,
+    'ngay phat hanh': LabelRole.meta,
+    'ma khach hang': LabelRole.meta,
+    'ma ve': LabelRole.meta,
+    'ma dat cho': LabelRole.meta,
+    'ghe': LabelRole.meta,
+    'so ghe': LabelRole.meta,
+    'ma van don': LabelRole.meta,
+    'hanh khach': LabelRole.meta,
+    'khach dat': LabelRole.meta,
+    'so dem': LabelRole.meta,
+    'ho ten': LabelRole.meta,
+    'sinh vien': LabelRole.meta,
+    'lop': LabelRole.meta,
+    'thu': LabelRole.meta,
+    'kinh moi': LabelRole.meta,
+    'don vi van chuyen': LabelRole.meta,
+    'cua hang': LabelRole.meta,
+    'khu': LabelRole.meta,
+    'so': LabelRole.meta,
+    'sbd': LabelRole.meta,
     'buoi': LabelRole.session,
   };
 
-  static String _key(String s) => norm(s).replaceAll(RegExp(r'[:：]\s*$'), '').trim();
+  static String _key(String s) =>
+      norm(s).replaceAll(RegExp(r'[:：]\s*$'), '').trim();
 
   static LabelRole? labelOf(String line) => labels[_key(line)];
 
@@ -146,22 +229,29 @@ class DocText {
     return (role, rest);
   }
 
-  factory DocText.from(String text, List<OcrBlock> blocks, DateTime anchor, VnDateTimeParser parser) {
+  factory DocText.from(String text, List<OcrBlock> blocks, DateTime anchor,
+      VnDateTimeParser parser) {
     final raw = blocks.isEmpty ? _textLines(text) : _rows(blocks);
     // Thanh trạng thái điện thoại ("21:06", "17:46 4G 58%") ở đầu ảnh chụp màn hình.
     for (var i = 0; i < raw.length && i < 2; i++) {
-      if (_statusBar.hasMatch(raw[i].text.trim()) && raw[i].text.trim().length <= 18) {
+      if (_statusBar.hasMatch(raw[i].text.trim()) &&
+          raw[i].text.trim().length <= 18) {
         raw[i].text = '';
         break;
       }
     }
     final stampLines = raw.where((l) {
       final t = l.text.trim();
-      return _stamp.hasMatch(t) || _stripStamp(t) != null || l.cells.any((c) => _stamp.hasMatch(c.text.trim()));
+      return _stamp.hasMatch(t) ||
+          _stripStamp(t) != null ||
+          l.cells.any((c) => _stamp.hasMatch(c.text.trim()));
     }).length;
     final n = norm(text);
     final chat = stampLines >= 2 &&
-        (n.contains('thanh vien') || n.contains('nhap tin nhan') || n.contains('tin nhan') || stampLines >= 3);
+        (n.contains('thanh vien') ||
+            n.contains('nhap tin nhan') ||
+            n.contains('tin nhan') ||
+            stampLines >= 3);
     final out = <DocLine>[];
     for (final l in raw) {
       var t = l.text.trim();
@@ -189,7 +279,10 @@ class DocText {
       final l = out[i];
       // Ngày ngăn cách luôn là ngày đã qua hoặc hôm nay (lúc tin được gửi); ngày đứng ngay dưới nhãn là giá trị.
       var d = _separatorDate(l.text, anchor, parser);
-      if (d != null && (d.isAfter(today) || (i > 0 && labelOf(out[i - 1].text) != null))) d = null;
+      if (d != null &&
+          (d.isAfter(today) || (i > 0 && labelOf(out[i - 1].text) != null))) {
+        d = null;
+      }
       if (d != null) {
         l.separator = d;
         l.meta = true;
@@ -200,8 +293,12 @@ class DocText {
     return DocText._(out, chat, anchor);
   }
 
-  static List<DocLine> _textLines(String text) =>
-      text.replaceAll('\r', '').split('\n').map((s) => DocLine(s)).where((l) => l.text.trim().isNotEmpty).toList();
+  static List<DocLine> _textLines(String text) => text
+      .replaceAll('\r', '')
+      .split('\n')
+      .map((s) => DocLine(s))
+      .where((l) => l.text.trim().isNotEmpty)
+      .toList();
 
   /// Gom các dòng OCR có toạ độ thành hàng trực quan (bảng thành một dòng mỗi hàng, ô cách nhau bằng " | ").
   static List<DocLine> _rows(List<OcrBlock> blocks) {
@@ -223,7 +320,8 @@ class DocText {
     return rows.map((r) {
       r.sort((a, b) => a.left.compareTo(b.left));
       final h = r.map((b) => b.height).reduce((a, b) => a > b ? a : b);
-      return DocLine(r.map((b) => b.text.trim()).join(' | '), cells: r, height: h);
+      return DocLine(r.map((b) => b.text.trim()).join(' | '),
+          cells: r, height: h);
     }).toList();
   }
 
@@ -232,7 +330,8 @@ class DocText {
   static final RegExp _dayMonthWords = RegExp(r'(\d{1,2})\s+thang\s+(\d{1,2})');
 
   /// Dòng chỉ có ngày (và thứ, giờ): mốc thời gian, không phải một mục.
-  static DateTime? _separatorDate(String line, DateTime anchor, VnDateTimeParser parser) {
+  static DateTime? _separatorDate(
+      String line, DateTime anchor, VnDateTimeParser parser) {
     final n = norm(line);
     final rest = n
         .replaceAll(_sepLetters, ' ')
@@ -247,9 +346,13 @@ class DocText {
     if (m != null) {
       final day = int.parse(m.group(1)!);
       final mo = int.parse(m.group(2)!);
-      if (mo >= 1 && mo <= 12 && day >= 1 && day <= 31) return DateTime(anchor.year, mo, day);
+      if (mo >= 1 && mo <= 12 && day >= 1 && day <= 31) {
+        return DateTime(anchor.year, mo, day);
+      }
     }
-    if (n.startsWith('hom nay')) return DateTime(anchor.year, anchor.month, anchor.day);
+    if (n.startsWith('hom nay')) {
+      return DateTime(anchor.year, anchor.month, anchor.day);
+    }
     return null;
   }
 
@@ -264,7 +367,11 @@ class DocText {
       final s = lines[k].separator;
       if (s != null) {
         // Giữ giờ của lúc chụp nếu cùng ngày, để "tối nay" vẫn đúng.
-        if (s.year == anchor.year && s.month == anchor.month && s.day == anchor.day) return anchor;
+        if (s.year == anchor.year &&
+            s.month == anchor.month &&
+            s.day == anchor.day) {
+          return anchor;
+        }
         return DateTime(s.year, s.month, s.day, 12);
       }
     }
@@ -288,11 +395,12 @@ class DocText {
       final isLabel = labelOf(t) != null || inlineLabel(t) != null;
       final prev = cur;
       final joinable = prev != null &&
-          l.cells.length <= 1 &&
+          (l.cells.length <= 1 || chat) &&
           !_bullet.hasMatch(t) &&
           !isLabel &&
           !RegExp(r'[.!?:;]\s*$').hasMatch(prev.text) &&
-          (RegExp(r'^[\p{Ll}0-9(]', unicode: true).hasMatch(t) || _dangling.hasMatch(norm(prev.text)));
+          (RegExp(r'^[\p{Ll}0-9(]', unicode: true).hasMatch(t) ||
+              _dangling.hasMatch(norm(prev.text)));
       if (joinable) {
         prev.text = '${prev.text} $t';
       } else {
@@ -303,7 +411,9 @@ class DocText {
     // Một dòng có nhiều câu ("...phòng B2-402. Thứ Năm tuần sau (22/10) lớp nghỉ.") tách thành nhiều đoạn.
     final split = <DocSegment>[];
     for (final s in out) {
-      final parts = s.text.split(RegExp(r'(?<=[\p{Ll}0-9)\]])[.!](?=\s+[\p{Lu}•])|(?<=\?)\s+(?=\p{Lu})', unicode: true));
+      final parts = s.text.split(RegExp(
+          r'(?<=[\p{Ll}0-9)\]])[.!](?=\s+[\p{Lu}•])|(?<=\?)\s+(?=\p{Lu})',
+          unicode: true));
       for (final p in parts) {
         final t = p.trim();
         if (t.isNotEmpty) split.add(DocSegment(t, s.firstLine, s.anchor));
@@ -338,7 +448,10 @@ class DocText {
         final role = labelOf(c.text);
         if (role == null) continue;
         // Bên phải, cùng hàng.
-        final right = lines[row].cells.where((x) => x.left > c.right - 2 && labelOf(x.text) == null).toList();
+        final right = lines[row]
+            .cells
+            .where((x) => x.left > c.right - 2 && labelOf(x.text) == null)
+            .toList();
         if (right.isNotEmpty) {
           add(role, right.first.text);
           continue;
@@ -401,7 +514,9 @@ class DocText {
         continue;
       }
       // Giá trị nhiều dòng ngắn ("Thứ Sáu" / "20/11/2026" / "từ 14:00").
-      if (open != null && openLines < 3 && (t.length <= 30 || RegExp(r'^\p{Ll}', unicode: true).hasMatch(t))) {
+      if (open != null &&
+          openLines < 3 &&
+          (t.length <= 30 || RegExp(r'^\p{Ll}', unicode: true).hasMatch(t))) {
         final list = out[open]!;
         list[list.length - 1] = '${list.last} $t';
         openLines++;
@@ -433,9 +548,14 @@ class DocUnderstanding {
         // "T10-12" là tiết, không phải phòng.
         if (RegExp(r'^t\d{1,2}\s*[-.]\s*\d{1,2}$').hasMatch(g)) continue;
         final at = m.start + m.group(0)!.indexOf(g);
-        return text.substring(at, at + g.length).toUpperCase().replaceAll(' ', '');
+        return text
+            .substring(at, at + g.length)
+            .toUpperCase()
+            .replaceAll(' ', '');
       }
-      return raw.replaceFirst(RegExp(r'^[Pp]\.\s*'), 'Phòng ').replaceAll(RegExp(r'^phòng', caseSensitive: false), 'Phòng');
+      return raw
+          .replaceFirst(RegExp(r'^[Pp]\.\s*'), 'Phòng ')
+          .replaceAll(RegExp(r'^phòng', caseSensitive: false), 'Phòng');
     }
     return null;
   }
@@ -475,13 +595,17 @@ class DocUnderstanding {
       var title = _titleBefore(s.text, w.spans);
       if (title.isEmpty) title = _titleAfter(s.text, w.spans);
       if (title.isEmpty) continue;
-      if (kind == EventKind.deadline && course != null && !norm(title).contains(norm(course))) {
+      if (kind == EventKind.deadline &&
+          course != null &&
+          !norm(title).contains(norm(course))) {
         title = '$course – $title';
       }
       final start = kind == EventKind.deadline && !w.hasTime
           ? DateTime(w.start!.year, w.start!.month, w.start!.day, 23, 59)
           : w.start!;
-      final end = kind == EventKind.deadline ? null : (w.end ?? start.add(const Duration(minutes: 90)));
+      final end = kind == EventKind.deadline
+          ? null
+          : (w.end ?? start.add(const Duration(minutes: 90)));
       var conf = w.confidence;
       if (title.length < 3) conf -= 0.2;
       out.add(DocItem(
@@ -489,7 +613,9 @@ class DocUnderstanding {
         title: title,
         start: start,
         end: end,
-        location: kind == EventKind.exam ? roomOf(_afterSpans(s.text, w.spans)) ?? roomOf(s.text) : null,
+        location: kind == EventKind.exam
+            ? roomOf(_afterSpans(s.text, w.spans)) ?? roomOf(s.text)
+            : null,
         confidence: conf.clamp(0.3, 0.95),
         quote: s.text,
         approximate: w.approximate,
@@ -505,17 +631,36 @@ class DocUnderstanding {
       if (b != null) return b.group(1)!.trim();
     }
     for (final l in doc.lines) {
-      final m = RegExp(r'(?:của\s+)?môn\s+(\p{Lu}[^:,.;]{2,50})', unicode: true).firstMatch(l.text);
+      final m = RegExp(r'(?:của\s+)?môn\s+(\p{Lu}[^:,.;]{2,50})', unicode: true)
+          .firstMatch(l.text);
       if (m != null) return m.group(1)!.trim();
     }
     return null;
   }
 
   static final RegExp _lead = RegExp(r'^(?:[•●▪◦·*\-–]|\d{1,2}[.)]?)\s+');
-  static final RegExp _mention = RegExp(r'^@\S+(?:\s+(?:lớp|cả lớp|mọi người))?\s*', caseSensitive: false);
+  static final RegExp _mention =
+      RegExp(r'^@\S+(?:\s+(?:lớp|cả lớp|mọi người))?\s*', caseSensitive: false);
   static const _tailWords = [
-    'nộp trước', 'hạn chót', 'hạn nộp', 'gửi trước', 'nộp bài trước', 'trước', 'lúc', 'vào', 'ngày', 'hạn',
-    'nộp', 'vào lúc', 'từ', 'thời gian', 'đến', 'là', 'deadline', 'chốt', 'giờ thi',
+    'nộp trước',
+    'hạn chót',
+    'hạn nộp',
+    'gửi trước',
+    'nộp bài trước',
+    'trước',
+    'lúc',
+    'vào',
+    'ngày',
+    'hạn',
+    'nộp',
+    'vào lúc',
+    'từ',
+    'thời gian',
+    'đến',
+    'là',
+    'deadline',
+    'chốt',
+    'giờ thi',
   ];
 
   /// Tên mục = phần chữ trước cụm ngày giờ đầu tiên, đã bỏ số thứ tự, nhắc tên, từ nối ở cuối.
@@ -538,7 +683,10 @@ class DocUnderstanding {
   static String _cleanTitle(String raw) {
     var t = raw.replaceAll('|', ' – ').replaceAll(RegExp(r'\s+'), ' ').trim();
     t = t.replaceFirst(_lead, '').replaceFirst(_mention, '');
-    t = t.replaceFirst(RegExp(r'^(?:thông báo|nhắc|lưu ý|cả lớp lưu ý|mọi người)\s*:?\s*', caseSensitive: false), '');
+    t = t.replaceFirst(
+        RegExp(r'^(?:thông báo|nhắc|lưu ý|cả lớp lưu ý|mọi người)\s*:?\s*',
+            caseSensitive: false),
+        '');
     // "Báo cáo nhóm: nộp bằng cách…" → "Báo cáo nhóm".
     final colon = t.indexOf(':');
     if (colon > 2 && colon < 48) t = t.substring(0, colon);
@@ -569,8 +717,10 @@ class DocUnderstanding {
       r'(cua mo|don khach|len may bay|co mat|den truoc|den som|truoc gio|hanh trinh|dang ngay|phat hanh|ky cuoc|hoan ve|giao lai|neu vang|doi/huy|doi huy|truoc 24 gio|phut va mang|truoc gio thi)');
   static final RegExp _dueWords = RegExp(
       r'(han thanh toan|han nop|han chot|han dang ky|dang ky truoc|dang ky tham gia truoc|nhan truoc|mien phi huy|huy phong truoc|qua han|truoc \d{1,2}[:h]\d{0,2}\s*(?:ngay)?\s*\d{1,2}/\d{1,2}|truoc \d{1,2}/\d{1,2})');
-  static final RegExp _transport = RegExp(r'(xe khach|xe giuong nam|dat ve|khoi hanh|chuyen bay|may bay|tau hoa|ve tau|diem don|nha xe|xe )');
-  static final RegExp _hotel = RegExp(r'(khach san|dat phong|nhan phong|homestay|resort)');
+  static final RegExp _transport = RegExp(
+      r'(xe khach|xe giuong nam|dat ve|khoi hanh|chuyen bay|may bay|tau hoa|ve tau|diem don|nha xe|xe )');
+  static final RegExp _hotel =
+      RegExp(r'(khach san|dat phong|nhan phong|homestay|resort)');
   static final RegExp _minutes = RegExp(r'(\d{2,3})\s*phut');
 
   List<DocItem> _life(DocText doc, DocType type) {
@@ -591,20 +741,26 @@ class DocUnderstanding {
       if (w.hasDate) dues.insert(0, (DocSegment(v, 0, doc.anchor), w));
     }
 
-    final outage = RegExp(r'(ngung cap dien|ngung cung cap dien|cat dien|mat dien|cup nuoc|ngung cap nuoc)').hasMatch(n) &&
-        !RegExp(r'(hoa don|han thanh toan)').hasMatch(n);
-    final locker = type == DocType.delivery && RegExp(r'(tu nhan hang|buu kien|nhan truoc)').hasMatch(n);
+    final outage =
+        RegExp(r'(ngung cap dien|ngung cung cap dien|cat dien|mat dien|cup nuoc|ngung cap nuoc)')
+                .hasMatch(n) &&
+            !RegExp(r'(hoa don|han thanh toan)').hasMatch(n);
+    final locker = type == DocType.delivery &&
+        RegExp(r'(tu nhan hang|buu kien|nhan truoc)').hasMatch(n);
     final dueOnly = (type == DocType.bill && !outage) || locker;
 
     if (dueOnly && dues.isNotEmpty) {
       final (s, w) = dues.first;
-      final at = w.hasTime ? w.start! : DateTime(w.start!.year, w.start!.month, w.start!.day, 23, 59);
+      final at = w.hasTime
+          ? w.start!
+          : DateTime(w.start!.year, w.start!.month, w.start!.day, 23, 59);
       out.add(DocItem(
         kind: EventKind.deadline,
         title: title,
         start: at,
         location: locker ? _lockerPlace(doc) : null,
-        confidence: (0.55 + (w.hasDate ? 0.2 : 0) + (w.hasTime ? 0.1 : 0.05)).clamp(0.3, 0.92),
+        confidence: (0.55 + (w.hasDate ? 0.2 : 0) + (w.hasTime ? 0.1 : 0.05))
+            .clamp(0.3, 0.92),
         quote: s.text,
       ));
       return out;
@@ -617,37 +773,47 @@ class DocUnderstanding {
       DateTime? end = w.end;
       // Thời lượng: "(dự kiến 90 phút)", "Dự kiến: 30 phút", "118 phút".
       if (end == null) {
-        final durLines = doc.lines
-            .map((l) => norm(l.text))
-            .where((l) => RegExp(r'(du kien|thoi luong|phim)').hasMatch(l) && !_ignoreTimeWords.hasMatch(l));
-        final durText = [...?doc.kv[LabelRole.duration], quote, ...durLines].join(' ');
+        final durLines = doc.lines.map((l) => norm(l.text)).where((l) =>
+            RegExp(r'(du kien|thoi luong|phim)').hasMatch(l) &&
+            !_ignoreTimeWords.hasMatch(l));
+        final durText =
+            [...?doc.kv[LabelRole.duration], quote, ...durLines].join(' ');
         final dm = _minutes.firstMatch(norm(durText));
         if (dm != null) {
           final mins = int.parse(dm.group(1)!);
-          if (mins >= 10 && mins <= 300) end = start.add(Duration(minutes: mins));
+          if (mins >= 10 && mins <= 300) {
+            end = start.add(Duration(minutes: mins));
+          }
         }
       }
       // Kết thúc theo nhãn: "Dự kiến đến 04:30 ngày 31/10", "Trả phòng Chủ Nhật 22/11/2026 trước 12:00".
       for (final v in doc.kv[LabelRole.end] ?? const <String>[]) {
         final e = parser.parse(v, start);
         if (e.start != null && e.start!.isAfter(start)) {
-          end = e.hasTime ? e.start : DateTime(e.start!.year, e.start!.month, e.start!.day, 12);
+          end = e.hasTime
+              ? e.start
+              : DateTime(e.start!.year, e.start!.month, e.start!.day, 12);
           break;
         }
       }
       end ??= _endHint(doc, quote, start);
       end ??= start.add(Duration(minutes: _defaultMinutes(type, n)));
-      final dest = (type == DocType.ticket && (_transport.hasMatch(n) || _hotel.hasMatch(n)))
+      final dest = (type == DocType.ticket &&
+              (_transport.hasMatch(n) || _hotel.hasMatch(n)))
           ? Places.destination(doc.joined)
           : null;
       final trip = dest != null;
-      var conf = 0.5 + (w.hasDate ? 0.2 : 0) + (w.hasTime ? 0.15 : 0) + (title.length >= 4 ? 0.07 : 0);
+      var conf = 0.5 +
+          (w.hasDate ? 0.2 : 0) +
+          (w.hasTime ? 0.15 : 0) +
+          (title.length >= 4 ? 0.07 : 0);
       if (w.approximate) conf -= 0.2;
       String? ask;
       if (!w.hasTime) {
         ask = 'Chưa rõ giờ. Vuốt lên để chọn giờ.';
       } else if (w.approximate) {
-        ask = 'Ảnh chỉ ghi buổi hoặc giờ gần đúng. Kiểm lại giờ trước khi nhận.';
+        ask =
+            'Ảnh chỉ ghi buổi hoặc giờ gần đúng. Kiểm lại giờ trước khi nhận.';
       }
       out.add(DocItem(
         kind: trip ? EventKind.trip : EventKind.event,
@@ -665,12 +831,16 @@ class DocUnderstanding {
 
     // Hạn phụ: đăng ký trước, huỷ miễn phí trước.
     for (final (s, w) in dues) {
-      final at = w.hasTime ? w.start! : DateTime(w.start!.year, w.start!.month, w.start!.day, 23, 59);
+      final at = w.hasTime
+          ? w.start!
+          : DateTime(w.start!.year, w.start!.month, w.start!.day, 23, 59);
       if (out.any((x) => x.start == at)) continue;
       final ns = norm(s.text);
       final what = ns.contains('dang ky')
           ? 'Đăng ký'
-          : (ns.contains('huy') ? 'hạn huỷ miễn phí' : (ns.contains('thanh toan') ? 'thanh toán' : 'hạn'));
+          : (ns.contains('huy')
+              ? 'hạn huỷ miễn phí'
+              : (ns.contains('thanh toan') ? 'thanh toán' : 'hạn'));
       out.add(DocItem(
         kind: EventKind.deadline,
         title: '${out.isEmpty ? title : _short(title)} – $what',
@@ -686,9 +856,13 @@ class DocUnderstanding {
   (ParsedWhen, String)? _mainWhen(DocText doc, DocType type) {
     final kv = doc.kv;
     final dateV = [...?kv[LabelRole.when], ...?kv[LabelRole.date]];
-    final timeV = kv[LabelRole.time] ?? kv[LabelRole.session] ?? const <String>[];
+    final timeV =
+        kv[LabelRole.time] ?? kv[LabelRole.session] ?? const <String>[];
     if (dateV.isNotEmpty || timeV.isNotEmpty) {
-      final text = [if (dateV.isNotEmpty) dateV.first, if (timeV.isNotEmpty) timeV.first].join(' ');
+      final text = [
+        if (dateV.isNotEmpty) dateV.first,
+        if (timeV.isNotEmpty) timeV.first
+      ].join(' ');
       final w = parser.parse(text, doc.anchor);
       if (w.hasDate) {
         if (w.hasTime) return (w, text);
@@ -699,7 +873,9 @@ class DocUnderstanding {
           return (
             ParsedWhen(
               start: DateTime(s.year, s.month, s.day, t.$1 ~/ 60, t.$1 % 60),
-              end: t.$2 == null ? null : DateTime(s.year, s.month, s.day, t.$2! ~/ 60, t.$2! % 60),
+              end: t.$2 == null
+                  ? null
+                  : DateTime(s.year, s.month, s.day, t.$2! ~/ 60, t.$2! % 60),
               hasDate: true,
               hasTime: true,
               confidence: w.confidence,
@@ -725,7 +901,8 @@ class DocUnderstanding {
       if (!w.hasDate && !w.hasTime) continue;
       var score = (w.hasDate ? 2.0 : 0.0) + (w.hasTime ? 1.2 : 0.0);
       if (_ignoreTimeWords.hasMatch(ns)) score -= 2.5;
-      if (RegExp(r'(du kien giao|khung gio|to chuc|thoi gian|lich hen|luc|kham|bat dau|dien ra|tiec|khoi hanh|ngung|sinh nhat)')
+      if (RegExp(
+              r'(du kien giao|khung gio|to chuc|thoi gian|lich hen|luc|kham|bat dau|dien ra|tiec|khoi hanh|ngung|sinh nhat)')
           .hasMatch(ns)) {
         score += 0.8;
       }
@@ -736,7 +913,9 @@ class DocUnderstanding {
       }
     }
     if (best == null || bestW == null || !bestW.hasDate) {
-      if (best != null && bestW != null && bestW.hasTime) return (bestW, best.text);
+      if (best != null && bestW != null && bestW.hasTime) {
+        return (bestW, best.text);
+      }
       return null;
     }
     if (bestW.hasTime) return (bestW, best.text);
@@ -746,7 +925,9 @@ class DocUnderstanding {
     return (
       ParsedWhen(
         start: DateTime(s.year, s.month, s.day, t.$1 ~/ 60, t.$1 % 60),
-        end: t.$2 == null ? null : DateTime(s.year, s.month, s.day, t.$2! ~/ 60, t.$2! % 60),
+        end: t.$2 == null
+            ? null
+            : DateTime(s.year, s.month, s.day, t.$2! ~/ 60, t.$2! % 60),
         hasDate: true,
         hasTime: true,
         confidence: bestW.confidence,
@@ -764,7 +945,9 @@ class DocUnderstanding {
     for (var i = 0; i < doc.segments.length; i++) {
       final s = doc.segments[i];
       final ns = norm(s.text);
-      if (_ignoreTimeWords.hasMatch(ns) || _dueWords.hasMatch(ns) || s.question) continue;
+      if (_ignoreTimeWords.hasMatch(ns) || _dueWords.hasMatch(ns) || s.question) {
+        continue;
+      }
       final w = parser.parse(s.text, s.anchor);
       if (!w.hasTime || w.start == null) continue;
       if (w.hasDate && near != null) continue;
@@ -781,12 +964,14 @@ class DocUnderstanding {
 
   /// "Ăn tới khoảng 9h tối", "xong lúc 21:00" ở đoạn kế bên: giờ kết thúc.
   DateTime? _endHint(DocText doc, String quote, DateTime start) {
-    final i = doc.segments.indexWhere((s) => quote.contains(s.text) || s.text.contains(quote));
+    final i = doc.segments
+        .indexWhere((s) => quote.contains(s.text) || s.text.contains(quote));
     final from = i < 0 ? 0 : i;
     final to = i < 0 ? doc.segments.length - 1 : i + 2;
     for (var k = from; k < doc.segments.length && k <= to; k++) {
       final ns = norm(doc.segments[k].text);
-      final m = RegExp(r'(?:toi|den|xong|ket thuc)\s*(?:luc|khoang)?\s*(\d{1,2})\s*(?:h|gio|:)\s*(\d{2})?\s*(sang|trua|chieu|toi|dem)?')
+      final m = RegExp(
+              r'(?:toi|den|xong|ket thuc)\s*(?:luc|khoang)?\s*(\d{1,2})\s*(?:h|gio|:)\s*(\d{2})?\s*(sang|trua|chieu|toi|dem)?')
           .firstMatch(ns);
       if (m == null) continue;
       var h = int.parse(m.group(1)!);
@@ -804,7 +989,8 @@ class DocUnderstanding {
         DocType.appointment => 60,
         DocType.invite => n.contains('tiec') ? 180 : 120,
         DocType.delivery => 120,
-        DocType.ticket => n.contains('phim') ? 120 : (n.contains('chuyen bay') ? 120 : 150),
+        DocType.ticket =>
+          n.contains('phim') ? 120 : (n.contains('chuyen bay') ? 120 : 150),
         _ => 120,
       };
 
@@ -826,7 +1012,9 @@ class DocUnderstanding {
     String? kvTitle() {
       final v = doc.kv[LabelRole.title];
       if (v == null || v.isEmpty) return null;
-      var t = v.first.split(RegExp(r'\s+(?:học kỳ|năm học|HK\d)', caseSensitive: false)).first;
+      var t = v.first
+          .split(RegExp(r'\s+(?:học kỳ|năm học|HK\d)', caseSensitive: false))
+          .first;
       t = t.replaceAll(RegExp(r'[.,;]\s*$'), '').trim();
       return t.isEmpty ? null : _sentenceCase(t);
     }
@@ -834,7 +1022,8 @@ class DocUnderstanding {
     switch (type) {
       case DocType.ticket:
         if (n.contains('phim') || n.contains('suat chieu')) {
-          final name = _prominent(doc, exclude: RegExp(r'(phim|rap|suat|ghe|ma ve|phong chieu|ngay)'));
+          final name = _prominent(doc,
+              exclude: RegExp(r'(phim|rap|suat|ghe|ma ve|phong chieu|ngay)'));
           return name == null ? 'Xem phim' : 'Xem phim $name';
         }
         if (_hotel.hasMatch(n)) {
@@ -842,38 +1031,59 @@ class DocUnderstanding {
           return '${h ?? 'Khách sạn'} – nhận phòng';
         }
         final flight = RegExp(r'\b([A-Z]{2}\d{2,4})\b').firstMatch(doc.joined);
-        if (n.contains('chuyen bay') && flight != null) return 'Chuyến bay ${flight.group(1)}';
+        if (n.contains('chuyen bay') && flight != null) {
+          return 'Chuyến bay ${flight.group(1)}';
+        }
         if (_transport.hasMatch(n)) return 'Vé xe';
         return _prominent(doc) ?? 'Sự kiện có vé';
       case DocType.delivery:
         if (RegExp(r'(tu nhan hang|buu kien)').hasMatch(n)) {
-          final tu = RegExp(r'tủ\s+([A-Z]\d{1,3})', caseSensitive: false).firstMatch(doc.joined);
-          return tu == null ? 'Nhận bưu kiện' : 'Nhận bưu kiện tại tủ ${tu.group(1)}';
+          final tu = RegExp(r'tủ\s+([A-Z]\d{1,3})', caseSensitive: false)
+              .firstMatch(doc.joined);
+          return tu == null
+              ? 'Nhận bưu kiện'
+              : 'Nhận bưu kiện tại tủ ${tu.group(1)}';
         }
         final product = _prominent(doc,
-            exclude: RegExp(r'(giao|don hang|van chuyen|cua hang|shipper|khung gio|du kien|hom nay|ma van don)'));
-        final shop = RegExp(r'\[([^\]]{2,30})\]').firstMatch(doc.joined)?.group(1);
-        if (product != null && product.split(' ').length >= 2) return 'Giao hàng: $product';
+            exclude: RegExp(
+                r'(giao|don hang|van chuyen|cua hang|shipper|khung gio|du kien|hom nay|ma van don)'));
+        final shop =
+            RegExp(r'\[([^\]]{2,30})\]').firstMatch(doc.joined)?.group(1);
+        if (product != null && product.split(' ').length >= 2) {
+          return 'Giao hàng: $product';
+        }
         return shop == null ? 'Nhận hàng' : 'Nhận hàng $shop';
       case DocType.bill:
         final isBill = RegExp(r'(hoa don|han thanh toan)').hasMatch(n);
-        if (!isBill && RegExp(r'(ngung cap dien|ngung cung cap dien|cat dien|mat dien)').hasMatch(n)) {
+        if (!isBill &&
+            RegExp(r'(ngung cap dien|ngung cung cap dien|cat dien|mat dien)')
+                .hasMatch(n)) {
           return 'Tạm ngừng cấp điện';
         }
-        if (!isBill && RegExp(r'(cup nuoc|ngung cap nuoc)').hasMatch(n)) return 'Tạm ngừng cấp nước';
-        final h = lineWith(RegExp(r'^hoa don.*(ky|thang)\s*\d')) ?? lineWith(RegExp(r'^hoa don'));
+        if (!isBill && RegExp(r'(cup nuoc|ngung cap nuoc)').hasMatch(n)) {
+          return 'Tạm ngừng cấp nước';
+        }
+        final h = lineWith(RegExp(r'^hoa don.*(ky|thang)\s*\d')) ??
+            lineWith(RegExp(r'^hoa don'));
         return 'Thanh toán ${_lowerFirst(h ?? 'hoá đơn')}';
       case DocType.appointment:
-        final what = RegExp(r'lịch\s+((?:KHÁM|TÁI KHÁM|TIÊM|XÉT NGHIỆM)[\p{Lu} ]{0,20})', unicode: true).firstMatch(doc.joined);
+        final what = RegExp(
+                r'lịch\s+((?:KHÁM|TÁI KHÁM|TIÊM|XÉT NGHIỆM)[\p{Lu} ]{0,20})',
+                unicode: true)
+            .firstMatch(doc.joined);
         final kind = what != null
             ? _sentenceCase(what.group(1)!.trim())
-            : (n.contains('tai kham') ? 'Tái khám' : (n.contains('tiem') ? 'Tiêm chủng' : 'Khám bệnh'));
+            : (n.contains('tai kham')
+                ? 'Tái khám'
+                : (n.contains('tiem') ? 'Tiêm chủng' : 'Khám bệnh'));
         final org = _orgName(doc);
         return org == null ? kind : '$kind – $org';
       case DocType.invite:
         final k = kvTitle();
         if (k != null) return k;
-        if (n.contains('thanh hon') || n.contains('tiec cuoi')) return 'Tiệc cưới';
+        if (n.contains('thanh hon') || n.contains('tiec cuoi')) {
+          return 'Tiệc cưới';
+        }
         final b = lineWith(RegExp(r'^sinh nhat'));
         if (b != null) return b;
         return _prominent(doc) ?? 'Lời mời';
@@ -886,7 +1096,9 @@ class DocUnderstanding {
   String? _prominent(DocText doc, {RegExp? exclude}) {
     bool ok(DocLine l) {
       final k = norm(l.text);
-      if (l.meta || _appTitles.hasMatch(k) || DocText.labelOf(l.text) != null) return false;
+      if (l.meta || _appTitles.hasMatch(k) || DocText.labelOf(l.text) != null) {
+        return false;
+      }
       if (exclude != null && exclude.hasMatch(k)) return false;
       if (RegExp(r'\d{1,2}[:/]\d{2}').hasMatch(k)) return false;
       if (RegExp(r'[a-z]').allMatches(k).length < 4) return false;
@@ -900,13 +1112,17 @@ class DocUnderstanding {
     }
     final first = cands.first;
     var t = first.text.split('|').first.trim();
-    bool caps(String x) => x == x.toUpperCase() && RegExp(r'\p{Lu}', unicode: true).hasMatch(x);
+    bool caps(String x) =>
+        x == x.toUpperCase() && RegExp(r'\p{Lu}', unicode: true).hasMatch(x);
     if (caps(t)) {
       // Tiêu đề in hoa bị xuống dòng ("ĐÊM NHẠC" / "CUỐI THU"): nối dòng kế nếu cũng in hoa.
       final i = doc.lines.indexOf(first);
       if (i >= 0 && i + 1 < doc.lines.length) {
         final next = doc.lines[i + 1].text.trim();
-        if (caps(next) && next.length <= 24 && DocText.labelOf(next) == null && !_appTitles.hasMatch(norm(next))) {
+        if (caps(next) &&
+            next.length <= 24 &&
+            DocText.labelOf(next) == null &&
+            !_appTitles.hasMatch(norm(next))) {
           t = '$t $next';
         }
       }
@@ -917,7 +1133,9 @@ class DocUnderstanding {
 
   static String? _orgName(DocText doc) {
     for (final l in doc.lines) {
-      final m = RegExp(r'((?:Nha khoa|Phòng khám|Bệnh viện|PHÒNG KHÁM|NHA KHOA|BỆNH VIỆN)[^\]–\-,.:\n]{2,40})').firstMatch(l.text);
+      final m = RegExp(
+              r'((?:Nha khoa|Phòng khám|Bệnh viện|PHÒNG KHÁM|NHA KHOA|BỆNH VIỆN)[^\]–\-,.:\n]{2,40})')
+          .firstMatch(l.text);
       if (m != null) {
         var t = m.group(1)!.trim();
         if (t == t.toUpperCase()) t = _titleCase(t);
@@ -928,7 +1146,8 @@ class DocUnderstanding {
   }
 
   String? _lockerPlace(DocText doc) {
-    final m = RegExp(r'(tủ\s+[A-Z]\d{1,3}[^.]*?)(?:\.|$)', caseSensitive: false).firstMatch(doc.joined.replaceAll('\n', ' '));
+    final m = RegExp(r'(tủ\s+[A-Z]\d{1,3}[^.]*?)(?:\.|$)', caseSensitive: false)
+        .firstMatch(doc.joined.replaceAll('\n', ' '));
     if (m == null) return null;
     final t = m.group(1)!.split(RegExp(r'\.\s')).first;
     return t.length > 60 ? null : _sentenceCase(t);
@@ -938,7 +1157,9 @@ class DocUnderstanding {
     if (dest == null) return title;
     final n = norm(doc.joined);
     if (_hotel.hasMatch(n)) return title;
-    if (n.contains('chuyen bay') || n.contains('may bay')) return '$title đi ${dest.name}';
+    if (n.contains('chuyen bay') || n.contains('may bay')) {
+      return '$title đi ${dest.name}';
+    }
     if (n.contains('xe')) return 'Xe khách đi ${dest.name}';
     return 'Đi ${dest.name}';
   }
@@ -951,15 +1172,20 @@ class DocUnderstanding {
     String? pick;
     if (place != null && place.isNotEmpty) {
       pick = place.first;
-      if (room != null && room.isNotEmpty && !norm(pick).contains(norm(room.first))) {
+      if (room != null &&
+          room.isNotEmpty &&
+          !norm(pick).contains(norm(room.first))) {
         final r = room.first;
         pick = '$pick – ${RegExp(r'^\d+$').hasMatch(r) ? 'Cổng $r' : r}';
       }
     } else if (room != null && room.isNotEmpty) {
       final r = room.first;
-      pick = RegExp(r'^\d+$').hasMatch(r) ? (type == DocType.appointment ? 'Phòng khám số $r' : 'Cổng $r') : r;
+      pick = RegExp(r'^\d+$').hasMatch(r)
+          ? (type == DocType.appointment ? 'Phòng khám số $r' : 'Cổng $r')
+          : r;
     }
-    final at = RegExp(r'(?:^|\s)(?:tại|ở)\s+([^.;\n]{3,70})', caseSensitive: false);
+    final at =
+        RegExp(r'(?:^|\s)(?:tại|ở)\s+([^.;\n]{3,70})', caseSensitive: false);
     if (pick == null) {
       final m = at.firstMatch(quote);
       if (m != null) pick = m.group(1);
@@ -972,24 +1198,35 @@ class DocUnderstanding {
         // Địa chỉ ở dòng kế ("Sảnh Mẫu Đơn · 45 đường Hoa Lan").
         if (i + 1 < doc.lines.length) {
           final next = doc.lines[i + 1].text.trim();
-          if (RegExp(r'(đường|sảnh|tầng|phường|quận|số \d)', caseSensitive: false).hasMatch(next) &&
+          if (RegExp(r'(đường|sảnh|tầng|phường|quận|số \d)',
+                      caseSensitive: false)
+                  .hasMatch(next) &&
               !_ignoreTimeWords.hasMatch(norm(next))) {
             pick = '$pick · $next';
           }
         }
       }
     }
-    if (pick == null && type == DocType.ticket && _hotel.hasMatch(norm(doc.joined))) {
+    if (pick == null &&
+        type == DocType.ticket &&
+        _hotel.hasMatch(norm(doc.joined))) {
       for (var i = 0; i < doc.lines.length; i++) {
-        if (!RegExp(r'^(khach san|resort|homestay)\b').hasMatch(norm(doc.lines[i].text))) continue;
-        final city = Places.findAll(doc.lines.skip(i).take(2).map((l) => l.text).join(' '));
-        pick = city.isEmpty ? doc.lines[i].text : '${doc.lines[i].text} · ${city.first.name}';
+        if (!RegExp(r'^(khach san|resort|homestay)\b')
+            .hasMatch(norm(doc.lines[i].text))) {
+          continue;
+        }
+        final city = Places.findAll(
+            doc.lines.skip(i).take(2).map((l) => l.text).join(' '));
+        pick = city.isEmpty
+            ? doc.lines[i].text
+            : '${doc.lines[i].text} · ${city.first.name}';
         break;
       }
     }
     if (pick == null) {
       for (final l in doc.lines) {
-        final m = RegExp(r'^((?:Trung tâm|Nhà hát|Nhà văn hóa|Nhà văn hoá|Sân vận động|Cung|Hội trường)\s+[^,.;|]{2,50})')
+        final m = RegExp(
+                r'^((?:Trung tâm|Nhà hát|Nhà văn hóa|Nhà văn hoá|Sân vận động|Cung|Hội trường)\s+[^,.;|]{2,50})')
             .firstMatch(l.text.trim());
         if (m != null) {
           pick = m.group(1);
@@ -999,15 +1236,22 @@ class DocUnderstanding {
     }
     if (pick == null) {
       // "Nhà hàng Sen Vàng" trong lời mời không có chữ "tại".
-      final m = RegExp(r'((?:Nhà hàng|Quán|Rạp|Trung tâm|Hội trường|Sảnh)\s+[^,.;\n|]{2,40})').firstMatch(quote);
+      final m = RegExp(
+              r'((?:Nhà hàng|Quán|Rạp|Trung tâm|Hội trường|Sảnh)\s+[^,.;\n|]{2,40})')
+          .firstMatch(quote);
       if (m != null) pick = m.group(1);
     }
     if (pick == null) return null;
-    pick = pick.replaceAll('|', ' – ').replaceAll(RegExp(r'\s+'), ' ').trim().replaceAll(RegExp(r'[.,;]$'), '');
+    pick = pick
+        .replaceAll('|', ' – ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .replaceAll(RegExp(r'[.,;]$'), '');
     return pick.length > 80 ? '${pick.substring(0, 78)}…' : pick;
   }
 
-  static String _short(String t) => t.replaceAll(RegExp(r'\s*–\s*nhận phòng$'), '');
+  static String _short(String t) =>
+      t.replaceAll(RegExp(r'\s*–\s*nhận phòng$'), '');
 
   static String _sentenceCase(String s) {
     final t = s.trim();
@@ -1022,7 +1266,8 @@ class DocUnderstanding {
       .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
       .join(' ');
 
-  static String _lowerFirst(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+  static String _lowerFirst(String s) =>
+      s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 
   /// Gộp mục trùng (cùng loại, cùng lúc): giữ tên dài hơn, nguồn đầu tiên (mục 10E).
   static List<DocItem> _dedupe(List<DocItem> items) {
@@ -1053,6 +1298,7 @@ class DocUnderstanding {
 
   static bool _junkTitle(String t) {
     final n = norm(t);
-    return n.length < 4 || RegExp(r'^(khong|ok|da|u|vay|nha|dung)\b').hasMatch(n);
+    return n.length < 4 ||
+        RegExp(r'^(khong|ok|da|u|vay|nha|dung)\b').hasMatch(n);
   }
 }

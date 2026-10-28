@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 /// Địa chỉ máy chủ MyFlow (FastAPI). Đổi khi build: `--dart-define=API_BASE_URL=http://10.0.2.2:8000`.
-const String apiBaseUrl =
-    String.fromEnvironment('API_BASE_URL', defaultValue: 'https://myflow-backend-kpei.onrender.com');
+const String apiBaseUrl = String.fromEnvironment('API_BASE_URL',
+    defaultValue: 'https://myflow-backend-kpei.onrender.com');
 
 /// Lỗi khi gọi máy chủ, đã đổi sang câu tiếng Việt. [status] 0 là không kết nối được.
 class ApiException implements Exception {
@@ -27,13 +27,33 @@ class ApiException implements Exception {
 /// Gọi REST có JSON và Bearer token. Máy chủ miễn phí ngủ khi rảnh nên lần gọi đầu có thể mất 30–60 giây:
 /// thời gian chờ đủ dài, giao diện tự báo "đang đánh thức máy chủ".
 class ApiClient {
-  ApiClient({http.Client? client, this.baseUrl = apiBaseUrl, this.token}) : _http = client ?? http.Client();
+  ApiClient(
+      {http.Client? client,
+      this.baseUrl = apiBaseUrl,
+      this.token,
+      this.principal,
+      this.ensureSession})
+      : _principalAtCreation = principal?.call(),
+        _http = client ?? http.Client();
+
+  final Object? Function()? principal;
+  final Object? _principalAtCreation;
+  void _checkPrincipal(bool auth) {
+    if (auth &&
+        principal != null &&
+        principal!.call() != _principalAtCreation) {
+      throw const ApiException(
+          409, 'Tài khoản đã thay đổi. Mở lại màn hình để tiếp tục.');
+    }
+  }
 
   final http.Client _http;
   final String baseUrl;
 
   /// Lấy token hiện tại (null khi chưa đăng nhập).
   final String? Function()? token;
+
+  final Future<void> Function(bool force)? ensureSession;
 
   static const timeout = Duration(seconds: 75);
 
@@ -43,7 +63,8 @@ class ApiClient {
         for (final e in query.entries)
           if (e.value != null) e.key: '${e.value}',
     };
-    return Uri.parse('$baseUrl$path').replace(queryParameters: q.isEmpty ? null : q);
+    return Uri.parse('$baseUrl$path')
+        .replace(queryParameters: q.isEmpty ? null : q);
   }
 
   Map<String, String> _headers({bool json = false, bool auth = true}) {
@@ -55,43 +76,66 @@ class ApiClient {
     };
   }
 
-  Future<dynamic> get(String path, {Map<String, Object?>? query, bool auth = true}) =>
-      _send(() => _http.get(_uri(path, query), headers: _headers(auth: auth)));
+  Future<dynamic> get(String path,
+          {Map<String, Object?>? query, bool auth = true}) =>
+      _send(() => _http.get(_uri(path, query), headers: _headers(auth: auth)),
+          auth: auth);
 
-  Future<dynamic> post(String path, Object? body, {bool auth = true}) =>
-      _send(() => _http.post(_uri(path), headers: _headers(json: true, auth: auth), body: jsonEncode(body)));
+  Future<dynamic> post(String path, Object? body, {bool auth = true}) => _send(
+      () => _http.post(_uri(path),
+          headers: _headers(json: true, auth: auth), body: jsonEncode(body)),
+      auth: auth);
 
   Future<dynamic> patch(String path, Object? body) =>
-      _send(() => _http.patch(_uri(path), headers: _headers(json: true), body: jsonEncode(body)));
+      _send(() => _http.patch(_uri(path),
+          headers: _headers(json: true), body: jsonEncode(body)));
 
-  Future<dynamic> put(String path, Object? body) =>
-      _send(() => _http.put(_uri(path), headers: _headers(json: true), body: jsonEncode(body)));
+  Future<dynamic> put(String path, Object? body) => _send(() => _http
+      .put(_uri(path), headers: _headers(json: true), body: jsonEncode(body)));
 
-  Future<dynamic> delete(String path) => _send(() => _http.delete(_uri(path), headers: _headers()));
+  Future<dynamic> delete(String path) =>
+      _send(() => _http.delete(_uri(path), headers: _headers()));
 
   /// Lấy hết các trang của một danh sách (limit tối đa 100 theo API).
-  Future<List<Map<String, dynamic>>> getAll(String path, {Map<String, Object?> query = const {}}) async {
+  Future<List<Map<String, dynamic>>> getAll(String path,
+      {Map<String, Object?> query = const {}}) async {
     final out = <Map<String, dynamic>>[];
     for (var offset = 0; offset < 5000; offset += 100) {
-      final page = listOf(await get(path, query: {...query, 'limit': 100, 'offset': offset}));
+      final page = listOf(
+          await get(path, query: {...query, 'limit': 100, 'offset': offset}));
       out.addAll(page);
       if (page.length < 100) break;
     }
     return out;
   }
 
-  Future<dynamic> _send(Future<http.Response> Function() call) async {
+  Future<dynamic> _send(Future<http.Response> Function() call,
+      {bool auth = true, bool retried = false}) async {
+    _checkPrincipal(auth);
+    if (auth) await ensureSession?.call(false);
+    _checkPrincipal(auth);
+    final sentToken = token?.call();
     http.Response r;
     try {
       r = await call().timeout(timeout);
     } on TimeoutException {
-      throw const ApiException(0, 'Máy chủ phản hồi quá lâu. Kiểm tra mạng rồi thử lại.');
+      throw const ApiException(
+          0, 'Máy chủ phản hồi quá lâu. Kiểm tra mạng rồi thử lại.');
     } on SocketException {
-      throw const ApiException(0, 'Không có kết nối mạng. Lịch và việc trên máy vẫn dùng bình thường.');
+      throw const ApiException(0,
+          'Không có kết nối mạng. Lịch và việc trên máy vẫn dùng bình thường.');
     } on http.ClientException {
-      throw const ApiException(0, 'Không kết nối được máy chủ MyFlow. Thử lại sau giây lát.');
+      throw const ApiException(
+          0, 'Không kết nối được máy chủ MyFlow. Thử lại sau giây lát.');
     } on HandshakeException {
-      throw const ApiException(0, 'Kết nối bảo mật tới máy chủ bị lỗi. Thử lại sau.');
+      throw const ApiException(
+          0, 'Kết nối bảo mật tới máy chủ bị lỗi. Thử lại sau.');
+    }
+    _checkPrincipal(auth);
+    if (r.statusCode == 401 && auth && !retried && ensureSession != null) {
+      if (sentToken == token?.call()) await ensureSession!(true);
+      _checkPrincipal(auth);
+      return _send(call, auth: auth, retried: true);
     }
     final text = utf8.decode(r.bodyBytes, allowMalformed: true);
     dynamic body;
@@ -115,17 +159,23 @@ class ApiClient {
         if (e is! Map) continue;
         final loc = e['loc'];
         final field = loc is List && loc.isNotEmpty ? '${loc.last}' : '';
-        fields.putIfAbsent(field, () => _fieldMessage(field, '${e['type'] ?? ''}', '${e['msg'] ?? ''}'));
+        fields.putIfAbsent(
+            field,
+            () => _fieldMessage(
+                field, '${e['type'] ?? ''}', '${e['msg'] ?? ''}'));
       }
     }
     final raw = detail is String ? detail : '';
     final message = switch (status) {
-      401 when raw.toLowerCase().contains('invalid email or password') => 'Email hoặc mật khẩu chưa đúng.',
+      401 when raw.toLowerCase().contains('invalid email or password') =>
+        'Email hoặc mật khẩu chưa đúng.',
       401 => 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để đồng bộ.',
       403 => 'Bạn không có quyền làm thao tác này.',
       404 => 'Không tìm thấy dữ liệu trên máy chủ.',
-      409 when raw.toLowerCase().contains('email') => 'Email này đã có tài khoản. Hãy đăng nhập.',
+      409 when raw.toLowerCase().contains('email') =>
+        'Email này đã có tài khoản. Hãy đăng nhập.',
       409 => 'Dữ liệu đã tồn tại hoặc đã được xử lý.',
+      429 => 'Bạn thử quá nhiều lần. Vui lòng chờ rồi thử lại.',
       422 when fields.isNotEmpty => fields.values.first,
       422 => 'Dữ liệu gửi lên chưa hợp lệ.',
       503 => 'Máy chủ tạm thời không kết nối được cơ sở dữ liệu. Thử lại sau.',
@@ -136,8 +186,12 @@ class ApiClient {
 
   static String _fieldMessage(String field, String type, String msg) {
     if (field == 'email') return 'Email chưa đúng định dạng.';
-    if (field == 'password' && type.contains('too_short')) return 'Mật khẩu cần ít nhất 8 ký tự.';
-    if (field == 'full_name' && type.contains('too_short')) return 'Hãy nhập họ tên.';
+    if (field == 'password' && type.contains('too_short')) {
+      return 'Mật khẩu cần ít nhất 8 ký tự.';
+    }
+    if (field == 'full_name' && type.contains('too_short')) {
+      return 'Hãy nhập họ tên.';
+    }
     if (type == 'missing') return 'Thiếu thông tin bắt buộc ($field).';
     return msg.isEmpty ? 'Trường $field chưa hợp lệ.' : msg;
   }
@@ -148,7 +202,15 @@ class ApiClient {
     if (body is List) {
       raw = body;
     } else if (body is Map) {
-      for (final k in const ['items', 'data', 'results', 'tasks', 'events', 'groups', 'members']) {
+      for (final k in const [
+        'items',
+        'data',
+        'results',
+        'tasks',
+        'events',
+        'groups',
+        'members'
+      ]) {
         if (body[k] is List) {
           raw = body[k] as List;
           break;
@@ -166,7 +228,9 @@ class ApiClient {
   static Map<String, dynamic> objectOf(dynamic body, [String? key]) {
     if (body is! Map) return const {};
     final m = Map<String, dynamic>.from(body);
-    if (key != null && m[key] is Map) return Map<String, dynamic>.from(m[key] as Map);
+    if (key != null && m[key] is Map) {
+      return Map<String, dynamic>.from(m[key] as Map);
+    }
     if (m.containsKey('id')) return m;
     for (final v in m.values) {
       if (v is Map && v.containsKey('id')) return Map<String, dynamic>.from(v);

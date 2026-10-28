@@ -17,6 +17,7 @@ import '../../services/home_widget_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/share_service.dart';
 import '../../state/account.dart';
+import '../../state/availability_sync.dart';
 import '../../state/providers.dart';
 import '../calendar/calendar_screen.dart';
 import '../calendar/quick_create.dart';
@@ -258,6 +259,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(availabilitySyncProvider);
     ref.listen<AsyncValue<AppData>>(appDataProvider, (_, next) => next.whenData(_onData));
     final async = ref.watch(appDataProvider);
     final tab = ref.watch(homeTabProvider);
