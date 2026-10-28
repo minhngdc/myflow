@@ -128,7 +128,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   // Bốn nhân vật N8 bật lên thành vòng cung, rồi lơ lửng so le.
                   SizedBox(
                     height: 96,
-                    width: math.min(size.width - 32, 340),
+                    // Khung hình đầu trên Android có thể rộng 0 → không để width âm.
+                    width: math.max(0, math.min(size.width - 32, 340)).toDouble(),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -929,7 +929,7 @@ class _DayColumnState extends State<_DayColumn> {
                 top: y(o.start) + 1,
                 height: (y(o.end) - y(o.start) - 2).clamp(16, double.infinity).toDouble(),
                 left: lanes[o]!.$1 * w / lanes[o]!.$2 + 2,
-                width: w / lanes[o]!.$2 - 4,
+                width: (w / lanes[o]!.$2 - 4).clamp(0, double.infinity).toDouble(),
                 child: _EventBlock(o: o, conflict: widget.flagged.contains(o), wide: widget.wide),
               ),
           _PhoneBusy(day: day, data: widget.data, y: y),

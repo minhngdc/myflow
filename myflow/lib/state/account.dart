@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../services/api/api_client.dart';
 import '../services/api/auth_api.dart';
@@ -25,10 +26,14 @@ class AuthState {
 
 final sessionStoreProvider = Provider<SessionStore>((ref) => SessionStore());
 
+/// Cách tạo kết nối HTTP; test thay bằng máy chủ giả.
+final httpClientProvider = Provider<http.Client Function()>((ref) => http.Client.new);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   ref.watch(authProvider.select((s) => s.user?.id));
   final controller = ref.read(authProvider.notifier);
   final c = ApiClient(
+      client: ref.watch(httpClientProvider)(),
       principal: () => controller.sessionForRequests?.user.id,
       token: () => controller.sessionForRequests?.token,
       ensureSession: controller.ensureAccess);
@@ -49,7 +54,20 @@ class AuthController extends Notifier<AuthState> {
 
   AuthSession? get sessionForRequests => state.session;
 
-  AuthApi get _api => AuthApi(ref.read(apiClientProvider));
+  /// Mỗi lần gọi một client riêng: đọc [apiClientProvider] từ đây thành vòng phụ thuộc (nó theo dõi authProvider).
+  Future<T> _call<T>(Future<T> Function(AuthApi api) run) async {
+    final c = ApiClient(
+        client: ref.read(httpClientProvider)(),
+        principal: () => sessionForRequests?.user.id,
+        token: () => sessionForRequests?.token,
+        ensureSession: ensureAccess);
+    try {
+      return await run(AuthApi(c));
+    } finally {
+      c.close();
+    }
+  }
+
   SessionStore get _store => ref.read(sessionStoreProvider);
 
   Future<void> _restore() async {
@@ -72,7 +90,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> login(String email, String password) async {
-    final s = await _api.login(email: email, password: password);
+    final s = await _call((api) => api.login(email: email, password: password));
     await _store.save(s);
     final repo = await ref.read(repoProvider.future);
     // Đổi sang tài khoản khác thì quên liên kết đồng bộ cũ (dữ liệu trên máy giữ nguyên).
@@ -91,7 +109,7 @@ class AuthController extends Notifier<AuthState> {
 
   /// Đăng ký rồi đăng nhập luôn.
   Future<void> register(String fullName, String email, String password) async {
-    await _api.register(email: email, password: password, fullName: fullName);
+    await _call((api) => api.register(email: email, password: password, fullName: fullName));
     await login(email, password);
   }
 
@@ -120,7 +138,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> _rotate(AuthSession previous) async {
     try {
-      final next = await _api.refresh(previous.refreshToken!);
+      final next = await _call((api) => api.refresh(previous.refreshToken!));
       if (state.session != previous) return;
       await _store.save(next);
       state = AuthState(AuthStatus.signedIn, session: next);
@@ -134,7 +152,7 @@ class AuthController extends Notifier<AuthState> {
     final s = state.session;
     if (s?.refreshToken != null) {
       try {
-        await _api.logout();
+        await _call((api) => api.logout());
       } on ApiException catch (e) {
         if (!e.unauthorized) rethrow;
       }
@@ -159,7 +177,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> updateName(String name) async {
     final s = state.session;
     if (s == null) return;
-    final u = await _guard(() => _api.updateName(name));
+    final u = await _guard(() => _call((api) => api.updateName(name)));
     final current = state.session;
     if (current == null || current.user.id != s.user.id) return;
     final next = current.withUser(u);
@@ -170,7 +188,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> refreshMe() async {
     final s = state.session;
     if (s == null) return;
-    final u = await _guard(_api.me);
+    final u = await _guard(() => _call((api) => api.me()));
     final current = state.session;
     if (current == null || current.user.id != s.user.id) return;
     final next = current.withUser(u);
